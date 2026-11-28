@@ -47,16 +47,21 @@ def default_as_of(ticker: str) -> pd.Timestamp:
 
 
 def _cache_path(ticker: str) -> Path:
-    return CACHE_DIR / f"ohlcv_{ticker}.parquet"
+    from src.security.validation import safe_path_within, validate_ticker
+    clean = validate_ticker(ticker)
+    return safe_path_within(CACHE_DIR, f"ohlcv_{clean}.parquet")
 
 
 def _meta_path(ticker: str) -> Path:
-    return CACHE_DIR / f"ohlcv_{ticker}.meta.json"
+    from src.security.validation import safe_path_within, validate_ticker
+    clean = validate_ticker(ticker)
+    return safe_path_within(CACHE_DIR, f"ohlcv_{clean}.meta.json")
 
 
 def get_daily_cache_status(ticker: str, max_age_seconds: int = 180) -> dict[str, Any]:
     """Inspect local cache freshness and metadata for a ticker."""
-    clean_ticker = ticker.upper().strip()
+    from src.security.validation import validate_ticker
+    clean_ticker = validate_ticker(ticker)
     c_path = _cache_path(clean_ticker)
     m_path = _meta_path(clean_ticker)
 

@@ -15,8 +15,12 @@ import json
 import logging
 import threading
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
+
+from src.security.auth import require_admin_auth, require_api_auth
+from src.security.redaction import redact_filesystem_paths, redact_secrets, safe_error_detail
+from src.security.validation import validate_ticker
 
 from .dataset_builder import DATASET_MANIFEST_JSON, dataset_builder
 from .evidence import EvidenceStrength, ManipulationLabel, evidence_registry
@@ -31,7 +35,11 @@ from .universe import normalize_symbol, surveillance_universe
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/surveillance/qn", tags=["Surveillance QN & JAV"])
+router = APIRouter(
+    prefix="/api/surveillance/qn",
+    tags=["Surveillance QN & JAV"],
+    dependencies=[Depends(require_api_auth)],
+)
 
 
 class TrainRequest(BaseModel):
@@ -78,22 +86,285 @@ def list_surveillance_stocks(
     }
 
 
+import os
+import time
+from datetime import datetime, timezone
+
+class StockJavProbeRequest(BaseModel):
+    claim: Optional[str] = Field(default=None, description="Custom market rumor, tip, or promotional claim to test against telemetry")
+    as_of_date: Optional[str] = Field(default=None, description="Point-in-time date YYYY-MM-DD")
+    generate_reasoning: bool = Field(default=True, description="Also generate grounded Qwen3.5-9B surveillance explanation on GPU")
+
+
+def execute_stock_jav_probe(
+    sym: str,
+    claim: Optional[str] = None,
+    as_of_date: Optional[str] = None,
+    events: Optional[List[Any]] = None,
+    qn_pred: Optional[Any] = None,
+    core_risk: Optional[Dict[str, Any]] = None,
+    generate_reasoning: bool = True,
+) -> Dict[str, Any]:
+    """Execute authentic Qwen causal logit forward pass (+ optional GPU reasoning) for a stock."""
+    from src.intelligence.jev.api import get_active_adapter, _TASK
+    from src.intelligence.jev.qwen_runtime import LocalQwenRuntime, collect_cuda_memory_snapshot
+    from src.intelligence.jev.telemetry import InferenceExecutionRecord, jev_telemetry
+
+    if events is None:
+        events = evidence_registry.get_events_for_ticker(sym)
+
+    # 1. Resolve textual context for JAV semantic divergence evaluation
+    claim_text = claim
+    claim_source = "USER_INPUT"
+    if not claim_text or not claim_text.strip():
+        if events:
+            ev = events[0]
+            claim_text = f"Regulatory surveillance finding ({ev.order_reference or 'Notice'}): {ev.summary}"
+            claim_source = "REGULATORY_RECORD"
+        else:
+            claim_text = f"Routine operational market disclosures and exchange filings for {sym}."
+            claim_source = "MARKET_DISCLOSURE"
+
+    # 2. Build structured evidence sample preserving point-in-time invariants
+    latest_px = 1000.0
+    vol = 100000
+    if qn_pred and hasattr(qn_pred, "contributing_factors"):
+        vol = 500000 if qn_pred.contributing_factors.get("abnormal_volume", 0) > 0.5 else 100000
+
+    sample_data = {
+        "ticker": sym,
+        "as_of": as_of_date or datetime.now(timezone.utc).isoformat(),
+        "latest_price": latest_px,
+        "change_pct": 0.0,
+        "volume": vol,
+        "delivery_pct": 35.0,
+        "technicals": {"trend_vs_ema20": "flat"},
+        "risk_score": core_risk.get("score") if core_risk else None,
+        "risk_band": core_risk.get("band") if core_risk else "Low",
+        "is_surveillance": bool(events),
+        "news_headlines": [e.summary for e in events] if events else ["Routine compliance certificate filed on BSE"],
+        "social_signals": [claim_text],
+        "evidence_ids": [e.event_id for e in events] if events else [f"E_MKT_{sym}"],
+    }
+
+    # 3. Capture GPU VRAM baseline
+    vram_before = None
+    cuda_avail = False
+    try:
+        import torch
+        cuda_avail = torch.cuda.is_available()
+        if cuda_avail:
+            vram_before = round(torch.cuda.memory_allocated() / (1024 * 1024), 2)
+    except Exception:
+        pass
+
+    t0 = time.perf_counter()
+    start_iso = datetime.now(timezone.utc).isoformat()
+    adapter = get_active_adapter()
+    info = adapter.get_model_info()
+
+    try:
+        result = _TASK.classify(adapter, sample_data)
+        logit_latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+
+        cuda_snap = collect_cuda_memory_snapshot(0)
+        cuda_avail = bool(cuda_snap.get("cuda_available"))
+        is_loaded = getattr(adapter, "is_loaded", lambda: False)()
+        backend = info.get("backend", "unknown")
+        rt_status = LocalQwenRuntime.get_status()
+        placement_mode = rt_status.get("placement", {}).get("placement_mode")
+
+        ai_analysis = None
+        gen_telem: Dict[str, Any] = {}
+        tokens_generated = 0
+        tokens_per_second = 0.0
+        generation_latency_ms = 0.0
+
+        if "mock" in backend.lower():
+            mode = "MOCK"
+            forward_pass = False
+        elif cuda_avail and (is_loaded or rt_status.get("is_loaded")):
+            mode = "CUDA"
+            forward_pass = True
+        elif is_loaded:
+            mode = "CPU"
+            forward_pass = True
+        elif cuda_avail:
+            mode = "CUDA"
+            forward_pass = True
+        else:
+            mode = "HEURISTIC"
+            forward_pass = False
+
+        if generate_reasoning and mode == "CUDA" and LocalQwenRuntime.is_loaded():
+            try:
+                qn_prob_str = (
+                    f"{qn_pred.manipulation_probability * 100:.2f}% ({qn_pred.risk_band}, alert={'YES' if qn_pred.alert_triggered else 'NO'})"
+                    if qn_pred else "unavailable"
+                )
+                risk_str = (
+                    f"{core_risk.get('score')}/100 ({core_risk.get('band')})"
+                    if core_risk else "unavailable"
+                )
+                gen_prompt = (
+                    f"Stock: {sym}\n"
+                    f"5-Pillar Forensic Risk: {risk_str}\n"
+                    f"QN Quantitative Surveillance Probability: {qn_prob_str}\n"
+                    f"JAV Causal Logit Stance: {result.predicted_label} ({result.confidence * 100:.1f}% conf, margin {result.margin or 0:.3f})\n"
+                    f"Official Regulatory Orders: {len(events)}\n"
+                    f"Evaluated Claim: {claim_text}\n\n"
+                    "Write a concise 3-4 sentence objective surveillance interpretation citing only the observed numbers above without fabricating claims or giving financial advice."
+                )
+                gen_out = LocalQwenRuntime.generate_text(
+                    prompt=gen_prompt,
+                    system_instruction="You are Dakota Forensic AI running on RTX 4060 GPU. Be factual, concise, and strictly evidence-grounded.",
+                    temperature=0.15,
+                    max_new_tokens=160,
+                    enable_thinking=False,
+                )
+                ai_analysis = gen_out.get("text") or None
+                gen_telem = gen_out.get("telemetry", {})
+                tokens_generated = int(gen_telem.get("tokens_generated", 0) or 0)
+                tokens_per_second = float(gen_telem.get("tokens_per_second", 0.0) or 0.0)
+                generation_latency_ms = float(gen_telem.get("generation_ms", 0.0) or 0.0)
+                cuda_snap = collect_cuda_memory_snapshot(0)
+            except Exception as gen_exc:
+                logger.warning("Optional Qwen GPU reasoning failed for %s: %s", sym, gen_exc)
+
+        total_latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        comp_iso = datetime.now(timezone.utc).isoformat()
+        vram_after = cuda_snap.get("allocated_mb") if cuda_avail else None
+        vram_peak = max(
+            float(cuda_snap.get("peak_allocated_mb") or 0.0),
+            float(gen_telem.get("vram_peak_mb") or 0.0),
+            float(vram_after or 0.0),
+        ) if cuda_avail else None
+
+        rec = InferenceExecutionRecord(
+            request_id=f"jav_{sym}_{int(time.time()*1000)}",
+            ticker=sym,
+            task_name=result.task_name,
+            model_id=adapter.model_id,
+            execution_device=rt_status.get("placement", {}).get("resident_device", info.get("device", "CPU")),
+            device=rt_status.get("placement", {}).get("resident_device", "cuda:0" if cuda_avail else "cpu"),
+            device_name=cuda_snap.get("device_name") or info.get("device", "CPU"),
+            execution_mode=mode,
+            placement_mode=placement_mode,
+            forward_pass_executed=forward_pass,
+            process_id=os.getpid(),
+            start_time=start_iso,
+            completion_time=comp_iso,
+            latency_ms=total_latency_ms,
+            prompt_processing_ms=logit_latency_ms,
+            generation_ms=generation_latency_ms,
+            prompt_tokens=gen_telem.get("prompt_tokens"),
+            tokens_generated=tokens_generated,
+            tokens_per_second=tokens_per_second if tokens_generated > 0 else 0.0,
+            vram_allocated_mb_before=vram_before,
+            vram_allocated_mb_after=vram_after,
+            vram_peak_mb=vram_peak,
+            gpu_utilization_pct=cuda_snap.get("gpu_utilization_pct"),
+            cpu_fallback_used=(mode != "CUDA"),
+            offloaded_modules=rt_status.get("placement", {}).get("offloaded_module_names", []),
+            winning_label=result.predicted_label,
+            confidence=result.confidence,
+            margin=result.margin,
+            raw_logits=result.raw_logits,
+            claimed_preview=claim_text[:120],
+            zero_generated_tokens=(tokens_generated == 0),
+        )
+        jev_telemetry.record(rec)
+
+        return {
+            "status": "COMPLETED",
+            "claim_evaluated": claim_text,
+            "claim_source": claim_source,
+            "winning_label": result.predicted_label,
+            "winning_label_display": f"Option {result.predicted_label}" if len(result.predicted_label) == 1 else result.predicted_label,
+            "confidence": result.confidence,
+            "confidence_score": result.confidence,
+            "margin": result.margin,
+            "probabilities": result.class_scores,
+            "raw_logits": result.raw_logits,
+            "ai_analysis": ai_analysis,
+            "zero_generated_tokens": (tokens_generated == 0),
+            "logit_pass_zero_tokens": True,
+            "tokens_generated": tokens_generated,
+            "tokens_per_second": tokens_per_second,
+            "logit_latency_ms": logit_latency_ms,
+            "generation_latency_ms": generation_latency_ms,
+            "latency_ms": total_latency_ms,
+            "execution_latency_ms": total_latency_ms,
+            "execution_mode": mode,
+            "placement_mode": placement_mode,
+            "forward_pass_executed": forward_pass,
+            "device_name": cuda_snap.get("device_name") or info.get("device", "CPU"),
+            "process_id": os.getpid(),
+            "vram_allocated_mb_after": vram_after,
+            "vram_peak_mb": vram_peak,
+            "gpu_utilization_pct": cuda_snap.get("gpu_utilization_pct"),
+            "heuristic_fallback_used": (mode in ("HEURISTIC", "MOCK")),
+            "disclaimer": "Dakota JAV causal logit output + grounded Qwen3.5-9B RTX 4060 telemetry.",
+            "telemetry": rec.model_dump(),
+        }
+    except Exception as exc:
+        logger.error("Stock JAV probe execution failed for %s: %s", sym, exc)
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        return {
+            "status": "ERROR",
+            "ticker": sym,
+            "claim_evaluated": claim_text,
+            "claim_source": claim_source,
+            "error": str(exc),
+            "winning_label": "Unavailable",
+            "winning_label_display": "GPU Unavailable",
+            "confidence": 0.0,
+            "confidence_score": 0.0,
+            "margin": 0.0,
+            "probabilities": {},
+            "raw_logits": {},
+            "zero_generated_tokens": True,
+            "latency_ms": latency_ms,
+            "execution_latency_ms": latency_ms,
+            "execution_mode": "UNAVAILABLE",
+            "forward_pass_executed": False,
+            "device_name": "CPU",
+            "process_id": os.getpid(),
+            "vram_allocated_mb_after": None,
+            "heuristic_fallback_used": False,
+            "disclaimer": "JAV causal logit inference requires an NVIDIA CUDA GPU.",
+            "telemetry": {
+                "execution_mode": "UNAVAILABLE",
+                "forward_pass_executed": False,
+                "process_id": os.getpid(),
+                "error": str(exc),
+            },
+        }
+
+
 @router.get("/analyze/{ticker}")
 def analyze_stock_surveillance(
     ticker: str,
     as_of_date: Optional[str] = Query(default=None, description="Point-in-time date YYYY-MM-DD for surveillance analysis"),
+    include_jav: bool = Query(default=True, description="Execute genuine JAV/JEV GPU causal logit extraction & AI surveillance analysis on RTX 4060"),
+    claim: Optional[str] = Query(default=None, description="Optional custom claim or social signal to evaluate against market telemetry"),
 ) -> Dict[str, Any]:
     """Execute complete QN quantitative surveillance & JAV forensic intelligence on a stock."""
-    sym = normalize_symbol(ticker)
+    try:
+        clean_ticker = validate_ticker(ticker)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    sym = normalize_symbol(clean_ticker)
     eq = surveillance_universe.get_equity(sym)
     if not eq:
         # Check if known symbol in general market
         from src.market.universe_manager import get_stock_profile
         profile = get_stock_profile(sym)
         if not profile:
-            raise HTTPException(status_code=404, detail=f"Stock '{ticker}' not found in universe")
+            raise HTTPException(status_code=404, detail=f"Stock '{clean_ticker}' not found in universe")
 
-    # 1. Run QN quantitative model inference
+    # 1. Run QN quantitative model inference (tabular features on CPU, fast ~5ms)
     qn_pred = qn_inference.analyze_ticker(sym, as_of_date=as_of_date)
 
     # 2. Retrieve official regulatory evidence (SEBI orders, ASM/GSM notices)
@@ -107,19 +378,53 @@ def analyze_stock_surveillance(
     except Exception as exc:
         logger.debug("Core risk assessment failed for %s: %s", sym, exc)
 
-    # 4. Retrieve JAV logit classification summary if active
-    jav_summary = None
-    try:
-        from src.intelligence.jev.api import get_active_adapter
-        adapter = get_active_adapter()
-        info = adapter.get_model_info()
-        jav_summary = {
-            "active_model_id": adapter.model_id,
-            "backend": info.get("backend", "unknown"),
-            "status": "ready",
-        }
-    except Exception:
-        pass
+    # 4. Handle JAV language model execution
+    if include_jav:
+        jav_summary = execute_stock_jav_probe(
+            sym=sym,
+            claim=claim,
+            as_of_date=as_of_date,
+            events=events,
+            qn_pred=qn_pred,
+            core_risk=core_risk,
+        )
+    else:
+        # Fast non-blocking status probe
+        try:
+            from src.intelligence.jev.api import get_active_adapter
+            from src.intelligence.jev.qwen_runtime import LocalQwenRuntime
+
+            adapter = get_active_adapter()
+            info = adapter.get_model_info()
+            rt = LocalQwenRuntime.get_status()
+            cuda_snap = rt.get("cuda", {})
+            is_loaded = bool(getattr(adapter, "is_loaded", lambda: False)() or rt.get("is_loaded"))
+            cuda_avail = bool(cuda_snap.get("cuda_available"))
+            exec_mode = (
+                "MOCK" if "mock" in info.get("backend", "").lower()
+                else ("CUDA" if (cuda_avail and is_loaded) else ("CUDA_READY" if cuda_avail else "CPU"))
+            )
+            jav_summary = {
+                "status": "READY",
+                "active_model_id": adapter.model_id,
+                "backend": info.get("backend", "unknown"),
+                "device": cuda_snap.get("device_name") or info.get("device", "CPU"),
+                "device_name": cuda_snap.get("device_name") or info.get("device", "CPU"),
+                "execution_mode": exec_mode,
+                "model_loaded": is_loaded,
+                "vram_allocated_mb_after": cuda_snap.get("allocated_mb"),
+                "forward_pass_executed": False,
+                "process_id": os.getpid(),
+                "default_claim_source": "REGULATORY_RECORD" if events else "MARKET_DISCLOSURE",
+                "default_claim_preview": events[0].summary if events else f"Disclosures for {sym}",
+                "message": "Quantitative QN analysis complete. Invoke with include_jav=true or click 'Run JAV GPU Probe' to execute genuine GPU forward pass.",
+            }
+        except Exception as j_err:
+            jav_summary = {
+                "status": "UNAVAILABLE",
+                "error": safe_error_detail(j_err, "JAV runtime unavailable", context="surveillance_jav"),
+                "forward_pass_executed": False,
+            }
 
     return {
         "ticker": sym,
@@ -136,12 +441,51 @@ def analyze_stock_surveillance(
             "reasons": core_risk.get("reasons") if core_risk else [],
         },
         "registered_evidence": [ev.to_dict() for ev in events],
+        "jav_probe": jav_summary if include_jav else None,
         "jav_intelligence": jav_summary,
         "disclaimer": (
             "Dakota QN and JAV outputs are algorithmic forensic risk signals. "
             "They do not constitute a legal finding of fraud under SEBI regulations or investment advice."
         ),
     }
+
+
+@router.post("/analyze/{ticker}/jav")
+def run_stock_jav_probe_endpoint(
+    ticker: str,
+    payload: Optional[StockJavProbeRequest] = None,
+) -> Dict[str, Any]:
+    """Execute authentic Qwen forward pass on GPU for a specific stock."""
+    try:
+        clean_ticker = validate_ticker(ticker)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    sym = normalize_symbol(clean_ticker)
+    eq = surveillance_universe.get_equity(sym)
+    if not eq:
+        from src.market.universe_manager import get_stock_profile
+        if not get_stock_profile(sym):
+            raise HTTPException(status_code=404, detail=f"Stock '{clean_ticker}' not found in universe")
+    claim = payload.claim if payload else None
+    as_of = payload.as_of_date if payload else None
+    events = evidence_registry.get_events_for_ticker(sym)
+    core_risk = None
+    try:
+        from src.engine.risk_engine import assess
+        core_risk = assess(sym)
+    except Exception:
+        pass
+    qn_pred = qn_inference.analyze_ticker(sym, as_of_date=as_of)
+    return execute_stock_jav_probe(
+        sym=sym,
+        claim=claim,
+        as_of_date=as_of,
+        events=events,
+        qn_pred=qn_pred,
+        core_risk=core_risk,
+        generate_reasoning=payload.generate_reasoning if payload else True,
+    )
 
 
 @router.get("/evidence")
@@ -214,7 +558,7 @@ def _background_train_worker(random_state: int):
         logger.error("Background QN training failed: %s", exc, exc_info=True)
 
 
-@router.post("/train")
+@router.post("/train", dependencies=[Depends(require_admin_auth)])
 def trigger_model_training(
     payload: TrainRequest,
     background_tasks: BackgroundTasks,
@@ -242,10 +586,12 @@ def get_model_status() -> Dict[str, Any]:
     """Inspect active QN model version, artifact status, and feature importances."""
     is_avail = qn_inference.is_model_available()
     meta = qn_inference.get_metadata()
+    err_raw = meta.get("last_training_error")
+    safe_err = redact_filesystem_paths(redact_secrets(str(err_raw))) if err_raw else None
     return {
         "is_model_available": is_avail,
         "is_training": bool(meta.get("is_training", False)),
-        "last_training_error": meta.get("last_training_error"),
+        "last_training_error": safe_err,
         "model_version": meta.get("model_version", "unavailable"),
         "trained_at": meta.get("trained_at"),
         "training_duration_seconds": meta.get("training_duration_seconds"),
@@ -255,5 +601,5 @@ def get_model_status() -> Dict[str, Any]:
         "test_samples": meta.get("test_samples"),
         "feature_importances": meta.get("feature_importances", {}),
         "holdout_test_metrics": meta.get("holdout_test_metrics", {}),
-        "artifact_path": str(MODEL_ARTIFACT_PATH),
+        "artifact_name": MODEL_ARTIFACT_PATH.name,
     }

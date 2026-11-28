@@ -17,8 +17,7 @@ import {
   Eye,
   Activity
 } from "lucide-react";
-
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { API } from "@/lib/api";
 
 type Provider = {
   status?: string;
@@ -98,6 +97,7 @@ type LiveItem = {
   };
   jev?: any;
   risk?: Risk | null;
+  evidence?: any;
   status?: string;
   disclaimer?: string;
 };
@@ -136,7 +136,7 @@ function timeAgo(value?: string | null) {
 
 function statusTone(status?: string) {
   const s = (status || "").toLowerCase();
-  if (["connected", "success", "rss_fallback", "ingestion_connector", "ingestion_source", "testing_phase", "testing_phases", "in_testing_phase"].includes(s)) {
+  if (["connected", "success", "rss_fallback", "configured", "configured_oauth", "gdelt_public", "public_search", "ingestion_connector", "ingestion_source", "testing_phase", "testing_phases", "in_testing_phase"].includes(s)) {
     return "border-emerald-400/20 bg-emerald-400/[0.06] text-emerald-200";
   }
   if (["no_results", "rate_limited", "missing_credentials", "not_configured", "disabled", "connector_required"].includes(s)) {
@@ -195,7 +195,7 @@ function getRisk(item: LiveItem) {
 }
 
 function getEvidence(item: LiveItem) {
-  return item.investigation?.evidence || {};
+  return item.investigation?.evidence || item.evidence || {};
 }
 
 function getProviders(item: LiveItem | null): SourceStatus[] {
@@ -658,6 +658,7 @@ export default function InvestigatePage() {
   const [loading, setLoading] = useState(false);
   const [liveError, setLiveError] = useState("");
   const [manualError, setManualError] = useState("");
+  const [connectorStatuses, setConnectorStatuses] = useState<Record<string, string> | null>(null);
 
   async function refreshLive() {
     try {
@@ -673,6 +674,12 @@ export default function InvestigatePage() {
 
   useEffect(() => {
     refreshLive();
+    fetch(`${API}/api/connectors/status`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.connectors) setConnectorStatuses(data.connectors);
+      })
+      .catch(() => {});
     const timer = window.setInterval(refreshLive, 3000);
     return () => window.clearInterval(timer);
   }, []);
@@ -741,8 +748,14 @@ export default function InvestigatePage() {
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               {providerStatuses.length ? providerStatuses.map((provider) => <ProviderPill key={provider.key} provider={provider} />) : (
-                ["News", "Reddit", "X", "Instagram", "StockTwits"].map((label) => (
-                  <ProviderPill key={label.toLowerCase()} provider={{ key: label.toLowerCase(), label, status: label === "Instagram" ? "testing_phases" : "unknown", detail: label === "Instagram" ? "Active in testing phase" : "Waiting for a scored investigation" }} />
+                [
+                  { key: "news", label: "News", status: connectorStatuses?.news || "unknown", detail: "Public news feed" },
+                  { key: "reddit", label: "Reddit", status: connectorStatuses?.reddit || "unknown", detail: "Reddit feed" },
+                  { key: "x", label: "X", status: connectorStatuses?.x || "unknown", detail: "X search feed" },
+                  { key: "instagram", label: "Instagram", status: "testing_phases", detail: "Active in testing phase" },
+                  { key: "stocktwits", label: "StockTwits", status: connectorStatuses ? "public_search" : "unknown", detail: "Public market chatter" },
+                ].map((provider) => (
+                  <ProviderPill key={provider.key} provider={provider} />
                 ))
               )}
             </div>

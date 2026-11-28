@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
+import { API } from "@/lib/api";
 import {
   Eye,
   ShieldAlert,
@@ -121,8 +122,6 @@ export default function WatcherPage() {
   const [severityFilter, setSeverityFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
-
-  const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
   async function loadData() {
     try {
@@ -398,11 +397,10 @@ export default function WatcherPage() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setActiveTab("alerts")}
-              className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-mono font-semibold transition ${
-                activeTab === "alerts"
-                  ? "border border-rose-500/30 bg-rose-950/60 text-rose-300"
-                  : "border border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:text-white"
-              }`}
+              className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-mono font-semibold transition ${activeTab === "alerts"
+                ? "border border-rose-500/30 bg-rose-950/60 text-rose-300"
+                : "border border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:text-white"
+                }`}
             >
               <Bell className="h-3.5 w-3.5" />
               Alert Stream ({alerts.length})
@@ -410,11 +408,10 @@ export default function WatcherPage() {
 
             <button
               onClick={() => setActiveTab("rules")}
-              className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-mono font-semibold transition ${
-                activeTab === "rules"
-                  ? "border border-rose-500/30 bg-rose-950/60 text-rose-300"
-                  : "border border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:text-white"
-              }`}
+              className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-mono font-semibold transition ${activeTab === "rules"
+                ? "border border-rose-500/30 bg-rose-950/60 text-rose-300"
+                : "border border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:text-white"
+                }`}
             >
               <Sliders className="h-3.5 w-3.5" />
               Monitoring Rules ({rules.length})
@@ -422,11 +419,10 @@ export default function WatcherPage() {
 
             <button
               onClick={() => setActiveTab("radar")}
-              className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-mono font-semibold transition ${
-                activeTab === "radar"
-                  ? "border border-rose-500/30 bg-rose-950/60 text-rose-300"
-                  : "border border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:text-white"
-              }`}
+              className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-mono font-semibold transition ${activeTab === "radar"
+                ? "border border-rose-500/30 bg-rose-950/60 text-rose-300"
+                : "border border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:text-white"
+                }`}
             >
               <Eye className="h-3.5 w-3.5" />
               Security Radar
@@ -492,15 +488,14 @@ export default function WatcherPage() {
               filteredAlerts.map((alt) => (
                 <div
                   key={alt.alert_id}
-                  className={`rounded-xl border p-4 transition ${
-                    alt.status === "dismissed"
-                      ? "border-zinc-800/40 bg-zinc-950/40 opacity-60"
-                      : alt.severity === "critical"
+                  className={`rounded-xl border p-4 transition ${alt.status === "dismissed"
+                    ? "border-zinc-800/40 bg-zinc-950/40 opacity-60"
+                    : alt.severity === "critical"
                       ? "border-rose-500/30 bg-rose-950/15"
                       : alt.severity === "warning"
-                      ? "border-amber-500/30 bg-amber-950/15"
-                      : "border-zinc-800 bg-zinc-900/40"
-                  }`}
+                        ? "border-amber-500/30 bg-amber-950/15"
+                        : "border-zinc-800 bg-zinc-900/40"
+                    }`}
                 >
                   <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
                     <div className="flex flex-wrap items-center gap-2">
@@ -653,11 +648,10 @@ export default function WatcherPage() {
                       <td className="py-2.5 text-right">
                         <button
                           onClick={() => handleToggleRule(rule.rule_id)}
-                          className={`rounded px-2.5 py-1 text-[10px] font-mono font-bold transition ${
-                            rule.enabled
-                              ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25"
-                              : "bg-zinc-800 text-zinc-500 border border-zinc-700 hover:text-zinc-300"
-                          }`}
+                          className={`rounded px-2.5 py-1 text-[10px] font-mono font-bold transition ${rule.enabled
+                            ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25"
+                            : "bg-zinc-800 text-zinc-500 border border-zinc-700 hover:text-zinc-300"
+                            }`}
                         >
                           {rule.enabled ? "ACTIVE" : "DISABLED"}
                         </button>
@@ -694,13 +688,12 @@ export default function WatcherPage() {
                       <div className="text-[11px] text-zinc-400 font-mono">{h.name}</div>
                     </div>
                     <span
-                      className={`rounded-full border px-2.5 py-0.5 text-xs font-mono font-bold ${
-                        h.risk?.band === "High"
-                          ? "border-rose-500/40 bg-rose-950/40 text-rose-300"
-                          : h.risk?.band === "Elevated"
+                      className={`rounded-full border px-2.5 py-0.5 text-xs font-mono font-bold ${h.risk?.band === "High"
+                        ? "border-rose-500/40 bg-rose-950/40 text-rose-300"
+                        : h.risk?.band === "Elevated"
                           ? "border-amber-500/40 bg-amber-950/40 text-amber-300"
                           : "border-emerald-500/40 bg-emerald-950/40 text-emerald-300"
-                      }`}
+                        }`}
                     >
                       {h.risk?.score ? `${h.risk.score.toFixed(1)} (${h.risk.band})` : "Assessed"}
                     </span>

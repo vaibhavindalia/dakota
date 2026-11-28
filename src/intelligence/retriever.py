@@ -42,10 +42,16 @@ class IntelligenceRetriever:
         # Match potential stock symbols like $RELIANCE, RELIANCE, VARANIUM, INFY, etc.
         matches = re.findall(r"\b\$?([A-Za-z]{2,14})\b", query)
         common_words = {
-            "THE", "WHAT", "HOW", "WHY", "IS", "ARE", "FOR", "AND", "STOCK", "NEWS", "RISK",
-            "FIND", "SHOW", "TELL", "SUMMARY", "SUMMARIZE", "REPORT", "SCORE", "MY", "ABOUT",
-            "THIS", "THAT", "WITH", "FROM", "COMPARE", "INVESTIGATE", "CAN", "YOU", "LATEST",
-            "MARKET", "EVIDENCE", "PORTFOLIO", "WATCHLIST", "CHANNEL", "CAMPAIGN", "ALERT"
+            "THE", "WHAT", "HOW", "WHY", "WHO", "WHEN", "WHERE", "WHICH", "IS", "ARE", "WAS", "WERE",
+            "BE", "BEEN", "DO", "DOES", "DID", "HAVE", "HAS", "HAD", "FOR", "AND", "OR", "NOT", "BUT",
+            "IN", "ON", "AT", "TO", "OF", "AS", "BY", "AN", "IT", "ITS", "MY", "OUR", "YOUR", "WE",
+            "STOCK", "STOCKS", "SHARE", "SHARES", "EQUITY", "EQUITIES", "FINANCE", "FINANCIAL",
+            "TRADING", "INVEST", "INVESTING", "INVESTMENT", "PORTFOLIO", "PORTFOLIOS", "MARKET",
+            "NEWS", "RISK", "FIND", "SHOW", "TELL", "ME", "PLEASE", "EXPLAIN", "DEFINE", "MEANING",
+            "THREE", "TWO", "FOUR", "FIVE", "SENTENCE", "SENTENCES", "WORD", "WORDS", "BRIEF",
+            "SHORT", "CONCISE", "SUMMARY", "SUMMARIZE", "REPORT", "SCORE", "ABOUT", "THIS", "THAT",
+            "WITH", "FROM", "COMPARE", "INVESTIGATE", "CAN", "YOU", "LATEST", "EVIDENCE",
+            "WATCHLIST", "CHANNEL", "CAMPAIGN", "ALERT",
         }
 
         # Check universe for valid tickers
@@ -86,9 +92,34 @@ class IntelligenceRetriever:
         channel_match = re.search(r"(@[A-Za-z0-9_]+)", query)
         channel = channel_match.group(1) if channel_match else context.get("channel")
 
-        # Intent detection
-        q_lower = query.lower()
-        is_portfolio = any(w in q_lower for w in ["portfolio", "holding", "my stocks", "invested"])
+        # Intent detection (distinguish general conceptual definitions from user portfolio / forensic queries)
+        q_lower = query.lower().strip()
+        has_personal_ownership = any(
+            w in q_lower
+            for w in ["my portfolio", "our portfolio", "my holdings", "holdings", "my stocks", "i own", "invested", "positions"]
+        )
+        has_conceptual_stem = any(
+            q_lower.startswith(prefix) or prefix in q_lower
+            for prefix in [
+                "explain what ",
+                "what is a ",
+                "what is an ",
+                "what are ",
+                "define ",
+                "definition of ",
+                "meaning of ",
+                "difference between ",
+                "how does ",
+            ]
+        )
+        has_forensic_target = bool(found_tickers or case_id or channel) or any(
+            w in q_lower
+            for w in ["campaign", "cartel", "syndicate", "telegram", "risk score", "manipulation", "scam", "tip", "watchlist"]
+        )
+        is_conceptual = has_conceptual_stem and not has_personal_ownership and not has_forensic_target
+        is_portfolio = has_personal_ownership or (
+            "portfolio" in q_lower and not is_conceptual
+        )
         is_campaign = any(w in q_lower for w in ["campaign", "cartel", "syndicate", "channel", "telegram group"])
         is_report = any(w in q_lower for w in ["report", "brief", "generate a report", "export"])
         is_compare = any(w in q_lower for w in ["compare", "connection", "difference", "vs", "versus"])
@@ -98,6 +129,7 @@ class IntelligenceRetriever:
             "primary_ticker": found_tickers[0] if found_tickers else None,
             "case_id": case_id,
             "channel": channel,
+            "is_conceptual": is_conceptual,
             "is_portfolio": is_portfolio,
             "is_campaign": is_campaign,
             "is_report": is_report,
@@ -199,6 +231,66 @@ class IntelligenceRetriever:
                     )
                     counter += 1
 
+                # 4. QN Quantitative Surveillance Model Retrieval
+                try:
+                    from src.surveillance.model import qn_inference
+                    qn_pred = qn_inference.analyze_ticker(ticker)
+                    if qn_pred and qn_pred.is_real_model:
+                        qn_snip = (
+                            f"QN Quantitative Manipulation Surveillance: Model Version {qn_pred.model_version} | "
+                            f"Suspicious Probability: {qn_pred.manipulation_probability*100:.2f}% | "
+                            f"Effective Decision Threshold: {qn_pred.effective_threshold*100:.2f}% | "
+                            f"Alert Triggered: {'YES' if qn_pred.alert_triggered else 'NO'} ({qn_pred.risk_band} Risk Band). "
+                            f"Top factors: {'; '.join(qn_pred.top_factor_reasons[:2])}."
+                        )
+                        items.append(
+                            EvidenceItem(
+                                id=f"E{counter}",
+                                type=EvidenceType.REGULATORY,
+                                title=f"QN Quantitative Manipulation Model — {ticker}",
+                                snippet=qn_snip,
+                                source_name=f"Dakota QN Surveillance Pipeline ({qn_pred.model_version})",
+                                source_url="/surveillance",
+                                entity_id=ticker,
+                                confidence=qn_pred.confidence,
+                                verified=True,
+                                observation_type=ObservationType.MODEL_INFERRED,
+                                metadata=qn_pred.to_dict(),
+                            )
+                        )
+                        counter += 1
+                except Exception as qn_exc:
+                    logger.debug("QN retrieval in copilot failed: %s", qn_exc)
+
+                # 5. Official Regulatory Enforcement Orders & Surveillance Flags
+                try:
+                    from src.surveillance.evidence import evidence_registry
+                    events = evidence_registry.get_events_for_ticker(ticker)
+                    for ev in events[:2]:
+                        ev_snip = (
+                            f"Official Regulatory Finding [{ev.label.value}]: {ev.summary} | "
+                            f"Authority: {ev.regulator_or_authority} | Order Ref: {ev.order_reference or ev.event_id} | "
+                            f"Period: {ev.start_date} to {ev.end_date}. Caveats: {ev.caveats}"
+                        )
+                        items.append(
+                            EvidenceItem(
+                                id=f"E{counter}",
+                                type=EvidenceType.REGULATORY,
+                                title=f"Official Regulatory Enforcement — {ticker} ({ev.regulator_or_authority})",
+                                snippet=ev_snip,
+                                source_name=f"Official Enforcement Archive ({ev.regulator_or_authority})",
+                                source_url=ev.source_url_or_id or "/surveillance",
+                                entity_id=ticker,
+                                confidence=1.0 if ev.evidence_strength.value == "HIGH" else 0.85,
+                                verified=True,
+                                observation_type=ObservationType.DIRECTLY_OBSERVED,
+                                metadata=ev.to_dict(),
+                            )
+                        )
+                        counter += 1
+                except Exception as ev_exc:
+                    logger.debug("Evidence registry retrieval in copilot failed: %s", ev_exc)
+
             except Exception as exc:
                 logger.debug("Market retrieval exception for %s: %s", ticker, exc)
 
@@ -280,10 +372,28 @@ class IntelligenceRetriever:
             live_items = load_live_investigations(limit=100)
             matched_cases = []
 
+            keyword_stopwords = {
+                "what", "when", "where", "which", "show", "tell", "news", "risk", "explain",
+                "define", "meaning", "stock", "stocks", "market", "portfolio", "portfolios",
+                "three", "sentence", "sentences", "about", "with", "from", "this", "that",
+                "have", "does", "compare", "summarize", "summary", "please", "short", "brief",
+            }
+            query_keywords = [
+                re.sub(r"[^a-z0-9]", "", w.lower())
+                for w in query.split()
+            ]
+            query_keywords = [w for w in query_keywords if len(w) > 3 and w not in keyword_stopwords]
+
             for inv in live_items:
                 inv_id = str(inv.get("investigation_id", ""))
                 inv_ticker = str(inv.get("ticker") or (inv.get("tickers")[0] if inv.get("tickers") else "")).upper()
                 inv_channel = str(inv.get("channel") or inv.get("channel_username") or "")
+                inv_searchable = " ".join([
+                    inv_id,
+                    inv_ticker,
+                    inv_channel,
+                    str(inv.get("raw_text") or inv.get("tip") or inv.get("message") or ""),
+                ]).lower()
 
                 is_match = False
                 if case_id and (case_id == inv_id or case_id in inv_id):
@@ -292,7 +402,7 @@ class IntelligenceRetriever:
                     is_match = True
                 elif entities.get("channel") and entities.get("channel").lower() in inv_channel.lower():
                     is_match = True
-                elif any(w in str(inv).lower() for w in query.lower().split() if len(w) > 3 and w not in ["what", "show", "tell", "news", "risk"]):
+                elif not entities.get("is_conceptual") and query_keywords and any(w in inv_searchable for w in query_keywords):
                     is_match = True
 
                 if is_match:
@@ -339,8 +449,8 @@ class IntelligenceRetriever:
         except Exception as exc:
             logger.debug("Investigation retrieval error: %s", exc)
 
-        # 5. Portfolio Retrieval
-        if entities.get("is_portfolio") or any("portfolio" in query.lower() for _ in [1]):
+        # 5. Portfolio Retrieval (only when user asks about their holdings/portfolio, not generic definitions)
+        if entities.get("is_portfolio"):
             try:
                 from backend.main import _load_portfolio
                 holdings = _load_portfolio()
@@ -370,7 +480,7 @@ class IntelligenceRetriever:
                 logger.debug("Portfolio retrieval error: %s", exc)
 
         # 6. Fallback if no specific entity was found: Query stock screener for broad match
-        if not items and len(query.strip()) >= 2:
+        if not items and not entities.get("is_conceptual") and len(query.strip()) >= 2:
             try:
                 from src.market.universe_manager import query_stocks
                 res = query_stocks(search=query[:20], limit=3)

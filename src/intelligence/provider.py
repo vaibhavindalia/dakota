@@ -449,12 +449,91 @@ class OpenAICompatibleProvider(BaseAIProvider):
                     continue
 
 
+class LocalQwenProvider(BaseAIProvider):
+    """Local GPU inference provider running Qwen3.5-9B 4-bit NF4 on NVIDIA RTX 4060."""
+
+    def __init__(self, model_id: str = "Qwen/Qwen3.5-9B") -> None:
+        self.model_id = model_id
+
+    def get_status(self) -> dict[str, Any]:
+        try:
+            from src.intelligence.jev.qwen_runtime import LocalQwenRuntime
+
+            st = LocalQwenRuntime.get_status()
+            cuda_info = st.get("cuda", {})
+            cuda_avail = bool(cuda_info.get("cuda_available"))
+            return {
+                "provider": "local_qwen_gpu",
+                "model": st.get("model_id", self.model_id),
+                "model_source": st.get("model_source"),
+                "status": st.get("execution_mode", "UNAVAILABLE").lower(),
+                "execution_mode": st.get("execution_mode", "UNAVAILABLE"),
+                "device": st.get("placement", {}).get("resident_device", "cuda:0" if cuda_avail else "cpu"),
+                "device_name": cuda_info.get("device_name") or "Unavailable",
+                "cuda_available": cuda_avail,
+                "is_loaded": bool(st.get("is_loaded")),
+                "is_live": cuda_avail,
+                "vram_allocated_mb": cuda_info.get("allocated_mb"),
+                "vram_free_mb": cuda_info.get("free_vram_mb"),
+                "vram_total_mb": cuda_info.get("total_vram_mb"),
+                "gpu_utilization_pct": cuda_info.get("gpu_utilization_pct"),
+                "placement": st.get("placement", {}),
+            }
+        except Exception as exc:
+            return {
+                "provider": "local_qwen_gpu",
+                "model": self.model_id,
+                "status": "error",
+                "execution_mode": "UNAVAILABLE",
+                "is_loaded": False,
+                "is_live": False,
+                "error": str(exc),
+            }
+
+    def generate_response(
+        self,
+        prompt: str,
+        system_instruction: str,
+        temperature: float = 0.2,
+    ) -> dict[str, Any]:
+        from src.intelligence.jev.qwen_runtime import LocalQwenRuntime
+
+        res = LocalQwenRuntime.generate_text(
+            prompt=prompt,
+            system_instruction=system_instruction,
+            temperature=temperature,
+        )
+        telem = res.get("telemetry", {})
+        return {
+            "text": res.get("text", ""),
+            "latency_ms": telem.get("latency_ms", 0.0),
+            "model": res.get("model", self.model_id),
+            "provider": "local_qwen_gpu",
+            "telemetry": telem,
+        }
+
+    def stream_response(
+        self,
+        prompt: str,
+        system_instruction: str,
+        temperature: float = 0.2,
+    ) -> Iterator[str]:
+        from src.intelligence.jev.qwen_runtime import LocalQwenRuntime
+
+        return LocalQwenRuntime.stream_text(
+            prompt=prompt,
+            system_instruction=system_instruction,
+            temperature=temperature,
+        )
+
+
 class CascadingFallbackProvider(BaseAIProvider):
-    """Resilient multi-tier AI provider executing in strict priority order:
-    1. Google Gemini (Priority #1)
-    2. Mesh API Router (Priority #2)
-    3. xAI Grok (Priority #3)
-    4. Dakota In-Built Reasoning Engine (Priority #4)
+    """Resilient multi-tier AI provider executing in configurable priority order:
+    1. Local Qwen3.5-9B 4-bit GPU (RTX 4060 CUDA)
+    2. Google Gemini
+    3. Mesh API Router
+    4. xAI Grok / Groq
+    5. Dakota In-Built Reasoning Engine
 
     If a higher-priority provider encounters an error (quota exhaustion 429,
     spend limit 402, network failure, or timeout), execution seamlessly cascades
@@ -566,23 +645,61 @@ class CascadingFallbackProvider(BaseAIProvider):
 
 
 def test_provider_connectivity() -> dict[str, Any]:
-    """Perform real-time live connectivity diagnostics in strict priority order:
-    1. Google Gemini
-    2. Mesh API Router
-    3. xAI Grok
-    4. Dakota In-Built Reasoning Engine
-    """
+    """Perform real-time live connectivity diagnostics across local GPU and remote tiers."""
     _ensure_dotenv_loaded()
+
+    local_qwen_diag: dict[str, Any] = {
+        "configured": True,
+        "priority": 1,
+        "cuda_available": False,
+        "operational": False,
+    }
+    try:
+        from src.intelligence.jev.qwen_runtime import LocalQwenRuntime, resolve_qwen_model_source
+
+        rt_status = LocalQwenRuntime.get_status()
+        cuda_snap = rt_status.get("cuda", {})
+        src_path, is_local_snap = resolve_qwen_model_source()
+        cuda_avail = bool(cuda_snap.get("cuda_available"))
+        local_qwen_diag.update({
+            "cuda_available": cuda_avail,
+            "device_name": cuda_snap.get("device_name") or "Unavailable",
+            "model": rt_status.get("model_id", "Qwen/Qwen3.5-9B"),
+            "model_source": src_path,
+            "is_local_snapshot": is_local_snap,
+            "is_loaded": bool(rt_status.get("is_loaded")),
+            "execution_mode": rt_status.get("execution_mode"),
+            "vram_allocated_mb": cuda_snap.get("allocated_mb"),
+            "vram_free_mb": cuda_snap.get("free_vram_mb"),
+            "vram_total_mb": cuda_snap.get("total_vram_mb"),
+            "gpu_utilization_pct": cuda_snap.get("gpu_utilization_pct"),
+            "placement": rt_status.get("placement", {}),
+            "operational": cuda_avail and (is_local_snap or rt_status.get("is_loaded")),
+            "status_note": (
+                f"CUDA Ready on {cuda_snap.get('device_name')} "
+                f"({'Resident in VRAM' if rt_status.get('is_loaded') else 'Local Snapshot Cached'})"
+                if cuda_avail and (is_local_snap or rt_status.get("is_loaded"))
+                else (
+                    f"CUDA Ready on {cuda_snap.get('device_name')}; model weights pending HF cache"
+                    if cuda_avail
+                    else "CUDA unavailable in Python environment"
+                )
+            ),
+        })
+    except Exception as exc:
+        from src.security.redaction import redact_secrets
+        local_qwen_diag["status_note"] = redact_secrets(f"Local Qwen probe error: {type(exc).__name__}")
 
     results: dict[str, Any] = {
         "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
-        "priority_order": ["google_gemini", "mesh_api", "xai_grok", "dakota_deterministic_engine"],
-        "google_gemini": {"configured": False, "priority": 1},
-        "mesh_api": {"configured": False, "priority": 2},
-        "xai_grok": {"configured": False, "priority": 3},
+        "priority_order": ["local_qwen_gpu", "google_gemini", "mesh_api", "xai_grok", "dakota_deterministic_engine"],
+        "local_qwen": local_qwen_diag,
+        "google_gemini": {"configured": False, "priority": 2},
+        "mesh_api": {"configured": False, "priority": 3},
+        "xai_grok": {"configured": False, "priority": 4},
         "builtin_engine": {
             "configured": True,
-            "priority": 4,
+            "priority": 5,
             "name": "Dakota Grounded Forensic Reasoning Engine",
             "operational": True,
             "status_note": "Always available native fallback (0% hallucination)",
@@ -590,35 +707,49 @@ def test_provider_connectivity() -> dict[str, Any]:
         "active_provider": None,
     }
 
+    from src.security.redaction import redact_secrets
+
     # 1. Test Google Gemini (Priority #1)
     gemini_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
     if gemini_key and not gemini_key.startswith("YOUR_"):
         results["google_gemini"]["configured"] = True
-        masked = f"{gemini_key[:7]}...{gemini_key[-4:]}" if len(gemini_key) > 12 else "configured"
-        results["google_gemini"]["key_masked"] = masked
         results["google_gemini"]["model"] = os.getenv("DAKOTA_GEMINI_MODEL", "gemini-3.8-flash")
         start_t = time.perf_counter()
         try:
+            import concurrent.futures
             from google import genai
             client = genai.Client(api_key=gemini_key)
-            resp = client.models.generate_content(
-                model=results["google_gemini"]["model"],
-                contents="Say ok in one word",
-            )
+
+            def _ping_gemini():
+                return client.models.generate_content(
+                    model=results["google_gemini"]["model"],
+                    contents="Say ok in one word",
+                )
+
+            pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+            try:
+                fut = pool.submit(_ping_gemini)
+                _ = fut.result(timeout=6.0)
+            finally:
+                pool.shutdown(wait=False, cancel_futures=True)
             elapsed_ms = round((time.perf_counter() - start_t) * 1000, 1)
             results["google_gemini"]["operational"] = True
             results["google_gemini"]["latency_ms"] = elapsed_ms
             results["google_gemini"]["status_note"] = f"Live & Responsive ({elapsed_ms}ms)"
+        except concurrent.futures.TimeoutError:
+            results["google_gemini"]["operational"] = False
+            results["google_gemini"]["status_note"] = "Gemini ping timed out (>6s)"
         except Exception as exc:
             results["google_gemini"]["operational"] = False
-            results["google_gemini"]["status_note"] = f"Gemini error: {exc}"
+            results["google_gemini"]["status_note"] = redact_secrets(
+                f"Gemini error: {exc}",
+                extra_secrets=[gemini_key],
+            )
 
     # 2. Test Mesh API (Priority #2)
     mesh_key = (os.getenv("MESH_API_KEY") or "").strip()
     if mesh_key and not mesh_key.startswith("YOUR_"):
         results["mesh_api"]["configured"] = True
-        masked = f"{mesh_key[:7]}...{mesh_key[-4:]}" if len(mesh_key) > 12 else "configured"
-        results["mesh_api"]["key_masked"] = masked
         results["mesh_api"]["base_url"] = os.getenv("MESH_BASE_URL", "https://api.meshapi.ai/v1")
         results["mesh_api"]["model"] = os.getenv("MESH_MODEL", "google/gemini-2.5-flash")
 
@@ -654,16 +785,25 @@ def test_provider_connectivity() -> dict[str, Any]:
                     results["mesh_api"]["status_note"] = "Key Authenticated, but Balance is $0 (Spend limit exceeded). Top up on app.meshapi.ai."
                 else:
                     results["mesh_api"]["chat_operational"] = False
-                    results["mesh_api"]["status_note"] = f"Mesh chat returned HTTP {c_resp.status_code}: {c_resp.text[:120]}"
+                    results["mesh_api"]["status_note"] = redact_secrets(
+                        f"Mesh chat returned HTTP {c_resp.status_code}: {c_resp.text[:120]}",
+                        extra_secrets=[mesh_key],
+                    )
             elif m_resp.status_code == 401:
                 results["mesh_api"]["authenticated"] = False
                 results["mesh_api"]["status_note"] = "Unauthorized: Invalid API key"
             else:
                 results["mesh_api"]["authenticated"] = False
-                results["mesh_api"]["status_note"] = f"HTTP {m_resp.status_code}: {m_resp.text[:120]}"
+                results["mesh_api"]["status_note"] = redact_secrets(
+                    f"HTTP {m_resp.status_code}: {m_resp.text[:120]}",
+                    extra_secrets=[mesh_key],
+                )
         except Exception as exc:
-            results["mesh_api"]["error"] = str(exc)
-            results["mesh_api"]["status_note"] = f"Connection failed: {exc}"
+            results["mesh_api"]["error"] = redact_secrets(str(exc), extra_secrets=[mesh_key])
+            results["mesh_api"]["status_note"] = redact_secrets(
+                f"Connection failed: {exc}",
+                extra_secrets=[mesh_key],
+            )
 
     # 3. Test xAI Grok (Priority #3)
     xai_key = (
@@ -674,8 +814,6 @@ def test_provider_connectivity() -> dict[str, Any]:
     ).strip()
     if xai_key and not xai_key.startswith("YOUR_"):
         results["xai_grok"]["configured"] = True
-        masked = f"{xai_key[:7]}...{xai_key[-4:]}" if len(xai_key) > 12 else "configured"
-        results["xai_grok"]["key_masked"] = masked
         results["xai_grok"]["base_url"] = os.getenv("XAI_BASE_URL", "https://api.x.ai/v1")
         results["xai_grok"]["model"] = os.getenv("XAI_MODEL", "grok-2-latest")
         start_t = time.perf_counter()
@@ -698,10 +836,16 @@ def test_provider_connectivity() -> dict[str, Any]:
                 results["xai_grok"]["status_note"] = "Fully Operational: Live Chat Ready"
             else:
                 results["xai_grok"]["operational"] = False
-                results["xai_grok"]["status_note"] = f"xAI Grok returned HTTP {c_resp.status_code}: {c_resp.text[:120]}"
+                results["xai_grok"]["status_note"] = redact_secrets(
+                    f"xAI Grok returned HTTP {c_resp.status_code}: {c_resp.text[:120]}",
+                    extra_secrets=[xai_key],
+                )
         except Exception as exc:
             results["xai_grok"]["operational"] = False
-            results["xai_grok"]["status_note"] = f"Connection failed: {exc}"
+            results["xai_grok"]["status_note"] = redact_secrets(
+                f"Connection failed: {exc}",
+                extra_secrets=[xai_key],
+            )
 
     current = get_ai_provider()
     results["active_provider"] = current.get_status()
@@ -710,17 +854,36 @@ def test_provider_connectivity() -> dict[str, Any]:
 
 def get_ai_provider(priority_override: list[str] | None = None) -> BaseAIProvider:
     """Factory selecting the best available AI provider based on priority order:
-    1. Google Gemini (gemini)
-    2. Mesh API router (mesh)
-    3. xAI Grok / Groq (grok)
-    4. Dakota In-Built Reasoning Engine (builtin / our in build)
+    1. Local Qwen3.5-9B 4-bit GPU (local_qwen / qwen / local)
+    2. Google Gemini (gemini)
+    3. Mesh API router (mesh)
+    4. xAI Grok / Groq (grok)
+    5. Dakota In-Built Reasoning Engine (builtin)
 
-    Controlled by `AI_PROVIDER_PRIORITY` environment variable (default: 'gemini,mesh,grok,builtin').
+    When CUDA GPU is available and `DAKOTA_ENABLE_LOCAL_QWEN` is enabled (default '1'),
+    `AI_PROVIDER_PRIORITY` defaults to 'local_qwen,gemini,mesh,grok,builtin'.
     Returns a CascadingFallbackProvider so queries automatically fall back through the chain.
     """
     _ensure_dotenv_loaded()
 
-    raw_priority = os.getenv("AI_PROVIDER_PRIORITY", "gemini,mesh,grok,builtin")
+    cuda_ready = False
+    local_qwen_enabled = os.getenv("DAKOTA_ENABLE_LOCAL_QWEN", "1").strip().lower() not in ("0", "false", "no", "off")
+    if local_qwen_enabled:
+        try:
+            import torch
+            from src.intelligence.jev.qwen_runtime import resolve_qwen_model_source
+
+            _, is_local_snap = resolve_qwen_model_source()
+            cuda_ready = bool(torch.cuda.is_available()) and (
+                is_local_snap or os.getenv("DAKOTA_QWEN_ALLOW_REMOTE", "0").strip().lower() in ("1", "true")
+            )
+        except Exception:
+            cuda_ready = False
+
+    default_priority = (
+        "local_qwen,gemini,mesh,grok,builtin" if cuda_ready else "gemini,mesh,grok,builtin"
+    )
+    raw_priority = os.getenv("AI_PROVIDER_PRIORITY", default_priority)
     if priority_override:
         tokens = [t.strip().lower() for t in priority_override if t.strip()]
     else:
@@ -731,7 +894,19 @@ def get_ai_provider(priority_override: list[str] | None = None) -> BaseAIProvide
     seen: set[str] = set()
 
     for token in tokens:
-        if token in ("gemini", "google", "google_gemini"):
+        if token in ("local_qwen", "qwen", "local", "rtx4060", "gpu", "local_qwen_gpu"):
+            if "local_qwen" in seen:
+                continue
+            seen.add("local_qwen")
+            if local_qwen_enabled:
+                try:
+                    import torch
+                    if torch.cuda.is_available():
+                        chain.append(LocalQwenProvider())
+                except Exception as exc:
+                    logger.warning("LocalQwenProvider initialization failed: %s", exc)
+
+        elif token in ("gemini", "google", "google_gemini"):
             if "gemini" in seen:
                 continue
             seen.add("gemini")

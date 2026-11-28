@@ -37,12 +37,6 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-try:
-    from dotenv import load_dotenv
-    load_dotenv(ROOT / ".env")
-except Exception:
-    pass
-
 
 # --------------------------------------------------------------------------
 # Telegram
@@ -62,10 +56,16 @@ from telegram.ext import (
 # Dakota intake
 # --------------------------------------------------------------------------
 
+from src.connectors.config import telegram_bot_token
 from src.intake.tip_intake import (
     intake_tip,
     load_records,
 )
+from src.security.config_guard import is_telegram_enabled, load_project_env
+from src.security.redaction import install_log_redaction, redact_secrets
+
+load_project_env()
+install_log_redaction()
 
 
 # --------------------------------------------------------------------------
@@ -86,10 +86,31 @@ log = logging.getLogger("dakota.bot")
 # Configuration
 # --------------------------------------------------------------------------
 
-TOKEN = os.environ.get(
-    "DAKOTA_BOT_TOKEN",
-    "",
-).strip()
+def _active_bot_token() -> str:
+    return telegram_bot_token()
+
+
+def _allowed_user_ids() -> set[int]:
+    raw = os.environ.get("TELEGRAM_ALLOWED_USER_IDS", "").strip()
+    ids: set[int] = set()
+    for part in raw.split(","):
+        cleaned = part.strip()
+        if cleaned.lstrip("-").isdigit():
+            ids.add(int(cleaned))
+    return ids
+
+
+async def _enforce_user_auth(update: Update) -> bool:
+    allowed = _allowed_user_ids()
+    if not allowed:
+        return True
+    user = update.effective_user
+    if user is not None and user.id in allowed:
+        return True
+    if update.effective_message is not None:
+        await update.effective_message.reply_text("Unauthorized Telegram user.")
+    return False
+
 
 MIN_TIP_LENGTH = 12
 
@@ -213,6 +234,8 @@ async def on_message(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
+    if not await _enforce_user_auth(update):
+        return
 
     message = update.effective_message
 
@@ -306,7 +329,7 @@ async def cmd_start(
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
 
-    if update.message is None:
+    if update.message is None or not await _enforce_user_auth(update):
         return
 
     await update.message.reply_text(
@@ -319,7 +342,7 @@ async def cmd_help(
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
 
-    if update.message is None:
+    if update.message is None or not await _enforce_user_auth(update):
         return
 
     await update.message.reply_text(
@@ -340,7 +363,7 @@ async def cmd_recent(
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
 
-    if update.message is None:
+    if update.message is None or not await _enforce_user_auth(update):
         return
 
     records = load_records(
@@ -397,7 +420,7 @@ async def cmd_intel(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
-    if update.message is None:
+    if update.message is None or not await _enforce_user_auth(update):
         return
 
     query = " ".join(context.args) if context.args else ""
@@ -442,15 +465,16 @@ async def cmd_intel(
         reply_parts.append(DISCLAIMER)
         await update.message.reply_text("\n".join(reply_parts), parse_mode="Markdown")
     except Exception as exc:
-        log.error("Telegram intel command error: %s", exc)
-        await update.message.reply_text(f"Dakota Intelligence error: {exc}")
+        safe_err = redact_secrets(str(exc))
+        log.error("Telegram intel command error: %s", safe_err)
+        await update.message.reply_text("Dakota Intelligence error. Please retry shortly.")
 
 
 async def cmd_report(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
-    if update.message is None:
+    if update.message is None or not await _enforce_user_auth(update):
         return
 
     ticker = (context.args[0] if context.args else "").upper().strip()
@@ -484,15 +508,16 @@ async def cmd_report(
         parts.append(DISCLAIMER)
         await update.message.reply_text("\n".join(parts), parse_mode="Markdown")
     except Exception as exc:
-        log.error("Telegram report command error: %s", exc)
-        await update.message.reply_text(f"Report generation error: {exc}")
+        safe_err = redact_secrets(str(exc))
+        log.error("Telegram report command error: %s", safe_err)
+        await update.message.reply_text("Report generation failed safely.")
 
 
 async def cmd_status(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
-    if update.message is None:
+    if update.message is None or not await _enforce_user_auth(update):
         return
 
     try:
@@ -514,7 +539,7 @@ async def cmd_status(
         ]
         await update.message.reply_text("\n".join(parts), parse_mode="Markdown")
     except Exception as exc:
-        await update.message.reply_text(f"Status check error: {exc}")
+        await update.message.reply_text(f"Status check error: {redact_secrets(str(exc))}")
 
 
 # --------------------------------------------------------------------------
@@ -537,24 +562,20 @@ async def on_error(
 # --------------------------------------------------------------------------
 
 def main() -> None:
+    load_project_env()
+    if not is_telegram_enabled():
+        log.info("Telegram bot is disabled by default (TELEGRAM_ENABLED=false). Skipping startup.")
+        return
 
-    if not TOKEN:
-
-        print(
-            "DAKOTA_BOT_TOKEN is not set."
-        )
-
-        print(
-            'Set it with: '
-            '$env:DAKOTA_BOT_TOKEN="your_token_here"'
-        )
-
+    token = _active_bot_token()
+    if not token:
+        print("TELEGRAM_BOT_TOKEN / DAKOTA_BOT_TOKEN is not set.")
         raise SystemExit(1)
 
     app = (
         Application
         .builder()
-        .token(TOKEN)
+        .token(token)
         .build()
     )
 

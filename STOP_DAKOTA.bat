@@ -1,17 +1,14 @@
 @echo off
 setlocal EnableDelayedExpansion
-chcp 65001 >nul 2>&1
 title DAKOTA - SAFE SYSTEM SHUTDOWN
 color 0C
 cls
 
 echo ====================================================================
 echo.
-echo           ==============================================
-echo                         D A K O T A
-echo                 SAFE TERMINATION & SHUTDOWN CONTROLLER
-echo           ==============================================
+echo           [ D A K O T A ]
 echo.
+echo                 SAFE TERMINATION & SHUTDOWN CONTROLLER
 echo ====================================================================
 echo.
 
@@ -27,6 +24,8 @@ if exist "%CURRENT_DIR%backend\main.py" (
     for %%I in ("%CURRENT_DIR%dakota integ. d11 final prototype1 minus telegram feature\dakota") do set "DAKOTA_ROOT=%%~fI"
 ) else if exist "%CURRENT_DIR%dakota\backend\main.py" (
     for %%I in ("%CURRENT_DIR%dakota") do set "DAKOTA_ROOT=%%~fI"
+) else if exist "%CURRENT_DIR%..\backend\main.py" (
+    for %%I in ("%CURRENT_DIR%..") do set "DAKOTA_ROOT=%%~fI"
 ) else (
     echo [ERROR] Could not find Dakota repository root containing backend\main.py.
     echo Searched location: %CURRENT_DIR%

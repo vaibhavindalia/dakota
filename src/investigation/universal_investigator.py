@@ -26,6 +26,7 @@ from src.evidence.news import search_news
 from src.evidence.social import collect_social_evidence
 from src.investigation.impact_mapper import map_impact
 from src.investigation.tip_investigator import investigate_tip
+from src.tipcheck.privacy import scrub
 
 
 def _label(topic: str) -> str:
@@ -583,7 +584,7 @@ def _attach_jev_assessment(
             "risk_band": risk.get("band", "Unknown") if isinstance(risk, dict) else "Unknown",
             "is_surveillance": bool(isinstance(risk, dict) and (risk.get("band") == "High" or (risk.get("score") or 0) >= 70)),
             "news_headlines": headlines[:6],
-            "social_signals": [raw_text],
+            "social_signals": [scrub(raw_text)],
             "evidence_ids": evidence_ids,
             "data_freshness": data_freshness,
             "retrieved_at": retrieved_at,

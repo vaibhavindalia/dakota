@@ -197,9 +197,21 @@ def ml_classify(text: str) -> dict[str, Any]:
 
 
 def classify_message(text: str) -> dict[str, Any]:
-    # Feature flag: enable JEV classification when DAKOTA_USE_JEV is active
+    # Feature flag: enable JEV GPU classification when DAKOTA_USE_JEV is active (auto-enabled on CUDA outside pytest)
     import os
-    if os.environ.get("DAKOTA_USE_JEV", "0").strip().lower() in ("1", "true", "yes", "on"):
+    raw_flag = os.environ.get("DAKOTA_USE_JEV", "").strip().lower()
+    use_jev = raw_flag in ("1", "true", "yes", "on")
+    if not raw_flag and not os.environ.get("PYTEST_CURRENT_TEST"):
+        try:
+            import torch
+            from src.intelligence.jev.qwen_runtime import resolve_qwen_model_source
+
+            _, is_local_snap = resolve_qwen_model_source()
+            use_jev = bool(torch.cuda.is_available()) and is_local_snap
+        except Exception:
+            use_jev = False
+
+    if use_jev:
         try:
             from src.classification.jev_classifier import classify_message_jev
             res = classify_message_jev(text)

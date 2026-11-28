@@ -32,6 +32,8 @@ def _normalize_yahoo_symbol(ticker: str) -> str:
     return f"{value}.NS"
 
 
+import requests
+
 def fetch_yahoo_news(ticker: str, max_items: int = 5) -> List[Dict[str, Any]]:
     """Fetch recent Yahoo Finance RSS news for an Indian NSE ticker."""
     yahoo_symbol = _normalize_yahoo_symbol(ticker)
@@ -42,7 +44,8 @@ def fetch_yahoo_news(ticker: str, max_items: int = 5) -> List[Dict[str, Any]]:
     )
 
     try:
-        feed = feedparser.parse(rss_url)
+        resp = requests.get(rss_url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}, timeout=5.0)
+        feed = feedparser.parse(resp.content)
         news_items: List[Dict[str, Any]] = []
 
         for entry in feed.entries[:max_items]:
@@ -71,7 +74,8 @@ def fetch_google_news(ticker: str, max_items: int = 5) -> List[Dict[str, Any]]:
     )
 
     try:
-        feed = feedparser.parse(rss_url)
+        resp = requests.get(rss_url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}, timeout=5.0)
+        feed = feedparser.parse(resp.content)
         news_items: List[Dict[str, Any]] = []
 
         for entry in feed.entries[:max_items]:
@@ -169,7 +173,7 @@ def analyze_news_with_llm(
             for attempt in range(max_retries):
                 try:
                     response = client.models.generate_content(
-                        model="gemini-3.8-flash",
+                        model="gemini-2.5-flash",
                         contents=prompt,
                         config=genai.types.GenerateContentConfig(
                             response_mime_type="application/json"

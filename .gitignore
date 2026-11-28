@@ -1,46 +1,61 @@
+# Python environments & bytecode
 .venv/
 venv/
 __pycache__/
 *.py[cod]
+.pytest_cache/
+pytest-cache/
 
+# Frontend dependencies & builds
 node_modules/
 .next/
 out/
 
+# Secrets & environment files (NEVER commit real credentials)
 .env
 .env.*
+frontend/.env.local
 !.env.example
 
+# Sessions, cookies & sensitive runtime intake
+*.session
+*.session-*
+cookies.txt
 data/telegram/*.session
 data/telegram/*.session-journal
+data/telegram/processed_messages.json
+data/live/
+data/tips/
 
+# Local mutable databases & caches
+*.db
+*.db-*
+data/dakota.db*
+data/portfolio.json
 data/cache/
+data/raw/
+data/surveillance/*.parquet
 *.pkl
 *.pickle
 
+# Model weights & HuggingFace caches (checksums & metadata stay tracked)
+/models/
+huggingface/
+.cache/
+data/models/*.joblib
+!data/models/model_checksums.json
+!data/models/*.meta.json
+
+# Logs, OS & editor files
+logs/
+*.log
+*.bak
 .DS_Store
 Thumbs.db
-
 .vscode/
 .idea/
 
-*.log
-
-# Local model/download caches
-models/
-huggingface/
-.cache/
-
-# Scratch & temporary patch scripts
-fix_*.py
-update*.py
-tree.txt
-*.bak
-
-# Nested backup repositories
-dacota/
+# Backups & duplicate legacy trees
+backups_phase1_*/
 market system dacota/
-
-# Telegram runtime session & state
-data/telegram/
-
+dacota/

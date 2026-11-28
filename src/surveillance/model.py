@@ -9,6 +9,8 @@ Implements:
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import logging
 import os
@@ -20,6 +22,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import joblib
+import joblib.numpy_pickle as _npk
 import numpy as np
 import pandas as pd
 from sklearn.calibration import CalibratedClassifierCV
@@ -36,11 +39,122 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 MODELS_DIR = BASE_DIR / "data" / "models"
 MODEL_ARTIFACT_PATH = MODELS_DIR / "qn_manipulation_v1.joblib"
 MODEL_META_PATH = MODELS_DIR / "qn_manipulation_v1.meta.json"
+MODEL_CHECKSUMS_PATH = MODELS_DIR / "model_checksums.json"
 
 _TRAINING_LOCK = threading.Lock()
 _INFERENCE_LOCK = threading.Lock()
 _IS_TRAINING = False
 _LAST_TRAINING_ERROR: Optional[str] = None
+
+_ALLOWED_PICKLE_GLOBALS: Dict[str, set[str]] = {
+    "joblib.numpy_pickle": {"NumpyArrayWrapper", "NDArrayWrapper"},
+    "numpy": {"dtype", "ndarray"},
+    "numpy._core.multiarray": {"_reconstruct", "scalar"},
+    "numpy.core.multiarray": {"_reconstruct", "scalar"},
+    "sklearn.calibration": {
+        "CalibratedClassifierCV",
+        "_CalibratedClassifier",
+        "_SigmoidCalibration",
+    },
+    "sklearn.ensemble._forest": {"RandomForestClassifier", "ExtraTreesClassifier"},
+    "sklearn.ensemble._hist_gradient_boosting.gradient_boosting": {
+        "HistGradientBoostingClassifier",
+    },
+    "sklearn.impute._base": {"SimpleImputer"},
+    "sklearn.preprocessing._data": {"RobustScaler", "StandardScaler"},
+    "sklearn.tree._classes": {"DecisionTreeClassifier", "ExtraTreeClassifier"},
+    "sklearn.tree._tree": {"Tree"},
+}
+
+
+class _SafeNumpyUnpickler(_npk.NumpyUnpickler):
+    """Restricted joblib/numpy unpickler blocking arbitrary code execution via allowlist."""
+
+    def find_class(self, module: str, name: str) -> Any:
+        allowed = _ALLOWED_PICKLE_GLOBALS.get(module)
+        if allowed is not None and name in allowed:
+            return super().find_class(module, name)
+        raise ValueError(f"Blocked untrusted pickle global '{module}.{name}'")
+
+
+def _compute_file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _strict_model_verification_enabled() -> bool:
+    return os.getenv("DAKOTA_STRICT_MODEL_VERIFICATION", "true").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    )
+
+
+def _lookup_expected_sha256(artifact_path: Path, meta: Optional[Dict[str, Any]] = None) -> Optional[str]:
+    if MODEL_CHECKSUMS_PATH.exists():
+        try:
+            checksums = json.loads(MODEL_CHECKSUMS_PATH.read_text(encoding="utf-8"))
+            entry = checksums.get(artifact_path.name)
+            if isinstance(entry, dict) and isinstance(entry.get("sha256"), str):
+                return entry["sha256"].strip().lower()
+            if isinstance(entry, str) and entry.strip():
+                return entry.strip().lower()
+        except Exception as exc:
+            logger.warning("Could not parse %s: %s", MODEL_CHECKSUMS_PATH.name, exc)
+    if meta and isinstance(meta.get("artifact_sha256"), str):
+        val = meta["artifact_sha256"].strip().lower()
+        if val:
+            return val
+    return None
+
+
+def _write_model_checksum(artifact_path: Path, sha256_hex: str) -> None:
+    MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    checksums: Dict[str, Any] = {}
+    if MODEL_CHECKSUMS_PATH.exists():
+        try:
+            loaded = json.loads(MODEL_CHECKSUMS_PATH.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                checksums = loaded
+        except Exception:
+            checksums = {}
+    checksums[artifact_path.name] = {
+        "sha256": sha256_hex,
+        "size_bytes": artifact_path.stat().st_size,
+        "algorithm": "sha256",
+    }
+    MODEL_CHECKSUMS_PATH.write_text(json.dumps(checksums, indent=2), encoding="utf-8")
+
+
+def _verify_and_safe_load_model(artifact_path: Path, meta: Optional[Dict[str, Any]] = None) -> Any:
+    """Verify SHA-256 digest and unpickle model artifact strictly using `_SafeNumpyUnpickler`."""
+    resolved = artifact_path.resolve()
+    actual_sha256 = _compute_file_sha256(resolved)
+    expected_sha256 = _lookup_expected_sha256(resolved, meta=meta)
+    strict = _strict_model_verification_enabled()
+
+    if expected_sha256 is not None:
+        if not hmac.compare_digest(actual_sha256, expected_sha256):
+            raise ValueError("Model artifact SHA-256 integrity verification failed")
+    elif strict:
+        raise ValueError("Trusted SHA-256 checksum missing for model artifact under strict verification")
+
+    fname = os.fspath(resolved)
+    with open(fname, "rb") as fh:
+        with _npk._validate_fileobject_and_memmap(fh, fname, None) as (fobj, mmap_mode):
+            if isinstance(fobj, str):
+                raise ValueError("Legacy compatibility pickle format is disabled for security")
+            unpickler = _SafeNumpyUnpickler(
+                fname,
+                fobj,
+                ensure_native_byte_order=True,
+                mmap_mode=mmap_mode,
+            )
+            return unpickler.load()
 
 
 @dataclass
@@ -187,6 +301,8 @@ class QNManipulationModel:
                     "version": "1.0.0",
                 }
                 joblib.dump(artifact_bundle, MODEL_ARTIFACT_PATH)
+                artifact_sha256 = _compute_file_sha256(MODEL_ARTIFACT_PATH)
+                _write_model_checksum(MODEL_ARTIFACT_PATH, artifact_sha256)
 
                 # Metadata record
                 metadata = {
@@ -203,7 +319,8 @@ class QNManipulationModel:
                     "test_samples": len(test_df),
                     "validation_metrics": val_report.to_dict(),
                     "holdout_test_metrics": test_report.to_dict(),
-                    "artifact_path": str(MODEL_ARTIFACT_PATH),
+                    "artifact_name": MODEL_ARTIFACT_PATH.name,
+                    "artifact_sha256": artifact_sha256,
                 }
                 MODEL_META_PATH.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
                 logger.info("QN model successfully trained and serialized to %s", MODEL_ARTIFACT_PATH)
@@ -229,13 +346,15 @@ class QNManipulationInference:
     def _load(self) -> None:
         if MODEL_ARTIFACT_PATH.exists():
             try:
-                self._bundle = joblib.load(MODEL_ARTIFACT_PATH)
+                meta = None
                 if MODEL_META_PATH.exists():
-                    self._metadata = json.loads(MODEL_META_PATH.read_text(encoding="utf-8"))
+                    meta = json.loads(MODEL_META_PATH.read_text(encoding="utf-8"))
+                    self._metadata = meta
+                self._bundle = _verify_and_safe_load_model(MODEL_ARTIFACT_PATH, meta=meta)
                 self._last_loaded = time.time()
-                logger.info("Loaded active QN manipulation model v%s", self._bundle.get("version", "1.0.0"))
+                logger.info("Loaded verified QN manipulation model v%s", self._bundle.get("version", "1.0.0"))
             except Exception as e:
-                logger.warning("Could not load QN model artifact %s: %s", MODEL_ARTIFACT_PATH, e)
+                logger.warning("Could not load verified QN model artifact %s: %s", MODEL_ARTIFACT_PATH.name, e)
                 self._bundle = None
 
     def is_model_available(self) -> bool:

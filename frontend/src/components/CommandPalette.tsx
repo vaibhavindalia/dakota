@@ -2,21 +2,20 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { 
-  Search, 
-  TrendingUp, 
-  ShieldAlert, 
-  Briefcase, 
-  Radio, 
-  Users, 
-  Eye, 
+import {
+  Search,
+  TrendingUp,
+  ShieldAlert,
+  Briefcase,
+  Radio,
+  Users,
+  Eye,
   X,
   Sparkles,
   ArrowRight,
   Activity,
 } from "lucide-react";
-
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { API } from "@/lib/api";
 
 type SearchStock = {
   ticker: string;
@@ -29,7 +28,7 @@ type SearchStock = {
 
 const QUICK_ACTIONS = [
   { label: "Dakota AI Copilot", href: "/intelligence", icon: Sparkles, desc: "Grounded investigative AI assistant & intelligence reports" },
-  { label: "QN Surveillance", href: "/surveillance", icon: Activity, desc: "Quantitative manipulation pipeline & 500-stock benchmark" },
+  { label: "JAV / QN Surveillance", href: "/surveillance", icon: Activity, desc: "Quantitative manipulation detection & JAV logit intelligence" },
   { label: "Equities Screener", href: "/stocks", icon: TrendingUp, desc: "Search 2,615+ Indian stocks and indicators" },
   { label: "Tip Forensic Analyzer", href: "/", icon: ShieldAlert, desc: "Analyze WhatsApp/Telegram stock tips for fraud" },
   { label: "Portfolio Intelligence", href: "/portfolio", icon: Briefcase, desc: "Track portfolio holdings and forensic risk" },
@@ -88,11 +87,11 @@ export default function CommandPalette({
   if (!isOpen) return null;
 
   return (
-    <div 
+    <div
       className="fixed inset-0 z-[100] flex items-start justify-center pt-20 px-4 bg-black/80 backdrop-blur-md"
       onClick={onClose}
     >
-      <div 
+      <div
         className="w-full max-w-2xl rounded-2xl border border-white/15 bg-[#0a0e17] shadow-2xl overflow-hidden ring-1 ring-cyan-500/20"
         onClick={(e) => e.stopPropagation()}
       >
@@ -107,7 +106,7 @@ export default function CommandPalette({
             className="w-full bg-transparent text-sm text-white placeholder-slate-500 outline-none font-medium"
           />
           {query && (
-            <button 
+            <button
               onClick={() => setQuery("")}
               className="p-1 text-slate-500 hover:text-white rounded-md"
             >
@@ -164,13 +163,12 @@ export default function CommandPalette({
 
                       <div className="flex items-center gap-3">
                         {stock.score !== null && stock.score !== undefined && (
-                          <div className={`text-xs px-2 py-0.5 rounded-md font-mono font-bold border ${
-                            stock.band === "High" 
-                              ? "border-red-500/30 bg-red-500/10 text-red-400"
-                              : stock.band === "Elevated"
+                          <div className={`text-xs px-2 py-0.5 rounded-md font-mono font-bold border ${stock.band === "High"
+                            ? "border-red-500/30 bg-red-500/10 text-red-400"
+                            : stock.band === "Elevated"
                               ? "border-amber-500/30 bg-amber-500/10 text-amber-400"
                               : "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                          }`}>
+                            }`}>
                             Score {stock.score}/100
                           </div>
                         )}

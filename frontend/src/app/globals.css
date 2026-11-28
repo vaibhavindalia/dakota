@@ -32,7 +32,7 @@
   --font-mono: var(--font-geist-mono), "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
 }
 
-@theme inline {
+@theme {
   --color-background: var(--bg-primary);
   --color-foreground: var(--text-primary);
   --font-sans: var(--font-sans);

@@ -1,7 +1,6 @@
 """Dakota Telegram public-channel investigation reader."""
 from __future__ import annotations
 
-import asyncio
 import logging
 import os
 import sys
@@ -11,13 +10,11 @@ from typing import Any
 
 from telethon import TelegramClient, events
 
-import json
-from dotenv import load_dotenv
-
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-load_dotenv(ROOT / ".env")
+
+import json
 
 from src.campaign.analyzer import analyze_tip_coordination
 from src.campaign.store import TipStore
@@ -26,44 +23,64 @@ from src.intake.live_store import save_live_investigation
 from src.intake.tip_intake import intake_tip
 from src.investigation.impact_mapper import map_impact
 from src.investigation.universal_investigator import investigate_message
+from src.security.config_guard import is_telegram_enabled, load_project_env
+from src.security.redaction import install_log_redaction, redact_secrets
 
 logging.basicConfig(
     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
     level=logging.INFO,
 )
+install_log_redaction()
 log = logging.getLogger("dakota.telegram_reader")
 
-API_ID_RAW = os.environ.get("TELEGRAM_API_ID", "").strip()
-API_HASH = os.environ.get("TELEGRAM_API_HASH", "").strip()
+load_project_env()
+
 SESSION_PATH = ROOT / "data" / "telegram" / "dakota_reader"
-MONITORED_CHANNELS = [
+DEFAULT_MONITORED_CHANNELS = [
+    "markemahakelpredictions",
+    "Market_Mahakal_predections",
+    -1004330449525,
     "Stock_Burner_Offixal",
     "Growx_intraday_groww",
     "NIFTY50STOCKSSEBI",
     "Mystocksin",
     "MINISH_FAST",
     "mastertrustresearch",
-    "markemahakelpredictions",
 ]
+client: TelegramClient | None = None
 
-if not API_ID_RAW:
-    raise SystemExit("TELEGRAM_API_ID is not set.")
-if not API_HASH:
-    raise SystemExit("TELEGRAM_API_HASH is not set.")
-try:
-    API_ID = int(API_ID_RAW)
-except ValueError as exc:
-    raise SystemExit("TELEGRAM_API_ID must be a number.") from exc
 
-SESSION_PATH.parent.mkdir(parents=True, exist_ok=True)
-client = TelegramClient(
-    str(SESSION_PATH),
-    API_ID,
-    API_HASH,
-    connection_retries=15,
-    retry_delay=3,
-    auto_reconnect=True,
-)
+def _get_monitored_channels() -> list[str | int]:
+    raw = os.environ.get("TELEGRAM_CHANNELS", "").strip()
+    if not raw:
+        return list(DEFAULT_MONITORED_CHANNELS)
+    channels: list[str | int] = []
+    for item in raw.split(","):
+        cleaned = item.strip()
+        if not cleaned:
+            continue
+        try:
+            channels.append(int(cleaned))
+        except ValueError:
+            channels.append(cleaned)
+    return channels or list(DEFAULT_MONITORED_CHANNELS)
+
+
+def _create_client() -> TelegramClient:
+    load_project_env()
+    api_id_raw = os.environ.get("TELEGRAM_API_ID", "").strip()
+    api_hash = os.environ.get("TELEGRAM_API_HASH", "").strip()
+    if not api_id_raw:
+        raise SystemExit("TELEGRAM_API_ID is not set.")
+    if not api_hash:
+        raise SystemExit("TELEGRAM_API_HASH is not set.")
+    try:
+        api_id = int(api_id_raw)
+    except ValueError as exc:
+        raise SystemExit("TELEGRAM_API_ID must be a number.") from exc
+
+    SESSION_PATH.parent.mkdir(parents=True, exist_ok=True)
+    return TelegramClient(str(SESSION_PATH), api_id, api_hash)
 
 
 def _risk_timestamp(value: Any) -> str | None:
@@ -81,17 +98,11 @@ def _source_label(username: str | None) -> str:
     return f"telegram:{username}" if username else "telegram"
 
 
-@client.on(events.NewMessage(chats=MONITORED_CHANNELS))
-async def on_new_message(event) -> None:
-    message = event.message
-    if message is None or not message.post:
-        return
-
-    text = (message.raw_text or "").strip()
+async def process_channel_message(message: Any, chat: Any) -> None:
+    text = (getattr(message, "raw_text", None) or getattr(message, "message", None) or "").strip()
     if not text:
         return
 
-    chat = await event.get_chat()
     channel_name = getattr(chat, "title", None) or getattr(chat, "username", None) or str(getattr(chat, "id", "unknown"))
     channel_username = getattr(chat, "username", None)
     channel_id = getattr(chat, "id", None)
@@ -218,51 +229,61 @@ async def on_new_message(event) -> None:
     )
 
 
+async def on_new_message(event) -> None:
+    message = event.message
+    if message is None or not getattr(message, "post", False):
+        return
+
+    chat = await event.get_chat()
+    await process_channel_message(message, chat)
+
+
 async def main() -> None:
+    global client
+    if not is_telegram_enabled():
+        log.info("Telegram integration is disabled (TELEGRAM_ENABLED=false). Exiting cleanly.")
+        return
+
+    client = _create_client()
+    monitored_channels = _get_monitored_channels()
+    client.add_event_handler(on_new_message, events.NewMessage(chats=monitored_channels))
+
     log.info("Starting Dakota Telegram investigation collector...")
-    log.info("Monitoring %d Telegram channels", len(MONITORED_CHANNELS))
-
-    max_retries = 5
-    delay = 5
-    for attempt in range(1, max_retries + 1):
-        try:
-            log.info("Connecting to Telegram (attempt %d/%d)...", attempt, max_retries)
-            await client.connect()
-            if not await client.is_user_authorized():
-                log.info("Telegram authentication required. Initiating login flow...")
-                await client.start()
-            break
-        except (ConnectionError, OSError) as err:
-            log.warning("Telegram network connection attempt %d failed: %s", attempt, err)
-            if attempt < max_retries:
-                log.info("Retrying in %d seconds... (Verify your Internet / Wi-Fi connection)", delay)
-                await asyncio.sleep(delay)
-            else:
-                log.error(
-                    "Network Error: Unable to reach Telegram servers after %d attempts.\n"
-                    "Possible causes:\n"
-                    "  1. No active Internet / Wi-Fi connection.\n"
-                    "  2. Telegram MTProto traffic (port 443) blocked by ISP or firewall.\n"
-                    "  3. VPN / proxy configuration issues.",
-                    max_retries,
-                )
-                raise
-
+    log.info("Monitoring %d Telegram channels", len(monitored_channels))
+    await client.start()
     me = await client.get_me()
     log.info(
         "Telegram account connected | username=%s | id=%s",
         f"@{getattr(me, 'username', '')}" if getattr(me, "username", None) else "-",
         getattr(me, "id", "-"),
     )
-    log.info("Waiting for new posts...")
+
+    # Sync and catch up on recent posts missed while collector was offline
+    log.info("Catching up on recent posts across monitored channels...")
+    synced_entity_ids = set()
+    for target in monitored_channels:
+        try:
+            entity = await client.get_entity(target)
+            eid = getattr(entity, "id", None)
+            if eid and eid in synced_entity_ids:
+                continue
+            if eid:
+                synced_entity_ids.add(eid)
+            recent_msgs = await client.get_messages(entity, limit=5)
+            for msg in reversed(recent_msgs):
+                if msg and getattr(msg, "post", False) and (msg.raw_text or "").strip():
+                    await process_channel_message(msg, entity)
+        except Exception as exc:
+            log.debug("Channel catch-up skipped for %s: %s", target, redact_secrets(str(exc)))
+
+    log.info("Catch-up complete. Waiting for new real-time posts...")
     await client.run_until_disconnected()
 
 
 if __name__ == "__main__":
-    try:
-        client.loop.run_until_complete(main())
-    except KeyboardInterrupt:
-        log.info("Telegram collector stopped by user.")
-    finally:
-        if client.is_connected():
-            client.loop.run_until_complete(client.disconnect())
+    if not is_telegram_enabled():
+        log.info("Telegram integration is disabled (TELEGRAM_ENABLED=false). Skipping listener startup.")
+        raise SystemExit(0)
+    import asyncio
+    asyncio.run(main())
+

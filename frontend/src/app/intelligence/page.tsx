@@ -33,9 +33,11 @@ import {
   ArrowLeft,
   Activity,
   Zap,
+  Scale,
+  Calendar,
+  FileDown,
 } from "lucide-react";
-
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { API } from "@/lib/api";
 
 type EvidenceItem = {
   id: string;
@@ -71,6 +73,44 @@ type ClaimFinding = {
   confidence: number;
 };
 
+type ComponentResult = {
+  component_name: string;
+  status: "PENDING" | "RUNNING" | "COMPLETED" | "PARTIAL_RESULT" | "FAILED" | "UNAVAILABLE" | "CACHED";
+  execution_device: string | null;
+  model_version_or_id: string | null;
+  latency_ms: number;
+  is_cached: boolean;
+  error_message: string | null;
+  data: Record<string, any>;
+};
+
+type UnifiedResearchResult = {
+  research_id: string;
+  ticker: string;
+  company_name: string;
+  query: string;
+  as_of_date: string | null;
+  created_at_utc: string;
+  overall_status: string;
+  components: Record<string, ComponentResult>;
+  executive_summary: string;
+  ai_synthesis: string;
+  key_findings: ClaimFinding[];
+  distinctions: Record<string, string>;
+  limitations: string[];
+  evidence_items: EvidenceItem[];
+  source_list: Array<{
+    id: string;
+    name: string;
+    type: string;
+    url: string | null;
+    confidence: number;
+    verified: boolean;
+    observation_type: string;
+  }>;
+  pdf_download_url: string | null;
+};
+
 type Message = {
   id: string;
   role: "user" | "assistant";
@@ -81,6 +121,8 @@ type Message = {
   contradictions?: string[];
   followups?: string[];
   confidence_score?: number;
+  provider?: any;
+  telemetry?: any;
   created_at?: string;
   isStreaming?: boolean;
 };
@@ -112,7 +154,7 @@ const SAMPLE_PROMPTS = [
 ];
 
 export default function IntelligencePage() {
-  const [activeTab, setActiveTab] = useState<"copilot" | "search" | "report">("copilot");
+  const [activeTab, setActiveTab] = useState<"research" | "copilot" | "search" | "report">("research");
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [currentConversationId, setCurrentConversationId] = useState<string>("");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -120,6 +162,22 @@ export default function IntelligencePage() {
   const [loading, setLoading] = useState(false);
   const [activeTickerContext, setActiveTickerContext] = useState("");
   const [systemStatus, setSystemStatus] = useState<any>(null);
+
+  // Unified Multi-Model Research state
+  const [researchTicker, setResearchTicker] = useState("INFY");
+  const [researchQuery, setResearchQuery] = useState(
+    "Synthesize quantitative surveillance indicators, JAV causal linguistic evidence, Dakota 5-pillar risk score, and official regulatory orders."
+  );
+  const [researchAsOfDate, setResearchAsOfDate] = useState("");
+  const [includeQn, setIncludeQn] = useState(true);
+  const [includeJav, setIncludeJav] = useState(true);
+  const [includeRiskEngine, setIncludeRiskEngine] = useState(true);
+  const [includeRegulatoryEvidence, setIncludeRegulatoryEvidence] = useState(true);
+  const [javClaimOverride, setJavClaimOverride] = useState("");
+  const [researchLoading, setResearchLoading] = useState(false);
+  const [researchResult, setResearchResult] = useState<UnifiedResearchResult | null>(null);
+  const [researchError, setResearchError] = useState<string | null>(null);
+  const [showRawLogits, setShowRawLogits] = useState(false);
 
   // Evidence Inspector drawer state
   const [inspectorOpen, setInspectorOpen] = useState(false);
@@ -156,8 +214,49 @@ export default function IntelligencePage() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Load system status & conversations on mount
+  async function handleRunResearch() {
+    const sym = researchTicker.trim().toUpperCase();
+    if (!sym || researchLoading) return;
+    setResearchLoading(true);
+    setResearchError(null);
+    try {
+      const res = await fetch(`${API}/api/intelligence/research`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ticker: sym,
+          query: researchQuery,
+          as_of_date: researchAsOfDate.trim() || null,
+          include_qn: includeQn,
+          include_jav: includeJav,
+          include_risk_engine: includeRiskEngine,
+          include_regulatory_evidence: includeRegulatoryEvidence,
+          include_ai_synthesis: true,
+          claim_or_text_override: includeJav && javClaimOverride.trim() ? javClaimOverride.trim() : null,
+          bypass_cache: true,
+        }),
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`HTTP ${res.status}: ${errText}`);
+      }
+      const data = await res.json();
+      setResearchResult(data);
+    } catch (err: any) {
+      setResearchError(err?.message || "Failed to execute unified research");
+    } finally {
+      setResearchLoading(false);
+    }
+  }
+
+  // Load system status & conversations on mount + support ?tab=copilot
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const tabParam = new URLSearchParams(window.location.search).get("tab");
+      if (tabParam === "copilot" || tabParam === "research" || tabParam === "search" || tabParam === "report") {
+        setActiveTab(tabParam);
+      }
+    }
     fetchSystemStatus();
     loadConversations();
   }, []);
@@ -301,30 +400,34 @@ export default function IntelligencePage() {
             active_context: activeTickerContext ? { ticker: activeTickerContext } : {},
           }),
         });
-        if (fallbackRes.ok) {
-          const fbData = await fallbackRes.json();
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantMsgId
-                ? {
-                    ...m,
-                    content: fbData.detailed_text,
-                    citations: fbData.citations,
-                    evidence: fbData.evidence_items,
-                    findings: fbData.findings,
-                    contradictions: fbData.contradictions,
-                    followups: fbData.suggested_followups,
-                    confidence_score: fbData.confidence_score,
-                    isStreaming: false,
-                  }
-                : m
-            )
-          );
-          if (fbData.evidence_items?.length) {
-            setActiveEvidenceList(fbData.evidence_items);
-          }
+        if (!fallbackRes.ok) {
+          throw new Error(`HTTP ${fallbackRes.status}: ${await fallbackRes.text()}`);
+        }
+        const fbData = await fallbackRes.json();
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantMsgId
+              ? {
+                  ...m,
+                  content: fbData.detailed_text,
+                  citations: fbData.citations,
+                  evidence: fbData.evidence_items,
+                  findings: fbData.findings,
+                  contradictions: fbData.contradictions,
+                  followups: fbData.suggested_followups,
+                  confidence_score: fbData.confidence_score,
+                  provider: fbData.provider_info,
+                  telemetry: fbData.provider_info?.telemetry,
+                  isStreaming: false,
+                }
+              : m
+          )
+        );
+        if (fbData.evidence_items?.length) {
+          setActiveEvidenceList(fbData.evidence_items);
         }
         setLoading(false);
+        fetchSystemStatus();
         loadConversations();
         return;
       }
@@ -332,58 +435,88 @@ export default function IntelligencePage() {
       const reader = response.body.getReader();
       const decoder = new TextDecoder("utf-8");
       let accumulated = "";
+      let sseBuffer = "";
       let retrievedEvidence: EvidenceItem[] = [];
+
+      const handleSseLine = (rawLine: string) => {
+        const line = rawLine.trimEnd();
+        if (!line.startsWith("data: ")) return;
+        const payloadStr = line.slice(6).trim();
+        if (!payloadStr) return;
+        const data = JSON.parse(payloadStr);
+        if (data.type === "retrieval_complete") {
+          retrievedEvidence = data.evidence_items || [];
+          setActiveEvidenceList(retrievedEvidence);
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantMsgId
+                ? { ...m, evidence: retrievedEvidence, provider: data.provider }
+                : m
+            )
+          );
+        } else if (data.type === "content_chunk") {
+          accumulated += data.chunk;
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantMsgId ? { ...m, content: accumulated } : m
+            )
+          );
+        } else if (data.type === "error") {
+          throw new Error(data.error || "Streaming AI error");
+        } else if (data.type === "done") {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantMsgId
+                ? {
+                    ...m,
+                    content: accumulated,
+                    citations: data.citations,
+                    findings: data.findings,
+                    contradictions: data.contradictions,
+                    followups: data.followups,
+                    provider: data.provider || m.provider,
+                    telemetry: data.telemetry || data.provider?.telemetry || m.telemetry,
+                    isStreaming: false,
+                  }
+                : m
+            )
+          );
+        }
+      };
 
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
 
-        const chunk = decoder.decode(value, { stream: true });
-        const lines = chunk.split("\n");
+        sseBuffer += decoder.decode(value, { stream: true });
+        const lines = sseBuffer.split("\n");
+        sseBuffer = lines.pop() ?? "";
 
         for (const line of lines) {
-          if (line.startsWith("data: ")) {
-            try {
-              const data = JSON.parse(line.slice(6));
-              if (data.type === "retrieval_complete") {
-                retrievedEvidence = data.evidence_items || [];
-                setActiveEvidenceList(retrievedEvidence);
-                setMessages((prev) =>
-                  prev.map((m) =>
-                    m.id === assistantMsgId ? { ...m, evidence: retrievedEvidence } : m
-                  )
-                );
-              } else if (data.type === "content_chunk") {
-                accumulated += data.chunk;
-                setMessages((prev) =>
-                  prev.map((m) =>
-                    m.id === assistantMsgId ? { ...m, content: accumulated } : m
-                  )
-                );
-              } else if (data.type === "done") {
-                setMessages((prev) =>
-                  prev.map((m) =>
-                    m.id === assistantMsgId
-                      ? {
-                          ...m,
-                          content: accumulated,
-                          citations: data.citations,
-                          findings: data.findings,
-                          contradictions: data.contradictions,
-                          followups: data.followups,
-                          isStreaming: false,
-                        }
-                      : m
-                  )
-                );
-              }
-            } catch {
-              // ignore parse errors on partial chunks
+          try {
+            handleSseLine(line);
+          } catch (lineErr: any) {
+            if (lineErr?.message && !String(lineErr.message).includes("JSON")) {
+              throw lineErr;
             }
           }
         }
       }
 
+      if (sseBuffer.trim()) {
+        try {
+          handleSseLine(sseBuffer);
+        } catch {
+          // ignore trailing partial frame
+        }
+      }
+
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === assistantMsgId && m.isStreaming ? { ...m, content: accumulated, isStreaming: false } : m
+        )
+      );
+      fetchSystemStatus();
       loadConversations();
     } catch (err: any) {
       setMessages((prev) =>
@@ -538,7 +671,9 @@ export default function IntelligencePage() {
                   <span>
                     Provider:{" "}
                     <span className="text-cyan-300 font-medium">
-                      {systemStatus?.provider?.provider === "mesh_api"
+                      {systemStatus?.provider?.provider === "local_qwen_gpu"
+                        ? `Local Qwen3.5-9B (${systemStatus?.provider?.device_name || "RTX 4060 GPU"})`
+                        : systemStatus?.provider?.provider === "mesh_api"
                         ? `Mesh API (${systemStatus?.provider?.model || "google/gemini-2.5-flash"})`
                         : systemStatus?.provider?.provider === "google_gemini"
                         ? `Google Gemini (${systemStatus?.provider?.model || "gemini-3.8-flash"})`
@@ -560,6 +695,20 @@ export default function IntelligencePage() {
 
         {/* View Switcher Tabs */}
         <div className="flex items-center gap-1 rounded-lg border border-white/[0.08] bg-black/40 p-1">
+          <button
+            onClick={() => setActiveTab("research")}
+            className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-all ${
+              activeTab === "research"
+                ? "bg-cyan-500/20 text-cyan-300 shadow-sm border border-cyan-500/30 font-bold"
+                : "text-slate-400 hover:text-white"
+            }`}
+          >
+            <Layers className="h-3.5 w-3.5 text-cyan-400" />
+            <span>Unified Research</span>
+            <span className="rounded bg-cyan-500/20 px-1 py-0.2 text-[9px] font-mono font-bold text-cyan-300">
+              MULTI-MODEL
+            </span>
+          </button>
           <button
             onClick={() => setActiveTab("copilot")}
             className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-all ${
@@ -602,14 +751,748 @@ export default function IntelligencePage() {
             type="text"
             placeholder="e.g. VARANIUM"
             value={activeTickerContext}
-            onChange={(e) => setActiveTickerContext(e.target.value.toUpperCase())}
+            onChange={(e) => {
+              const val = e.target.value.toUpperCase();
+              setActiveTickerContext(val);
+              setResearchTicker(val);
+            }}
             className="w-28 rounded border border-white/10 bg-white/[0.03] px-2 py-0.5 font-mono text-xs text-white placeholder-slate-600 focus:border-cyan-500/50 focus:outline-none"
           />
         </div>
       </div>
 
+      {/* Unified AI Copilot Architecture Banner */}
+      <div className="flex flex-wrap items-center justify-between border-b border-white/[0.06] bg-[#060a12] px-4 py-1.5 text-xs font-mono text-slate-400 shrink-0">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+          <span>
+            <strong className="text-slate-200">Unified Research Terminal:</strong> Orchestrating Grounded RAG, JAV Causal LLM (RTX 4060 GPU), QN Quantitative Surveillance, 5-Pillar Risk Engine & Institutional PDF Export.
+          </span>
+        </div>
+        <div className="flex items-center gap-3 ml-auto">
+          <Link
+            href="/surveillance"
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-cyan-400 hover:text-cyan-300 transition-colors shrink-0"
+          >
+            <span>Surveillance Terminal</span>
+            <ChevronRight className="h-3 w-3" />
+          </Link>
+          <Link
+            href="/stocks"
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-400 hover:text-slate-300 transition-colors shrink-0"
+          >
+            <span>Stocks Screener</span>
+            <ChevronRight className="h-3 w-3" />
+          </Link>
+        </div>
+      </div>
+
       {/* Main Content Area */}
       <div className="flex flex-1 overflow-hidden">
+        {/* ========================================================================= */}
+        {/* TAB 0: UNIFIED RESEARCH WORKBENCH */}
+        {/* ========================================================================= */}
+        {activeTab === "research" && (
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 max-w-7xl mx-auto w-full">
+            {/* Header Card */}
+            <div className="rounded-2xl border border-white/10 bg-gradient-to-r from-cyan-950/30 via-[#070e1b] to-indigo-950/30 p-5 shadow-xl">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-cyan-500/15 border border-cyan-500/30 px-2.5 py-0.5 text-[10px] font-mono font-bold text-cyan-400">
+                      CENTRAL RESEARCH ORCHESTRATION
+                    </span>
+                    <span className="text-xs text-slate-400 font-mono">Multi-Model Investigation Engine</span>
+                  </div>
+                  <h2 className="text-lg font-bold text-white mt-1">
+                    Unified Multi-Model Stock Research & Evidence Synthesis
+                  </h2>
+                  <p className="text-xs text-slate-300 max-w-3xl mt-1">
+                    Simultaneously execute Model 1 (QN Microstructure Anomaly Random Forest), Model 2 (JAV Causal LLM Answer-Boundary Logits on NVIDIA RTX 4060 GPU), Dakota 5-Pillar Deterministic Risk Engine, and verified regulatory evidence into an institutional forensic dossier.
+                  </p>
+                </div>
+                {researchResult && (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <a
+                      href={`${API}${researchResult.pdf_download_url}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-cyan-500/25 hover:from-cyan-400 hover:to-indigo-500 transition-all cursor-pointer"
+                    >
+                      <Download className="h-4 w-4" />
+                      <span>Download Research PDF</span>
+                    </a>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Input Configuration & Component Toggles */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              {/* Left Column: Scope, Ticker, As-Of Date, Objective */}
+              <div className="lg:col-span-6 rounded-2xl border border-white/10 bg-[#070b14] p-5 space-y-4">
+                <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                  <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-2">
+                    <TrendingUp className="h-4 w-4" />
+                    <span>Target Security & Historical Scope</span>
+                  </h3>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                      Equity Ticker Symbol:
+                    </label>
+                    <input
+                      type="text"
+                      value={researchTicker}
+                      onChange={(e) => setResearchTicker(e.target.value.toUpperCase())}
+                      placeholder="e.g. INFY, VARANIUM, CLOUD"
+                      className="w-full rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 font-mono text-sm text-white placeholder-slate-600 focus:border-cyan-500 focus:outline-none"
+                    />
+                    <div className="flex flex-wrap gap-1 mt-2">
+                      {["INFY", "CLOUD", "VARANIUM", "RELIANCE", "DRONACHRYA"].map((t) => (
+                        <button
+                          key={t}
+                          onClick={() => setResearchTicker(t)}
+                          className={`rounded px-2 py-0.5 text-[10px] font-mono transition-colors ${
+                            researchTicker === t
+                              ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
+                              : "bg-white/[0.04] text-slate-400 hover:text-white"
+                          }`}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                      Historical As-Of Date (Optional):
+                    </label>
+                    <input
+                      type="text"
+                      value={researchAsOfDate}
+                      onChange={(e) => setResearchAsOfDate(e.target.value)}
+                      placeholder="YYYY-MM-DD (e.g. 2026-04-15)"
+                      className="w-full rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 font-mono text-sm text-white placeholder-slate-600 focus:border-cyan-500 focus:outline-none"
+                    />
+                    <div className="flex flex-wrap gap-1 mt-2">
+                      <button
+                        onClick={() => setResearchAsOfDate("")}
+                        className={`rounded px-2 py-0.5 text-[10px] font-mono transition-colors ${
+                          !researchAsOfDate
+                            ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
+                            : "bg-white/[0.04] text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        Live Session
+                      </button>
+                      <button
+                        onClick={() => setResearchAsOfDate("2026-04-15")}
+                        className={`rounded px-2 py-0.5 text-[10px] font-mono transition-colors ${
+                          researchAsOfDate === "2026-04-15"
+                            ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
+                            : "bg-white/[0.04] text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        2026-04-15
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                    Research Objective / Specific Question:
+                  </label>
+                  <textarea
+                    value={researchQuery}
+                    onChange={(e) => setResearchQuery(e.target.value)}
+                    rows={3}
+                    placeholder="Describe specific questions, allegations, or areas of focus..."
+                    className="w-full rounded-lg border border-white/10 bg-white/[0.02] p-2.5 text-xs text-white placeholder-slate-600 focus:border-cyan-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Right Column: Multi-Model Component Selection */}
+              <div className="lg:col-span-6 rounded-2xl border border-white/10 bg-[#070b14] p-5 space-y-3">
+                <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                  <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-2">
+                    <Cpu className="h-4 w-4" />
+                    <span>Analytical Components to Orchestrate</span>
+                  </h3>
+                  <span className="text-[10px] font-mono text-slate-400">Isolated Execution</span>
+                </div>
+
+                <div className="space-y-2">
+                  {/* QN Model */}
+                  <label className="flex items-start gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 hover:bg-white/[0.04] transition-colors cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={includeQn}
+                      onChange={(e) => setIncludeQn(e.target.checked)}
+                      className="mt-0.5 rounded text-cyan-500 focus:ring-0"
+                    />
+                    <div className="flex-1 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-white">Model 1: QN Quantitative Surveillance</span>
+                        <span className="rounded bg-cyan-500/10 px-1.5 py-0.2 text-[9px] font-mono font-bold text-cyan-400">
+                          CALIBRATED RF
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Evaluates 32 orderbook microstructure features to compute statistical anomalous pattern probability and threshold alert.
+                      </p>
+                    </div>
+                  </label>
+
+                  {/* JAV Causal Model */}
+                  <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 hover:bg-white/[0.04] transition-colors">
+                    <label className="flex items-start gap-3 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={includeJav}
+                        onChange={(e) => setIncludeJav(e.target.checked)}
+                        className="mt-0.5 rounded text-indigo-500 focus:ring-0"
+                      />
+                      <div className="flex-1 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-white">Model 2: JAV Linguistic Causal Intelligence</span>
+                          <span className="rounded bg-indigo-500/20 px-1.5 py-0.2 text-[9px] font-mono font-bold text-indigo-400">
+                            RTX 4060 GPU
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-400 mt-0.5">
+                          Runs causal logit evaluation on Qwen3.5-9B NF4 over answer-boundary tokens (0 autoregressive tokens generated).
+                        </p>
+                      </div>
+                    </label>
+                    {includeJav && (
+                      <div className="mt-2.5 pl-6 border-t border-white/[0.06] pt-2">
+                        <label className="block text-[10px] font-mono text-indigo-300 mb-1">
+                          Supporting Narrative / Claim to Evaluate (Leave blank to use latest news/regulatory order):
+                        </label>
+                        <input
+                          type="text"
+                          value={javClaimOverride}
+                          onChange={(e) => setJavClaimOverride(e.target.value)}
+                          placeholder="e.g. Unannounced acquisition talks leaked by promoter insiders"
+                          className="w-full rounded border border-indigo-500/30 bg-indigo-950/20 px-2.5 py-1 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400 font-sans"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 5-Pillar Risk Engine */}
+                  <label className="flex items-start gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 hover:bg-white/[0.04] transition-colors cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={includeRiskEngine}
+                      onChange={(e) => setIncludeRiskEngine(e.target.checked)}
+                      className="mt-0.5 rounded text-cyan-500 focus:ring-0"
+                    />
+                    <div className="flex-1 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-white">Dakota 5-Pillar Deterministic Risk Engine</span>
+                        <span className="rounded bg-emerald-500/10 px-1.5 py-0.2 text-[9px] font-mono font-bold text-emerald-400">
+                          0-100 SCORE
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Deterministic scoring across Promoter Integrity, Market Footprint, Coordination, Financial Integrity, and Structure.
+                      </p>
+                    </div>
+                  </label>
+
+                  {/* Regulatory Evidence */}
+                  <label className="flex items-start gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 hover:bg-white/[0.04] transition-colors cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={includeRegulatoryEvidence}
+                      onChange={(e) => setIncludeRegulatoryEvidence(e.target.checked)}
+                      className="mt-0.5 rounded text-cyan-500 focus:ring-0"
+                    />
+                    <div className="flex-1 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-white">Official Regulatory Evidence Registry</span>
+                        <span className="rounded bg-amber-500/10 px-1.5 py-0.2 text-[9px] font-mono font-bold text-amber-400">
+                          SEBI / EXCHANGES
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Official SEBI final/interim enforcement orders, SAT rulings, and exchange surveillance circulars.
+                      </p>
+                    </div>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            {/* Execute Button & Component Status Row */}
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#070b14] p-4">
+              <button
+                onClick={handleRunResearch}
+                disabled={researchLoading || !researchTicker.trim()}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-600 via-indigo-600 to-cyan-500 px-6 py-2.5 text-xs font-bold text-white shadow-lg shadow-cyan-500/25 hover:from-cyan-500 hover:to-indigo-500 transition-all disabled:opacity-50 cursor-pointer"
+              >
+                {researchLoading ? (
+                  <>
+                    <RefreshCw className="h-4 w-4 animate-spin" />
+                    <span>Orchestrating Multi-Model Analysis...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-4 w-4" />
+                    <span>Run Unified Research Analysis</span>
+                  </>
+                )}
+              </button>
+
+              {/* Status indicators */}
+              <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+                <span className="text-slate-400 text-[11px]">Subsystem Status:</span>
+                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                  researchLoading && includeQn ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 animate-pulse" :
+                  researchResult?.components?.qn_surveillance?.status === "COMPLETED" ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" :
+                  researchResult?.components?.qn_surveillance?.status === "FAILED" ? "bg-rose-500/15 text-rose-400" :
+                  "bg-white/[0.04] text-slate-400"
+                }`}>
+                  QN: {researchLoading && includeQn ? "RUNNING" : researchResult?.components?.qn_surveillance?.status || (includeQn ? "READY" : "OFF")}
+                </span>
+
+                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                  researchLoading && includeJav ? "bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 animate-pulse" :
+                  researchResult?.components?.jav_intelligence?.status === "COMPLETED" ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" :
+                  researchResult?.components?.jav_intelligence?.status === "FAILED" ? "bg-rose-500/15 text-rose-400" :
+                  researchResult?.components?.jav_intelligence?.status === "UNAVAILABLE" ? "bg-amber-500/15 text-amber-400" :
+                  "bg-white/[0.04] text-slate-400"
+                }`}>
+                  JAV (RTX 4060): {researchLoading && includeJav ? "CUDA PASS" : researchResult?.components?.jav_intelligence?.status || (includeJav ? "OPTED-IN" : "OFF")}
+                </span>
+
+                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                  researchResult?.components?.risk_engine?.status === "COMPLETED" ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" :
+                  "bg-white/[0.04] text-slate-400"
+                }`}>
+                  5-PILLAR: {researchResult?.components?.risk_engine?.status || "READY"}
+                </span>
+
+                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                  researchResult?.components?.regulatory_evidence?.status === "COMPLETED" ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" :
+                  "bg-white/[0.04] text-slate-400"
+                }`}>
+                  REGISTRY: {researchResult?.components?.regulatory_evidence?.status || "READY"}
+                </span>
+              </div>
+            </div>
+
+            {/* Error Message */}
+            {researchError && (
+              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-300 flex items-center gap-3">
+                <AlertTriangle className="h-5 w-5 text-rose-400 shrink-0" />
+                <span>{researchError}</span>
+              </div>
+            )}
+
+            {/* ========================================================================= */}
+            {/* UNIFIED RESEARCH RESULTS VIEW */}
+            {/* ========================================================================= */}
+            {researchResult && (
+              <div className="space-y-6">
+                {/* Results Header Bar */}
+                <div className="rounded-2xl border border-white/10 bg-[#070b14] p-5 shadow-xl">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xl font-bold text-white font-mono">{researchResult.ticker}</span>
+                        <span className="text-sm text-slate-400">• {researchResult.company_name}</span>
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-bold ${
+                          researchResult.overall_status === "COMPLETED" ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" :
+                          "bg-amber-500/15 text-amber-400 border border-amber-500/30"
+                        }`}>
+                          {researchResult.overall_status}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 font-mono mt-1">
+                        <span>Dossier ID: <code className="text-cyan-300">{researchResult.research_id}</code></span>
+                        <span>• Window: <span className="text-slate-300">{researchResult.as_of_date || "Live Session"}</span></span>
+                        <span>• Generated: <span className="text-slate-300">{researchResult.created_at_utc.slice(0, 16).replace("T", " ")} UTC</span></span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={`${API}${researchResult.pdf_download_url}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/20 transition-all"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>Export Institutional PDF</span>
+                      </a>
+                      <button
+                        onClick={() => openInspectorWithEvidence(researchResult.evidence_items)}
+                        className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-white/[0.08] transition-all"
+                      >
+                        <Layers className="h-3.5 w-3.5 text-cyan-400" />
+                        <span>Inspect Evidence ({researchResult.evidence_items.length})</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          setActiveTab("copilot");
+                          setActiveTickerContext(researchResult.ticker);
+                          setInputQuery(`Analyze ${researchResult.ticker} forensic risk indicators and regulatory records.`);
+                        }}
+                        className="flex items-center gap-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-xs font-semibold text-indigo-300 hover:bg-indigo-500/20 transition-all"
+                      >
+                        <Bot className="h-3.5 w-3.5" />
+                        <span>Ask Copilot Follow-up</span>
+                      </button>
+                      <Link
+                        href={`/stocks/${researchResult.ticker}`}
+                        className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-white/[0.08] transition-all"
+                      >
+                        <TrendingUp className="h-3.5 w-3.5" />
+                        <span>Stock Detail</span>
+                      </Link>
+                    </div>
+                  </div>
+
+                  {/* Executive Summary */}
+                  <div className="mt-4">
+                    <h4 className="text-xs font-mono font-bold text-cyan-400 uppercase tracking-wider mb-1.5">
+                      Executive Multi-Model Synthesis:
+                    </h4>
+                    <p className="text-xs text-slate-200 leading-relaxed bg-white/[0.02] p-3 rounded-xl border border-white/[0.04]">
+                      {researchResult.executive_summary}
+                    </p>
+                  </div>
+
+                  {/* Grounded Distinctions */}
+                  <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    <div className="rounded-lg border border-white/[0.06] bg-black/30 p-2.5">
+                      <div className="text-[10px] font-mono font-bold text-cyan-400 uppercase">1. QN Model vs. Proof of Manipulation</div>
+                      <p className="text-[11px] text-slate-300 mt-1">{researchResult.distinctions.qn_quantitative_surveillance}</p>
+                    </div>
+                    <div className="rounded-lg border border-white/[0.06] bg-black/30 p-2.5">
+                      <div className="text-[10px] font-mono font-bold text-indigo-400 uppercase">2. JAV Causal Stance vs. Reality</div>
+                      <p className="text-[11px] text-slate-300 mt-1">{researchResult.distinctions.jav_linguistic_evaluation}</p>
+                    </div>
+                    <div className="rounded-lg border border-white/[0.06] bg-black/30 p-2.5">
+                      <div className="text-[10px] font-mono font-bold text-emerald-400 uppercase">3. Deterministic 5-Pillar Score</div>
+                      <p className="text-[11px] text-slate-300 mt-1">{researchResult.distinctions.deterministic_risk_engine}</p>
+                    </div>
+                    <div className="rounded-lg border border-white/[0.06] bg-black/30 p-2.5">
+                      <div className="text-[10px] font-mono font-bold text-amber-400 uppercase">4. Official Regulatory Orders</div>
+                      <p className="text-[11px] text-slate-300 mt-1">{researchResult.distinctions.verified_regulatory_orders}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Multi-Model Component Cards Grid */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                  {/* Model 1: QN Quantitative Surveillance Card */}
+                  <div className="rounded-2xl border border-cyan-500/20 bg-gradient-to-b from-[#09101c] to-[#070b14] p-5 space-y-3">
+                    <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                      <div className="flex items-center gap-2">
+                        <div className="h-6 w-6 rounded-lg bg-cyan-500/20 flex items-center justify-center text-cyan-400 font-bold text-xs">
+                          M1
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-bold text-white uppercase font-mono">QN Quantitative Surveillance</h4>
+                          <span className="text-[10px] text-slate-400 font-mono">
+                            Model: {researchResult.components?.qn_surveillance?.model_version_or_id || "v2.1-calibrated"}
+                          </span>
+                        </div>
+                      </div>
+                      <span className={`rounded-full px-2 py-0.5 text-[9px] font-mono font-bold ${
+                        researchResult.components?.qn_surveillance?.data?.alert_triggered
+                          ? "bg-rose-500/20 text-rose-400 border border-rose-500/30"
+                          : "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                      }`}>
+                        {researchResult.components?.qn_surveillance?.data?.alert_triggered ? "ACTIONABLE ALERT" : "BELOW THRESHOLD"}
+                      </span>
+                    </div>
+
+                    {researchResult.components?.qn_surveillance?.status === "COMPLETED" ? (
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 text-center">
+                            <span className="text-[10px] font-mono text-slate-400 uppercase">Anomaly Probability</span>
+                            <div className="text-xl font-bold font-mono text-cyan-400 mt-0.5">
+                              {((researchResult.components?.qn_surveillance?.data?.manipulation_probability || 0) * 100).toFixed(2)}%
+                            </div>
+                            <span className="text-[9px] text-slate-500 font-mono">Calibrated Random Forest</span>
+                          </div>
+                          <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 text-center">
+                            <span className="text-[10px] font-mono text-slate-400 uppercase">Operating Threshold</span>
+                            <div className="text-xl font-bold font-mono text-slate-200 mt-0.5">
+                              {((researchResult.components?.qn_surveillance?.data?.effective_threshold || 0) * 100).toFixed(2)}%
+                            </div>
+                            <span className="text-[9px] text-slate-500 font-mono">
+                              Risk Band: {researchResult.components?.qn_surveillance?.data?.risk_band || "Low"}
+                            </span>
+                          </div>
+                        </div>
+
+                        {researchResult.components?.qn_surveillance?.data?.top_factor_reasons && (
+                          <div>
+                            <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">Top Microstructure Factors:</span>
+                            <ul className="mt-1 space-y-1 text-xs text-slate-300">
+                              {researchResult.components.qn_surveillance.data.top_factor_reasons.slice(0, 3).map((f: string, idx: number) => (
+                                <li key={idx} className="flex items-start gap-1.5 text-[11px]">
+                                  <span className="text-cyan-400">•</span>
+                                  <span>{f}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-400">{researchResult.components?.qn_surveillance?.error_message || "Not executed"}</p>
+                    )}
+                  </div>
+
+                  {/* Model 2: JAV Linguistic Causal Intelligence Card */}
+                  <div className="rounded-2xl border border-indigo-500/20 bg-gradient-to-b from-[#0e0e1c] to-[#070b14] p-5 space-y-3">
+                    <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                      <div className="flex items-center gap-2">
+                        <div className="h-6 w-6 rounded-lg bg-indigo-500/20 flex items-center justify-center text-indigo-400 font-bold text-xs">
+                          M2
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-bold text-white uppercase font-mono">JAV Linguistic Causal Intelligence</h4>
+                          <span className="text-[10px] text-indigo-300 font-mono">
+                            {researchResult.components?.jav_intelligence?.execution_device || "Awaiting Execution"}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="rounded-full bg-indigo-500/20 px-2 py-0.5 text-[9px] font-mono font-bold text-indigo-300 border border-indigo-500/30">
+                        {researchResult.components?.jav_intelligence?.status || "OMITTED"}
+                      </span>
+                    </div>
+
+                    {researchResult.components?.ai_synthesis?.status === "COMPLETED" && (
+                      <div className="rounded-xl border border-cyan-500/20 bg-cyan-950/15 p-2.5 text-[11px] font-mono text-cyan-200 flex flex-wrap items-center justify-between gap-2">
+                        <span>AI Synthesis: {researchResult.components.ai_synthesis.execution_device}</span>
+                        <span>
+                          {researchResult.components.ai_synthesis.data?.tokens_generated ?? 0} tok ·{" "}
+                          {researchResult.components.ai_synthesis.data?.tokens_per_second
+                            ? `${Number(researchResult.components.ai_synthesis.data.tokens_per_second).toFixed(1)} tok/s`
+                            : "—"}
+                        </span>
+                      </div>
+                    )}
+
+                    {researchResult.components?.jav_intelligence?.status === "COMPLETED" ? (
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between rounded-xl border border-indigo-500/20 bg-indigo-950/20 p-2.5">
+                          <div>
+                            <span className="text-[10px] font-mono text-indigo-300 uppercase">Winning Classification</span>
+                            <div className="text-lg font-bold font-mono text-white mt-0.5">
+                              {researchResult.components.jav_intelligence.data.winning_label}
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <span className="text-[10px] font-mono text-indigo-300 uppercase">Confidence Margin</span>
+                            <div className="text-lg font-bold font-mono text-indigo-400 mt-0.5">
+                              {((researchResult.components.jav_intelligence.data.confidence || 0) * 100).toFixed(1)}%
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="text-[11px] text-slate-300 bg-white/[0.02] p-2 rounded border border-white/[0.04]">
+                          <span className="font-mono text-slate-400 text-[10px] block mb-0.5">Analyzed Supporting Text:</span>
+                          <em>"{researchResult.components.jav_intelligence.data.analyzed_text}"</em>
+                        </div>
+
+                        {/* Probability bars */}
+                        {researchResult.components.jav_intelligence.data.probabilities && (
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                              <span>Token Distribution</span>
+                              <button
+                                onClick={() => setShowRawLogits(!showRawLogits)}
+                                className="text-indigo-400 hover:underline cursor-pointer"
+                              >
+                                {showRawLogits ? "Hide Raw Logits" : "View Raw Logits"}
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-3 gap-1">
+                              {Object.entries(researchResult.components.jav_intelligence.data.probabilities).map(([lbl, p]: any) => (
+                                <div key={lbl} className="rounded bg-white/[0.02] p-1 border border-white/[0.04] text-[10px]">
+                                  <div className="flex justify-between text-slate-400">
+                                    <span className="truncate">{lbl}:</span>
+                                    <span className="font-mono text-slate-200">{(p * 100).toFixed(1)}%</span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                            {showRawLogits && researchResult.components.jav_intelligence.data.raw_logits && (
+                              <pre className="mt-1 p-2 bg-black/50 rounded font-mono text-[9px] text-indigo-300 overflow-x-auto">
+                                {JSON.stringify(researchResult.components.jav_intelligence.data.raw_logits, null, 2)}
+                              </pre>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-400">
+                        {researchResult.components?.jav_intelligence?.error_message || "JAV linguistic causal analysis was not included in this run."}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Model 3: Dakota 5-Pillar Deterministic Risk Engine */}
+                  <div className="rounded-2xl border border-white/10 bg-[#070b14] p-5 space-y-3">
+                    <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                      <div className="flex items-center gap-2">
+                        <div className="h-6 w-6 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400 font-bold text-xs">
+                          5P
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-bold text-white uppercase font-mono">Dakota 5-Pillar Risk Engine</h4>
+                          <span className="text-[10px] text-slate-400 font-mono">Deterministic Rules (0-100)</span>
+                        </div>
+                      </div>
+                      <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[9px] font-mono font-bold text-emerald-400 border border-emerald-500/30">
+                        {researchResult.components?.risk_engine?.data?.band || "EVALUATED"}
+                      </span>
+                    </div>
+
+                    {researchResult.components?.risk_engine?.status === "COMPLETED" ? (
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between bg-white/[0.02] p-2.5 rounded-xl border border-white/[0.06]">
+                          <div>
+                            <span className="text-[10px] font-mono text-slate-400 uppercase">Composite Forensic Score</span>
+                            <div className="text-2xl font-bold font-mono text-white mt-0.5">
+                              {researchResult.components.risk_engine.data.score}<span className="text-sm text-slate-400">/100</span>
+                            </div>
+                          </div>
+                          <span className={`rounded-full px-2.5 py-1 text-xs font-mono font-bold ${
+                            researchResult.components.risk_engine.data.score >= 60 ? "bg-rose-500/20 text-rose-400" :
+                            researchResult.components.risk_engine.data.score >= 30 ? "bg-amber-500/20 text-amber-400" :
+                            "bg-emerald-500/20 text-emerald-400"
+                          }`}>
+                            {researchResult.components.risk_engine.data.band} Risk
+                          </span>
+                        </div>
+
+                        {researchResult.components.risk_engine.data.contributions && (
+                          <div className="grid grid-cols-5 gap-1 text-[10px] font-mono text-center">
+                            <div className="rounded bg-white/[0.02] p-1 border border-white/[0.04]">
+                              <span className="text-slate-500 block">Promoter</span>
+                              <span className="font-bold text-white">{researchResult.components.risk_engine.data.contributions.promoter || 0}</span>
+                            </div>
+                            <div className="rounded bg-white/[0.02] p-1 border border-white/[0.04]">
+                              <span className="text-slate-500 block">Footprint</span>
+                              <span className="font-bold text-white">{researchResult.components.risk_engine.data.contributions.market_footprint || 0}</span>
+                            </div>
+                            <div className="rounded bg-white/[0.02] p-1 border border-white/[0.04]">
+                              <span className="text-slate-500 block">Coord</span>
+                              <span className="font-bold text-white">{researchResult.components.risk_engine.data.contributions.coordination || 0}</span>
+                            </div>
+                            <div className="rounded bg-white/[0.02] p-1 border border-white/[0.04]">
+                              <span className="text-slate-500 block">Financial</span>
+                              <span className="font-bold text-white">{researchResult.components.risk_engine.data.contributions.financial_integrity || 0}</span>
+                            </div>
+                            <div className="rounded bg-white/[0.02] p-1 border border-white/[0.04]">
+                              <span className="text-slate-500 block">Structure</span>
+                              <span className="font-bold text-white">{researchResult.components.risk_engine.data.contributions.structure || 0}</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-400">{researchResult.components?.risk_engine?.error_message || "Not included"}</p>
+                    )}
+                  </div>
+
+                  {/* Model 4: Official Regulatory Evidence Registry */}
+                  <div className="rounded-2xl border border-white/10 bg-[#070b14] p-5 space-y-3">
+                    <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                      <div className="flex items-center gap-2">
+                        <div className="h-6 w-6 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-400 font-bold text-xs">
+                          REG
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-bold text-white uppercase font-mono">Official Regulatory Evidence</h4>
+                          <span className="text-[10px] text-slate-400 font-mono">SEBI / BSE / NSE / SAT</span>
+                        </div>
+                      </div>
+                      <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[9px] font-mono font-bold text-amber-400 border border-amber-500/30">
+                        {researchResult.components?.regulatory_evidence?.data?.total_records || 0} RECORD(S)
+                      </span>
+                    </div>
+
+                    {researchResult.components?.regulatory_evidence?.status === "COMPLETED" ? (
+                      <div className="space-y-2">
+                        {researchResult.components.regulatory_evidence.data.records && researchResult.components.regulatory_evidence.data.records.length > 0 ? (
+                          researchResult.components.regulatory_evidence.data.records.map((rec: any, idx: number) => (
+                            <div key={idx} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 text-xs">
+                              <div className="flex items-center justify-between">
+                                <span className="font-bold text-white">{rec.regulator_or_authority}</span>
+                                <span className="font-mono text-[10px] text-cyan-400">{rec.order_reference || rec.event_id}</span>
+                              </div>
+                              <p className="text-[11px] text-slate-300 mt-1">{rec.summary}</p>
+                              <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono mt-1">
+                                <span>Period: {rec.start_date} to {rec.end_date}</span>
+                                <span>Caveats: {rec.caveats || "None"}</span>
+                              </div>
+                            </div>
+                          ))
+                        ) : (
+                          <p className="text-xs text-slate-400 italic p-3 bg-white/[0.02] rounded-xl border border-white/[0.04]">
+                            No formal SEBI, NSE, or BSE enforcement orders on record for {researchResult.ticker} in verified database.
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-400">{researchResult.components?.regulatory_evidence?.error_message || "Not included"}</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Key Verified Findings */}
+                {researchResult.key_findings && researchResult.key_findings.length > 0 && (
+                  <div className="rounded-2xl border border-white/10 bg-[#070b14] p-5">
+                    <h4 className="text-xs font-mono font-bold text-cyan-400 uppercase tracking-wider mb-3">
+                      Key Verified Findings & Evidence Citations
+                    </h4>
+                    <div className="space-y-2">
+                      {researchResult.key_findings.map((f, i) => (
+                        <div key={i} className="flex items-start gap-2 bg-white/[0.02] p-2.5 rounded-lg border border-white/[0.04]">
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-mono font-bold ${
+                              f.severity === "critical" || f.severity === "high"
+                                ? "bg-rose-500/15 text-rose-400 border border-rose-500/30"
+                                : f.severity === "medium"
+                                ? "bg-amber-500/15 text-amber-400"
+                                : "bg-emerald-500/15 text-emerald-400"
+                            }`}
+                          >
+                            {f.severity.toUpperCase()}
+                          </span>
+                          <span className="text-xs text-slate-200 flex-1">{f.claim}</span>
+                          {f.supporting_evidence_ids && (
+                            <span className="font-mono text-[10px] text-cyan-400">
+                              {f.supporting_evidence_ids.map(id => `[${id}]`).join(" ")}
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* ========================================================================= */}
         {/* TAB 1: COPILOT WORKBENCH */}
         {/* ========================================================================= */}
@@ -728,15 +1611,31 @@ export default function IntelligencePage() {
                           <div>
                             {/* Assistant Header Actions */}
                             <div className="flex items-center justify-between border-b border-white/[0.06] pb-2 mb-3 text-xs text-slate-400">
-                              <div className="flex items-center gap-2">
+                              <div className="flex flex-wrap items-center gap-2">
                                 <span className="font-semibold text-cyan-400">Dakota Intelligence</span>
-                                <span className="rounded bg-indigo-500/15 border border-indigo-500/25 px-1.5 py-0.5 text-[9px] text-indigo-300 font-mono">
-                                  {systemStatus?.provider?.provider === "mesh_api"
-                                    ? "via Mesh API"
-                                    : systemStatus?.provider?.provider === "google_gemini"
-                                    ? "via Gemini 3.8"
-                                    : "via Grounded Core"}
-                                </span>
+                                {(() => {
+                                  const msgProv = msg.provider?.provider || systemStatus?.provider?.provider;
+                                  const telem = msg.telemetry || msg.provider?.telemetry;
+                                  return (
+                                    <>
+                                      <span className="rounded bg-indigo-500/15 border border-indigo-500/25 px-1.5 py-0.5 text-[9px] text-indigo-300 font-mono">
+                                        {msgProv === "local_qwen_gpu"
+                                          ? "via Qwen3.5-9B (RTX 4060 CUDA)"
+                                          : msgProv === "mesh_api"
+                                          ? "via Mesh API"
+                                          : msgProv === "google_gemini"
+                                          ? "via Gemini 3.8"
+                                          : "via Grounded Core"}
+                                      </span>
+                                      {telem?.tokens_generated ? (
+                                        <span className="rounded bg-emerald-500/10 border border-emerald-500/25 px-1.5 py-0.5 text-[9px] text-emerald-300 font-mono">
+                                          {telem.tokens_generated} tok · {telem.tokens_per_second ?? "—"} tok/s
+                                          {telem.vram_allocated_mb_after ? ` · ${Math.round(telem.vram_allocated_mb_after)} MiB` : ""}
+                                        </span>
+                                      ) : null}
+                                    </>
+                                  );
+                                })()}
                                 {msg.confidence_score !== undefined && (
                                   <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-400 font-mono">
                                     {Math.round(msg.confidence_score * 100)}% Confidence
@@ -786,33 +1685,40 @@ export default function IntelligencePage() {
                             )}
 
                             {/* Content Body with Interactive Citations */}
-                            <div className="prose prose-invert prose-sm max-w-none space-y-3 leading-relaxed">
-                              {msg.content.split("\n\n").map((para, pIdx) => {
-                                // Split on citation tags like [E1], [E2]
-                                const parts = para.split(/(\[E\d+\])/g);
-                                return (
-                                  <p key={pIdx}>
-                                    {parts.map((part, partIdx) => {
-                                      if (/^\[E\d+\]$/.test(part)) {
-                                        return (
-                                          <button
-                                            key={partIdx}
-                                            onClick={() => handleCitationClick(part, msg.evidence)}
-                                            className="inline-flex items-center rounded bg-cyan-500/20 px-1.5 py-0.2 mx-0.5 text-[11px] font-mono font-bold text-cyan-300 hover:bg-cyan-500/30 border border-cyan-500/30 cursor-pointer"
-                                            title="Click to inspect this evidence item in detail"
-                                          >
-                                            {part}
-                                          </button>
-                                        );
-                                      }
-                                      return part;
-                                    })}
-                                  </p>
-                                );
-                              })}
-                            </div>
+                            {msg.isStreaming && !msg.content ? (
+                              <div className="flex items-center gap-2 text-xs font-mono text-cyan-300 py-1">
+                                <RefreshCw className="h-3.5 w-3.5 animate-spin text-cyan-400" />
+                                <span>Executing Qwen3.5-9B inference on RTX 4060 GPU (first load may take ~30–50s)...</span>
+                              </div>
+                            ) : (
+                              <div className="prose prose-invert prose-sm max-w-none space-y-3 leading-relaxed">
+                                {msg.content.split("\n\n").map((para, pIdx) => {
+                                  // Split on citation tags like [E1], [E2]
+                                  const parts = para.split(/(\[E\d+\])/g);
+                                  return (
+                                    <p key={pIdx}>
+                                      {parts.map((part, partIdx) => {
+                                        if (/^\[E\d+\]$/.test(part)) {
+                                          return (
+                                            <button
+                                              key={partIdx}
+                                              onClick={() => handleCitationClick(part, msg.evidence)}
+                                              className="inline-flex items-center rounded bg-cyan-500/20 px-1.5 py-0.2 mx-0.5 text-[11px] font-mono font-bold text-cyan-300 hover:bg-cyan-500/30 border border-cyan-500/30 cursor-pointer"
+                                              title="Click to inspect this evidence item in detail"
+                                            >
+                                              {part}
+                                            </button>
+                                          );
+                                        }
+                                        return part;
+                                      })}
+                                    </p>
+                                  );
+                                })}
+                              </div>
+                            )}
 
-                            {msg.isStreaming && (
+                            {msg.isStreaming && msg.content && (
                               <div className="inline-block h-3 w-1.5 bg-cyan-400 animate-pulse ml-1" />
                             )}
 
@@ -1228,6 +2134,15 @@ export default function IntelligencePage() {
                       <Download className="h-3.5 w-3.5" />
                       Download .MD
                     </button>
+                    <a
+                      href={`${API}/api/intelligence/report/${generatedReport.report.id}/export?ticker=${encodeURIComponent(reportTicker)}&format=pdf`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-gradient-to-r from-cyan-600 to-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:from-cyan-500 hover:to-indigo-500 shadow-sm"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Export Institutional PDF
+                    </a>
                     <button
                       onClick={() => {
                         const win = window.open("", "_blank");
@@ -1237,10 +2152,10 @@ export default function IntelligencePage() {
                           win.print();
                         }
                       }}
-                      className="flex items-center gap-1 rounded border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5 text-xs text-cyan-300 hover:bg-cyan-500/20"
+                      className="flex items-center gap-1 rounded border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 hover:bg-white/[0.08]"
                     >
                       <Printer className="h-3.5 w-3.5" />
-                      Print / PDF
+                      Print / HTML
                     </button>
                   </div>
                 </div>
@@ -1404,6 +2319,46 @@ export default function IntelligencePage() {
               </div>
             ) : diagData ? (
               <div className="space-y-4">
+                {/* Local Qwen3.5-9B GPU Card */}
+                {diagData.local_qwen && (
+                  <div className="rounded-xl border border-emerald-500/25 bg-emerald-950/15 p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-xs text-white">Local Qwen3.5-9B (RTX 4060 GPU)</span>
+                        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-mono font-bold ${
+                          diagData.local_qwen.operational
+                            ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400"
+                            : "bg-amber-500/15 border-amber-500/30 text-amber-300"
+                        }`}>
+                          {diagData.local_qwen.execution_mode || (diagData.local_qwen.cuda_available ? "CUDA" : "UNAVAILABLE")}
+                        </span>
+                      </div>
+                      {diagData.local_qwen.vram_total_mb ? (
+                        <span className="text-[10px] font-mono text-emerald-300">
+                          VRAM: {(diagData.local_qwen.vram_allocated_mb ?? 0).toFixed(0)} / {diagData.local_qwen.vram_total_mb.toFixed(0)} MiB
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="space-y-1 text-[11px] text-slate-300">
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Device:</span>
+                        <span className="font-mono text-white">{diagData.local_qwen.device_name || "—"}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Model Weight Status:</span>
+                        <span className="font-mono text-cyan-300">
+                          {diagData.local_qwen.is_loaded ? "Resident in VRAM" : (diagData.local_qwen.is_local_snapshot ? "Cached Locally" : "Remote HF Hub")}
+                        </span>
+                      </div>
+                      {diagData.local_qwen.status_note && (
+                        <div className="mt-2 rounded-lg bg-black/30 p-2 text-[11px] text-emerald-200/90">
+                          {diagData.local_qwen.status_note}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {/* Mesh API Card */}
                 <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
                   <div className="flex items-center justify-between mb-2">
@@ -1484,10 +2439,10 @@ export default function IntelligencePage() {
                 <div className="rounded-lg bg-indigo-500/10 border border-indigo-500/30 p-3 text-xs text-indigo-200">
                   <div className="font-semibold mb-1 flex items-center gap-1.5">
                     <Zap className="h-3.5 w-3.5 text-indigo-400" />
-                    Automatic Failover Protection:
+                    Local-First Priority Chain & Failover:
                   </div>
                   <p className="text-[11px] text-indigo-200/90 leading-relaxed">
-                    Dakota connects directly to Mesh API with your verified key. If Mesh has balance, queries route through Mesh. If balance is 0 or needs top-up on app.meshapi.ai, Dakota automatically routes through Google Gemini so your workflow is never blocked.
+                    Dakota routes AI requests to your local Qwen3.5-9B model running on NVIDIA RTX 4060 CUDA first, keeping inference private and offline. Remote providers (Google Gemini, Mesh API, or Grok) and Dakota&apos;s Deterministic Grounded Core act only as automatic fallbacks if local GPU inference is unavailable.
                   </p>
                 </div>
 

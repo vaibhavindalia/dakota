@@ -21,8 +21,7 @@ import {
   CheckCircle2,
   AlertOctagon
 } from "lucide-react";
-
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { API } from "@/lib/api";
 
 export type GraphNode = {
   id: string;
@@ -288,17 +287,15 @@ export default function CampaignGraph({ campaignId, onSelectTicker }: Props) {
           <div className="inline-flex rounded-lg bg-slate-900 p-0.5 border border-white/[0.08]">
             <button
               onClick={() => setViewMode("canvas")}
-              className={`px-2.5 py-1 text-xs font-mono rounded-md transition-colors ${
-                viewMode === "canvas" ? "bg-cyan-500/20 text-cyan-300" : "text-slate-400 hover:text-white"
-              }`}
+              className={`px-2.5 py-1 text-xs font-mono rounded-md transition-colors ${viewMode === "canvas" ? "bg-cyan-500/20 text-cyan-300" : "text-slate-400 hover:text-white"
+                }`}
             >
               Graph Canvas
             </button>
             <button
               onClick={() => setViewMode("list")}
-              className={`px-2.5 py-1 text-xs font-mono rounded-md transition-colors ${
-                viewMode === "list" ? "bg-cyan-500/20 text-cyan-300" : "text-slate-400 hover:text-white"
-              }`}
+              className={`px-2.5 py-1 text-xs font-mono rounded-md transition-colors ${viewMode === "list" ? "bg-cyan-500/20 text-cyan-300" : "text-slate-400 hover:text-white"
+                }`}
             >
               Relationship List
             </button>

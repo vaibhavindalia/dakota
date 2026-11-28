@@ -25,10 +25,14 @@ except ImportError:
 def stop_process_by_port(port: int, expected_name: str, display_label: str) -> bool:
     """Find and terminate only the process listening on a specific port matching expected_name."""
     stopped = False
-    if not psutil:
-        return False
+    conns = []
+    if psutil:
+        try:
+            conns = psutil.net_connections(kind="tcp")
+        except Exception:
+            conns = []
 
-    for conn in psutil.net_connections(kind="tcp"):
+    for conn in conns:
         if conn.laddr and conn.laddr.port == port and conn.status == psutil.CONN_LISTEN:
             pid = conn.pid
             if not pid or pid == os.getpid():
@@ -42,15 +46,34 @@ def stop_process_by_port(port: int, expected_name: str, display_label: str) -> b
                     for child in proc.children(recursive=True):
                         try:
                             child.kill()
-                        except (psutil.NoSuchProcess, psutil.AccessDenied):
+                        except Exception:
                             pass
                     proc.kill()
                     stopped = True
                     print(f"  [OK] {display_label} stopped successfully.")
                 else:
                     print(f"  [SKIP] Port {port} occupied by unrelated process '{proc.name()}' (PID {pid}). Left intact.")
-            except (psutil.NoSuchProcess, psutil.AccessDenied) as exc:
+            except Exception as exc:
                 print(f"  [!] Could not terminate PID {pid}: {exc}")
+
+    # Fallback to netstat if not stopped by psutil
+    if not stopped:
+        try:
+            import subprocess
+            out = subprocess.check_output(["netstat", "-ano"], shell=False, text=True)
+            port_token = f":{port} "
+            for line in out.strip().splitlines():
+                if port_token in line and "LISTENING" in line:
+                    parts = line.strip().split()
+                    if parts and parts[-1].isdigit():
+                        pid = int(parts[-1])
+                        if pid != os.getpid():
+                            print(f"  [*] Fallback stopping PID {pid} on port {port}...")
+                            subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], shell=False, capture_output=True)
+                            stopped = True
+        except Exception:
+            pass
+
     return stopped
 
 

@@ -1,0 +1,360 @@
+{
+  "model_version": "1.0.0",
+  "model_family": "QN-Quantitative-Manipulation-Detector",
+  "architecture": "CalibratedClassifierCV(RandomForestClassifier(class_weight='balanced'))",
+  "trained_at": "2026-11-26T08:24:38.286985+00:00",
+  "training_duration_seconds": 3.83,
+  "feature_columns": [
+    "return_1d",
+    "return_5d",
+    "return_20d",
+    "return_60d",
+    "volume_zscore_20d",
+    "volume_zscore_60d",
+    "volume_ratio_20d_60d",
+    "volatility_20d",
+    "volatility_ratio_5d_20d",
+    "price_volume_corr_20d",
+    "upper_circuit_count_20d",
+    "lower_circuit_count_20d",
+    "amihud_illiquidity_20d",
+    "gap_mean_20d",
+    "market_relative_return_20d",
+    "delivery_pct"
+  ],
+  "feature_importances": {
+    "return_1d": 0.0481,
+    "return_5d": 0.0477,
+    "return_20d": 0.1177,
+    "return_60d": 0.0585,
+    "volume_zscore_20d": 0.0341,
+    "volume_zscore_60d": 0.0456,
+    "volume_ratio_20d_60d": 0.0428,
+    "volatility_20d": 0.0236,
+    "volatility_ratio_5d_20d": 0.0804,
+    "price_volume_corr_20d": 0.05,
+    "upper_circuit_count_20d": 0.0224,
+    "lower_circuit_count_20d": 0.0042,
+    "amihud_illiquidity_20d": 0.0884,
+    "gap_mean_20d": 0.1934,
+    "market_relative_return_20d": 0.0768,
+    "delivery_pct": 0.0663
+  },
+  "operating_threshold": 0.012,
+  "train_samples": 2946,
+  "val_samples": 982,
+  "test_samples": 982,
+  "validation_metrics": {
+    "split_name": "val",
+    "total_samples": 982,
+    "positive_count": 4,
+    "negative_count": 978,
+    "accuracy": 0.9959,
+    "accuracy_ci_95": [
+      0.9896,
+      0.9984
+    ],
+    "balanced_accuracy": 0.5,
+    "precision": 0.0,
+    "recall": 0.0,
+    "macro_f1": 0.0,
+    "roc_auc": 0.6283,
+    "pr_auc": 0.0094,
+    "brier_score": 0.0041,
+    "expected_calibration_error": 0.0018,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 1.0,
+    "confusion_matrix": {
+      "tn": 978,
+      "fp": 0,
+      "fn": 4,
+      "tp": 0
+    },
+    "threshold_metrics": {
+      "0.005": {
+        "precision": 0.005,
+        "recall": 1.0,
+        "f1": 0.0099,
+        "true_positives": 4,
+        "false_positives": 802,
+        "false_negatives": 0,
+        "true_negatives": 176
+      },
+      "0.008": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "true_positives": 0,
+        "false_positives": 34,
+        "false_negatives": 4,
+        "true_negatives": 944
+      },
+      "0.010": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "true_positives": 0,
+        "false_positives": 19,
+        "false_negatives": 4,
+        "true_negatives": 959
+      },
+      "0.012": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "true_positives": 0,
+        "false_positives": 16,
+        "false_negatives": 4,
+        "true_negatives": 962
+      },
+      "0.015": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "true_positives": 0,
+        "false_positives": 7,
+        "false_negatives": 4,
+        "true_negatives": 971
+      },
+      "0.020": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 4,
+        "true_negatives": 978
+      },
+      "0.050": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 4,
+        "true_negatives": 978
+      },
+      "0.100": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 4,
+        "true_negatives": 978
+      },
+      "0.200": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 4,
+        "true_negatives": 978
+      },
+      "0.300": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 4,
+        "true_negatives": 978
+      },
+      "0.400": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 4,
+        "true_negatives": 978
+      },
+      "0.500": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 4,
+        "true_negatives": 978
+      }
+    },
+    "business_impact": {
+      "false_positive_risk": "FPR = 0.00% (0 false alarms). Flagging legitimate Indian listed companies creates severe reputational harm, unwarranted panic among retail shareholders, and potential regulatory liability.",
+      "false_negative_risk": "FNR = 100.00% (4 missed events). Failing to detect a syndicate pump-and-dump or circuit-locking ramp allows operator cartels to offload illiquid shares onto uninformed retail investors prior to regulatory action.",
+      "surveillance_recommendation": "At operating threshold 0.01, the model achieves 0.0% recall and 0.0% precision, optimizing surveillance analyst queue triage."
+    },
+    "operating_threshold": 0.012,
+    "operating_metrics": {
+      "operating_threshold": 0.012,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "balanced_accuracy": 0.4918,
+      "confusion_matrix": {
+        "tn": 962,
+        "fp": 16,
+        "fn": 4,
+        "tp": 0
+      }
+    }
+  },
+  "holdout_test_metrics": {
+    "split_name": "test",
+    "total_samples": 982,
+    "positive_count": 8,
+    "negative_count": 974,
+    "accuracy": 0.9919,
+    "accuracy_ci_95": [
+      0.984,
+      0.9959
+    ],
+    "balanced_accuracy": 0.5,
+    "precision": 0.0,
+    "recall": 0.0,
+    "macro_f1": 0.0,
+    "roc_auc": 0.8579,
+    "pr_auc": 0.2099,
+    "brier_score": 0.008,
+    "expected_calibration_error": 0.0022,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 1.0,
+    "confusion_matrix": {
+      "tn": 974,
+      "fp": 0,
+      "fn": 8,
+      "tp": 0
+    },
+    "threshold_metrics": {
+      "0.005": {
+        "precision": 0.009,
+        "recall": 1.0,
+        "f1": 0.0178,
+        "true_positives": 8,
+        "false_positives": 881,
+        "false_negatives": 0,
+        "true_negatives": 93
+      },
+      "0.008": {
+        "precision": 0.0769,
+        "recall": 0.375,
+        "f1": 0.1277,
+        "true_positives": 3,
+        "false_positives": 36,
+        "false_negatives": 5,
+        "true_negatives": 938
+      },
+      "0.010": {
+        "precision": 0.125,
+        "recall": 0.375,
+        "f1": 0.1875,
+        "true_positives": 3,
+        "false_positives": 21,
+        "false_negatives": 5,
+        "true_negatives": 953
+      },
+      "0.012": {
+        "precision": 0.2308,
+        "recall": 0.375,
+        "f1": 0.2857,
+        "true_positives": 3,
+        "false_positives": 10,
+        "false_negatives": 5,
+        "true_negatives": 964
+      },
+      "0.015": {
+        "precision": 0.125,
+        "recall": 0.125,
+        "f1": 0.125,
+        "true_positives": 1,
+        "false_positives": 7,
+        "false_negatives": 7,
+        "true_negatives": 967
+      },
+      "0.020": {
+        "precision": 0.3333,
+        "recall": 0.125,
+        "f1": 0.1818,
+        "true_positives": 1,
+        "false_positives": 2,
+        "false_negatives": 7,
+        "true_negatives": 972
+      },
+      "0.050": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 8,
+        "true_negatives": 974
+      },
+      "0.100": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 8,
+        "true_negatives": 974
+      },
+      "0.200": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 8,
+        "true_negatives": 974
+      },
+      "0.300": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 8,
+        "true_negatives": 974
+      },
+      "0.400": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 8,
+        "true_negatives": 974
+      },
+      "0.500": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 8,
+        "true_negatives": 974
+      }
+    },
+    "business_impact": {
+      "false_positive_risk": "FPR = 0.00% (0 false alarms). Flagging legitimate Indian listed companies creates severe reputational harm, unwarranted panic among retail shareholders, and potential regulatory liability.",
+      "false_negative_risk": "FNR = 100.00% (8 missed events). Failing to detect a syndicate pump-and-dump or circuit-locking ramp allows operator cartels to offload illiquid shares onto uninformed retail investors prior to regulatory action.",
+      "surveillance_recommendation": "At operating threshold 0.01, the model achieves 37.5% recall and 23.1% precision, optimizing surveillance analyst queue triage."
+    },
+    "operating_threshold": 0.012,
+    "operating_metrics": {
+      "operating_threshold": 0.012,
+      "precision": 0.2308,
+      "recall": 0.375,
+      "f1": 0.2857,
+      "balanced_accuracy": 0.6824,
+      "confusion_matrix": {
+        "tn": 964,
+        "fp": 10,
+        "fn": 5,
+        "tp": 3
+      }
+    }
+  },
+  "artifact_path": "C:\\backup of MSI\\D\\last mac\\dakota integ. d11 final prototype1 minus telegram feature\\dakota integ. d11 final prototype1 minus telegram feature\\dakota\\data\\models\\qn_manipulation_v1.joblib"
+}

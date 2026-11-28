@@ -19,6 +19,7 @@ import {
   Bell,
 } from "lucide-react";
 import CommandPalette from "./CommandPalette";
+import { API } from "@/lib/api";
 
 const NAV_LINKS = [
   { label: "Overview", href: "/", icon: ShieldAlert, badge: null },
@@ -27,7 +28,7 @@ const NAV_LINKS = [
   { label: "Portfolio", href: "/portfolio", icon: Briefcase, badge: null },
   { label: "Forensic Wire", href: "/investigate", icon: Radio, badge: "LIVE" },
   { label: "Syndicate Campaigns", href: "/campaigns", icon: Users, badge: "CARTEL" },
-  { label: "QN Surveillance", href: "/surveillance", icon: Activity, badge: "RESEARCH" },
+  { label: "JAV / QN Surveillance", href: "/surveillance", icon: Activity, badge: "AI SURV" },
   { label: "Watcher Radar", href: "/watcher", icon: Eye, badge: null },
 ];
 
@@ -76,7 +77,6 @@ function NavbarInner() {
 
   // Dynamic Market Indices & Alert Summary Auto-Sync
   useEffect(() => {
-    const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
     async function loadIndicesAndAlerts() {
       try {
         const [mktRes, altRes] = await Promise.all([
@@ -271,7 +271,7 @@ function NavbarInner() {
 
             {/* Direct AI Copilot Link */}
             <Link
-              href="/intelligence"
+              href="/intelligence?tab=copilot"
               className="hidden lg:flex items-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/20 transition shadow-sm shadow-cyan-500/20"
             >
               <Sparkles className="h-3.5 w-3.5 text-cyan-400" />

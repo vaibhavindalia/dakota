@@ -8,18 +8,13 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-try:
-    from dotenv import load_dotenv
-except Exception:  # pragma: no cover
-    load_dotenv = None
+from src.security.config_guard import BASE_DIR, is_telegram_enabled, load_project_env
 
-BASE_DIR = Path(__file__).resolve().parents[2]
-
-if load_dotenv is not None:
-    load_dotenv(BASE_DIR / ".env")
+load_project_env()
 
 
 def env(name: str, default: str = "") -> str:
+    load_project_env()
     return os.getenv(name, default).strip()
 
 
@@ -27,9 +22,13 @@ def enabled(name: str) -> bool:
     return bool(env(name))
 
 
+def telegram_bot_token() -> str:
+    return env("TELEGRAM_BOT_TOKEN") or env("DAKOTA_BOT_TOKEN")
+
+
 def public_status() -> dict[str, str]:
     return {
-        "x": "configured" if enabled("X_BEARER_TOKEN") else "missing_credentials",
+        "x": "configured_oauth" if enabled("X_BEARER_TOKEN") else "public_search",
         "reddit": (
             "configured"
             if env("REDDIT_CLIENT_ID") and env("REDDIT_CLIENT_SECRET")
@@ -41,9 +40,9 @@ def public_status() -> dict[str, str]:
             else "missing_credentials"
         ),
         "telegram": (
-            "configured"
-            if enabled("TELEGRAM_BOT_TOKEN") or enabled("DAKOTA_BOT_TOKEN")
-            else "missing_credentials"
+            "disabled"
+            if not is_telegram_enabled()
+            else ("configured" if telegram_bot_token() else "missing_credentials")
         ),
         "whatsapp": (
             "configured"

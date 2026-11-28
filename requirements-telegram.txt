@@ -1,0 +1,4 @@
+# Optional Telegram Bot & Telethon Listener Dependencies
+# Preserved for explicit opt-in only (disabled by default via TELEGRAM_ENABLED=false)
+python-telegram-bot>=22.0
+telethon>=1.36

@@ -21,8 +21,7 @@ import {
   Layers,
   BarChart3
 } from "lucide-react";
-
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { API } from "@/lib/api";
 
 type ParsedTip = {
   clean_text?: string;
@@ -202,7 +201,7 @@ export default function Home() {
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
               <Link
-                href="/intelligence"
+                href="/intelligence?tab=copilot"
                 className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 px-5 py-3 text-xs font-bold text-white shadow-lg shadow-cyan-500/25 hover:opacity-95 transition-all"
               >
                 <Sparkles className="h-4 w-4" />

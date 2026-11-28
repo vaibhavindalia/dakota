@@ -64,17 +64,11 @@ def _ensure_simple_jev_imported():
 
 
 def _resolve_qwen_model_dir() -> str:
-    """Resolve local path to the Qwen3.5-9B checkpoint."""
-    candidates = [
-        os.environ.get("QWEN_MODEL_DIR"),
-        r"C:\Users\vdish\.cache\huggingface\hub\models--Qwen--Qwen3.5-9B\snapshots\c202236235762e1c871ad0ccb60c8ee5ba337b9a",
-        "/mnt/c/Users/vdish/.cache/huggingface/hub/models--Qwen--Qwen3.5-9B/snapshots/c202236235762e1c871ad0ccb60c8ee5ba337b9a",
-    ]
-    for p in candidates:
-        if p and os.path.isdir(p):
-            return p
-    # Default fallback to WSL mount path
-    return candidates[2]
+    """Resolve local snapshot path or HF repo ID for Qwen3.5-9B."""
+    from ..qwen_runtime import resolve_qwen_model_source
+
+    source, _ = resolve_qwen_model_source()
+    return source
 
 
 class OfficialSimpleJEVAdapter(BaseClassifierAdapter):
@@ -108,10 +102,17 @@ class OfficialSimpleJEVAdapter(BaseClassifierAdapter):
     @classmethod
     def is_loaded(cls) -> bool:
         """Check if model weights are currently resident in GPU memory."""
+        from ..qwen_runtime import LocalQwenRuntime
+
+        if LocalQwenRuntime.is_loaded():
+            cls._shared_model = LocalQwenRuntime._model
+            cls._shared_tokenizer = LocalQwenRuntime._tokenizer
+            cls._is_loaded = True
+            return True
         return cls._is_loaded and cls._shared_model is not None
 
     def load_model(self) -> None:
-        """Initialize tokenizer and model weights once. Idempotent and thread-safe."""
+        """Initialize tokenizer and model weights once via shared LocalQwenRuntime."""
         if OfficialSimpleJEVAdapter.is_loaded():
             return
 
@@ -134,63 +135,25 @@ class OfficialSimpleJEVAdapter(BaseClassifierAdapter):
             logger.info("Initializing Official Simple JEV Adapter for Qwen3.5-9B in 4-bit NF4...")
             start_load = time.perf_counter()
 
-            try:
-                import torch
-                from transformers import (
-                    AutoConfig,
-                    AutoTokenizer,
-                    BitsAndBytesConfig,
-                    Qwen3_5ForCausalLM,
-                )
-            except ImportError as exc:
-                err_msg = f"Required ML dependencies missing: {exc}. Install torch, transformers, bitsandbytes."
-                OfficialSimpleJEVAdapter._load_error = err_msg
-                logger.error(err_msg)
-                raise RuntimeError(err_msg) from exc
-
-            if not torch.cuda.is_available():
-                err_msg = "CUDA is not available. Qwen3.5-9B 4-bit NF4 requires an NVIDIA GPU (RTX 4060)."
-                OfficialSimpleJEVAdapter._load_error = err_msg
-                logger.error(err_msg)
-                raise RuntimeError(err_msg)
-
-            if not os.path.isdir(self.model_dir):
-                err_msg = f"Model checkpoint directory not found: {self.model_dir}"
-                OfficialSimpleJEVAdapter._load_error = err_msg
-                logger.error(err_msg)
-                raise FileNotFoundError(err_msg)
+            from ..qwen_runtime import LocalQwenRuntime, collect_cuda_memory_snapshot
 
             try:
-                # 1. Load tokenizer offline
-                tokenizer = AutoTokenizer.from_pretrained(
-                    self.model_dir, local_files_only=True
-                )
+                LocalQwenRuntime.ensure_loaded(self.model_dir)
+                model = LocalQwenRuntime._model
+                tokenizer = LocalQwenRuntime._tokenizer
+                self.model_dir = LocalQwenRuntime._model_source
 
-                # 2. Configure 4-bit NF4 quantization
-                quant_config = BitsAndBytesConfig(
-                    load_in_4bit=True,
-                    bnb_4bit_quant_type="nf4",
-                    bnb_4bit_use_double_quant=True,
-                    bnb_4bit_compute_dtype=torch.float16,
-                )
-
-                # 3. Load text causal LM backbone
-                model = Qwen3_5ForCausalLM.from_pretrained(
-                    self.model_dir,
-                    local_files_only=True,
-                    quantization_config=quant_config,
-                    device_map={"": 0},
-                    dtype=torch.float16,
-                    low_cpu_mem_usage=True,
-                )
-                model.eval()
-
-                # 4. Resolve official prompt policy and compiler
+                # Optional official prompt policy & compiler when reference checkout is present
                 _ensure_simple_jev_imported()
                 try:
                     from hf_prompt_policies import resolve_prompt_policy
                     from hf_server import PromptCompiler
-                    config = AutoConfig.from_pretrained(self.model_dir, local_files_only=True)
+                    from transformers import AutoConfig
+
+                    config = AutoConfig.from_pretrained(
+                        self.model_dir,
+                        local_files_only=LocalQwenRuntime._is_local_snapshot,
+                    )
                     policy, _ = resolve_prompt_policy(config, requested=None)
                     compiler = PromptCompiler(
                         tokenizer,
@@ -199,7 +162,7 @@ class OfficialSimpleJEVAdapter(BaseClassifierAdapter):
                         processor=None,
                     )
                 except Exception as comp_err:
-                    logger.warning("Could not initialize official PromptCompiler (%s), using fallback.", comp_err)
+                    logger.debug("Using built-in Simple JEV prompt compiler fallback (%s).", comp_err)
                     policy = "baseline"
                     compiler = None
 
@@ -210,10 +173,13 @@ class OfficialSimpleJEVAdapter(BaseClassifierAdapter):
                 OfficialSimpleJEVAdapter._is_loaded = True
                 OfficialSimpleJEVAdapter._load_error = None
 
-                torch.cuda.empty_cache()
                 elapsed = time.perf_counter() - start_load
-                mem_gib = torch.cuda.memory_allocated() / (1024**3)
-                logger.info("Qwen3.5-9B 4-bit NF4 loaded in %.2fs. VRAM allocated: %.2f GiB", elapsed, mem_gib)
+                snap = collect_cuda_memory_snapshot(0)
+                logger.info(
+                    "Qwen3.5-9B 4-bit NF4 ready in %.2fs. VRAM allocated: %.1f MiB",
+                    elapsed,
+                    snap.get("allocated_mb", 0.0),
+                )
 
             except Exception as load_exc:
                 OfficialSimpleJEVAdapter._is_loaded = False
@@ -224,32 +190,33 @@ class OfficialSimpleJEVAdapter(BaseClassifierAdapter):
 
     def get_model_info(self) -> Dict[str, Any]:
         """Return operational metadata describing model, precision, device, and memory status."""
-        vram_allocated_gib = 0.0
-        vram_peak_gib = 0.0
-        device_name = "unavailable"
-        try:
-            import torch
-            if torch.cuda.is_available():
-                device_name = torch.cuda.get_device_name(0)
-                vram_allocated_gib = round(torch.cuda.memory_allocated() / (1024**3), 2)
-                vram_peak_gib = round(torch.cuda.max_memory_allocated() / (1024**3), 2)
-        except Exception:
-            pass
+        from ..qwen_runtime import LocalQwenRuntime, collect_cuda_memory_snapshot
+
+        snap = collect_cuda_memory_snapshot(0)
+        rt = LocalQwenRuntime.get_status()
+        device_name = snap.get("device_name") or "unavailable"
+        vram_allocated_gib = round((snap.get("allocated_mb") or 0.0) / 1024.0, 2)
+        vram_peak_gib = round((snap.get("peak_allocated_mb") or 0.0) / 1024.0, 2)
 
         return {
             "model_id": self.model_id,
             "model_revision": self.model_revision,
-            "model_dir": self.model_dir,
+            "model_dir": rt.get("model_source", self.model_dir),
             "backend": "official_simple_jev_transformers",
             "quantization": "4-bit_nf4",
             "compute_dtype": "float16",
             "device": device_name,
+            "resident_device": rt.get("placement", {}).get("resident_device", "cuda:0" if snap.get("cuda_available") else "cpu"),
+            "placement": rt.get("placement", {}),
             "vram_allocated_gib": vram_allocated_gib,
             "vram_peak_gib": vram_peak_gib,
+            "vram_allocated_mb": snap.get("allocated_mb", 0.0),
+            "vram_peak_mb": snap.get("peak_allocated_mb", 0.0),
+            "gpu_utilization_pct": snap.get("gpu_utilization_pct"),
             "is_loaded": OfficialSimpleJEVAdapter.is_loaded(),
             "prompt_policy": OfficialSimpleJEVAdapter._shared_policy,
             "max_context_length": self.max_context_length,
-            "last_load_error": OfficialSimpleJEVAdapter._load_error,
+            "last_load_error": OfficialSimpleJEVAdapter._load_error or LocalQwenRuntime.get_last_error(),
         }
 
     def _validate_input_payload(
@@ -294,75 +261,64 @@ class OfficialSimpleJEVAdapter(BaseClassifierAdapter):
         answer_prefix: str,
         output_labels: tuple[str, ...],
     ) -> Dict[str, float]:
-        """Run single forward pass and extract raw logits for output labels."""
+        """Run single forward pass via shared LocalQwenRuntime and extract raw logits."""
         if not OfficialSimpleJEVAdapter.is_loaded():
             self.load_model()
 
-        import torch
+        from ..qwen_runtime import LocalQwenRuntime
 
-        model = OfficialSimpleJEVAdapter._shared_model
-        tokenizer = OfficialSimpleJEVAdapter._shared_tokenizer
-        device = model.get_input_embeddings().weight.device
+        logits, _ = LocalQwenRuntime.extract_branch_logits(
+            prompt_prefix=prompt_prefix,
+            question_text=question_text,
+            answer_prefix=answer_prefix,
+            output_labels=output_labels,
+            max_context_length=self.max_context_length,
+        )
+        return logits
 
-        # Format prompt with chat template
-        messages = [
-            {"role": "system", "content": prompt_prefix},
-            {"role": "user", "content": question_text},
-        ]
-        try:
-            rendered = tokenizer.apply_chat_template(
-                messages,
-                tokenize=False,
-                add_generation_prompt=True,
-                enable_thinking=False,
-            )
-            full_text = rendered + answer_prefix
-        except Exception:
-            full_text = f"{prompt_prefix}\n\n{question_text}\n\n{answer_prefix}"
+    def generate_text(
+        self,
+        prompt: str,
+        system_instruction: str = "",
+        temperature: float = 0.2,
+        max_new_tokens: int = 384,
+        enable_thinking: bool = False,
+    ) -> Dict[str, Any]:
+        """Generate autoregressive response on GPU using the shared Qwen3.5-9B model."""
+        if not OfficialSimpleJEVAdapter.is_loaded():
+            self.load_model()
 
-        input_ids = tokenizer.encode(full_text, add_special_tokens=False)
-        input_tensor = torch.tensor([input_ids], dtype=torch.long, device=device)
-        attention_mask = torch.ones_like(input_tensor)
+        from ..qwen_runtime import LocalQwenRuntime
 
-        try:
-            gc.collect()
-            torch.cuda.empty_cache()
-            if torch.cuda.is_available():
-                torch.cuda.synchronize()
+        return LocalQwenRuntime.generate_text(
+            prompt=prompt,
+            system_instruction=system_instruction,
+            temperature=temperature,
+            max_new_tokens=max_new_tokens,
+            enable_thinking=enable_thinking,
+        )
 
-            with OfficialSimpleJEVAdapter._shared_lock:
-                with torch.inference_mode():
-                    out = model(
-                        input_ids=input_tensor,
-                        attention_mask=attention_mask,
-                        logits_to_keep=1,
-                        use_cache=False,
-                    )
-                    last_logits = out.logits[0, -1]  # shape: (vocab_size,)
+    def stream_text(
+        self,
+        prompt: str,
+        system_instruction: str = "",
+        temperature: float = 0.2,
+        max_new_tokens: int = 384,
+        enable_thinking: bool = False,
+    ):
+        """Stream autoregressive tokens on GPU using the shared Qwen3.5-9B model."""
+        if not OfficialSimpleJEVAdapter.is_loaded():
+            self.load_model()
 
-            # Verify BPE boundary and resolve token IDs
-            results: Dict[str, float] = {}
-            for lbl in output_labels:
-                extended = tokenizer.encode(full_text + lbl, add_special_tokens=False)
-                if len(extended) == len(input_ids) + 1 and extended[:-1] == input_ids:
-                    t_id = extended[-1]
-                else:
-                    # Isolated encoding fallback
-                    t_id = tokenizer.encode(lbl, add_special_tokens=False)[-1]
-                results[lbl] = float(last_logits[t_id].detach().cpu().item())
+        from ..qwen_runtime import LocalQwenRuntime
 
-            del out, input_tensor, attention_mask, last_logits
-            gc.collect()
-            torch.cuda.empty_cache()
-            if torch.cuda.is_available():
-                torch.cuda.synchronize()
-            return results
-
-        except torch.cuda.OutOfMemoryError as oom_err:
-            logger.error("GPU Out-of-Memory during JEV logit extraction: %s", oom_err)
-            gc.collect()
-            torch.cuda.empty_cache()
-            raise RuntimeError(f"GPU OOM during JEV inference: {oom_err}") from oom_err
+        return LocalQwenRuntime.stream_text(
+            prompt=prompt,
+            system_instruction=system_instruction,
+            temperature=temperature,
+            max_new_tokens=max_new_tokens,
+            enable_thinking=enable_thinking,
+        )
 
     def predict_choice(
         self,

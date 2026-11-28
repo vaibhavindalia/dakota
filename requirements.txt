@@ -1,10 +1,32 @@
+# ==============================================================================
+# DAKOTA CORE RUNTIME DEPENDENCIES
+# Install exact verified environment versions with:
+#   pip install -r requirements-lock.txt
+# Optional modules:
+#   - Local Qwen3.5 GPU + Cloud AI: pip install -r requirements-ai.txt
+#   - Telegram bot/channel listener: pip install -r requirements-telegram.txt
+#   - Test suite tooling:           pip install -r requirements-dev.txt
+# ==============================================================================
 fastapi>=0.115
 uvicorn>=0.34
-pandas>=2.2
+starlette>=0.41
 pydantic>=2.9
-requests>=2.32
-python-dotenv>=1.0
-# Existing Dakota exchange helpers; keep these in the venv already used by the project.
+pandas>=2.2
+numpy>=2.0
+pyarrow>=18.0
+scikit-learn>=1.5
+joblib>=1.4
+yfinance>=0.2.50
 nse>=3.2.1
 bse>=3.3.3
-reportlab>=4.0.0
+bseindia>=1.1
+reportlab>=4.0,<5.0
+networkx>=3.2
+requests>=2.32
+httpx>=0.27
+python-dotenv>=1.0
+psutil>=6.0
+ddgs>=9.0
+feedparser>=6.0.10
+cloudscraper>=1.2.71
+streamlit>=1.40

@@ -16,6 +16,18 @@ for %%I in ("%~dp0..\..\frontend") do set "FRONTEND_DIR=%%~fI"
 
 cd /d "%FRONTEND_DIR%"
 
+:: Ensure Node.js and npm are in PATH
+where node >nul 2>nul
+if %errorlevel% neq 0 (
+    if exist "%LOCALAPPDATA%\Programs\nodejs\node.exe" (
+        set "PATH=%LOCALAPPDATA%\Programs\nodejs;%PATH%"
+    ) else if exist "C:\Program Files\nodejs\node.exe" (
+        set "PATH=C:\Program Files\nodejs;%PATH%"
+    ) else if exist "C:\Program Files (x86)\nodejs\node.exe" (
+        set "PATH=C:\Program Files (x86)\nodejs;%PATH%"
+    )
+)
+
 if not exist "%FRONTEND_DIR%\node_modules" (
     echo.
     echo [!] WARNING: node_modules directory not detected in %FRONTEND_DIR%!

@@ -19,6 +19,7 @@ cd /d "%DAKOTA_ROOT%"
 
 set "PYTHONUNBUFFERED=1"
 set "PYTHONIOENCODING=utf-8"
+set "PYTHONPATH=%DAKOTA_ROOT%;%PYTHONPATH%"
 
 if exist "%DAKOTA_ROOT%\.venv\Scripts\python.exe" (
     set "PYTHON_EXE=%DAKOTA_ROOT%\.venv\Scripts\python.exe"
@@ -36,6 +37,15 @@ echo [*] Using Python: "%PYTHON_EXE%"
 echo [*] Working Dir : "%DAKOTA_ROOT%"
 echo [*] Script      : scripts\telegram\channel_reader.py
 echo.
+
+"%PYTHON_EXE%" -c "from src.security.config_guard import is_telegram_enabled; import sys; sys.exit(0 if is_telegram_enabled() else 1)"
+if %errorlevel% neq 0 (
+    echo [INFO] Telegram integration is disabled by default ^(TELEGRAM_ENABLED=false^).
+    echo        Set TELEGRAM_ENABLED=true in .env ONLY if you explicitly opt in.
+    echo.
+    exit /b 0
+)
+
 echo [*] Connecting to Telegram and monitoring channels...
 echo.
 
@@ -45,14 +55,8 @@ if %errorlevel% neq 0 (
     echo.
     echo ====================================================================
     echo [ERROR] Telegram Shell Builder exited with error code %errorlevel%.
+    echo Review the error log above for details.
     echo ====================================================================
-    echo.
-    echo Diagnostic Guidance:
-    echo   1. Check your Internet connection (Wi-Fi / Ethernet).
-    echo   2. Verify access to Telegram MTProto servers (port 443).
-    echo   3. Ensure TELEGRAM_API_ID and TELEGRAM_API_HASH in .env are valid.
-    echo   4. If on a restricted network / VPN, ensure outbound port 443 is permitted.
-    echo.
 )
 echo.
 echo Window will remain open for debugging. Press any key to exit.

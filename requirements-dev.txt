@@ -1,0 +1,2 @@
+# Development & Regression Testing Dependencies
+pytest>=8.0

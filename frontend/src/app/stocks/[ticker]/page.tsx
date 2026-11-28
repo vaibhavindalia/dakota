@@ -29,9 +29,10 @@ import {
   AlertTriangle,
   ArrowUpRight,
   ArrowDownRight,
+  Zap,
+  Sparkles,
 } from "lucide-react";
-
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { API } from "@/lib/api";
 
 export type RiskHistoryEntry = {
   id?: number;
@@ -118,6 +119,38 @@ function StockDetailContent() {
   const [showHistory, setShowHistory] = useState(false);
   const [historyList, setHistoryList] = useState<RiskHistoryEntry[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+
+  // Inline Local Qwen3.5-9B GPU Probe State
+  const [javProbeLoading, setJavProbeLoading] = useState(false);
+  const [javProbeResult, setJavProbeResult] = useState<any>(null);
+  const [javProbeError, setJavProbeError] = useState<string | null>(null);
+
+  const runGenuineJavGpuProbe = async () => {
+    if (!ticker || javProbeLoading) return;
+    setJavProbeLoading(true);
+    setJavProbeError(null);
+    try {
+      const res = await fetch(
+        `${API}/api/surveillance/qn/analyze/${encodeURIComponent(ticker)}/jav`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ generate_reasoning: true }),
+          cache: "no-store",
+        }
+      );
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`HTTP ${res.status}: ${text}`);
+      }
+      const json = await res.json();
+      setJavProbeResult(json);
+    } catch (err) {
+      setJavProbeError(err instanceof Error ? err.message : "Failed executing GPU probe");
+    } finally {
+      setJavProbeLoading(false);
+    }
+  };
 
   const prevScoreRef = useRef<number | null>(null);
   const inFlightRef = useRef(false);
@@ -570,6 +603,140 @@ function StockDetailContent() {
               <InvestmentStanceCard ticker={ticker} initialData={detail?.decision} />
             </section>
 
+            {/* Surveillance Models (QN Tabular RF & JAV Qwen GPU) */}
+            <section className="rounded-2xl border border-rose-500/30 bg-[#0a0e1a] p-6 shadow-xl">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-4 mb-4">
+                <div>
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/15 border border-rose-500/30 px-3 py-0.5 text-xs font-mono font-bold text-rose-300 mb-2">
+                    <Activity className="h-3.5 w-3.5" />
+                    <span>MARKET MANIPULATION SURVEILLANCE MODELS</span>
+                  </div>
+                  <h3 className="text-xl font-bold text-white tracking-tight">
+                    Quantitative Network (QN) &amp; JAV Causal LLM
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Multi-tier Indian stock surveillance: tabular anomaly discrimination + causal answer-boundary logit extraction on NVIDIA RTX 4060 GPU.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={runGenuineJavGpuProbe}
+                    disabled={javProbeLoading}
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-600 hover:to-cyan-600 px-4 py-2.5 text-xs font-mono font-bold text-slate-950 transition shadow-lg disabled:opacity-60 cursor-pointer"
+                  >
+                    <Sparkles className={`h-4 w-4 ${javProbeLoading ? "animate-spin" : ""}`} />
+                    <span>{javProbeLoading ? "Running Qwen3.5-9B on RTX 4060..." : "Run Genuine JAV GPU Probe (RTX 4060)"}</span>
+                  </button>
+
+                  <Link
+                    href={`/surveillance?ticker=${ticker}&run_jav=true`}
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 px-4 py-2.5 text-xs font-mono font-bold text-white transition shadow-lg shrink-0"
+                  >
+                    <Zap className="h-4 w-4" />
+                    <span>Open Full Surveillance Terminal</span>
+                  </Link>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 font-mono text-xs">
+                <div className="rounded-xl border border-white/[0.06] bg-black/40 p-4">
+                  <div className="text-[10px] text-slate-500 uppercase">MODEL 1: QUANTITATIVE NETWORK (QN)</div>
+                  <div className="text-base font-bold text-rose-400 mt-1">Calibrated Random Forest (v1.0.0)</div>
+                  <div className="text-[11px] text-slate-400 mt-1">
+                    Evaluates 5-factor market microstructure (volume z-score, circuit locks, divergence). Fast CPU inference (~5ms).
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-4">
+                  <div className="text-[10px] text-emerald-400/80 uppercase flex items-center gap-1">
+                    <Zap className="h-3 w-3 text-emerald-400" />
+                    MODEL 2: LOCAL AI &amp; JAV CAUSAL LLM
+                  </div>
+                  <div className="text-base font-bold text-emerald-300 mt-1">Qwen3.5-9B (4-bit NF4) on CUDA</div>
+                  <div className="text-[11px] text-slate-400 mt-1">
+                    Runs JEV causal answer-boundary logit scoring + grounded Qwen3.5-9B GPU surveillance reasoning on RTX 4060.
+                  </div>
+                </div>
+              </div>
+
+              {javProbeError && (
+                <div className="mt-4 rounded-xl border border-rose-500/30 bg-rose-950/30 p-3 text-xs font-mono text-rose-300">
+                  GPU Probe Error: {javProbeError}
+                </div>
+              )}
+
+              {javProbeResult && (
+                <div className="mt-4 rounded-xl border border-emerald-500/30 bg-black/50 p-4 font-mono text-xs space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-2">
+                    <div className="flex items-center gap-2">
+                      <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
+                        javProbeResult.execution_mode === "CUDA"
+                          ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                          : "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                      }`}>
+                        {javProbeResult.execution_mode || "UNKNOWN"} · {javProbeResult.device_name || "CPU"}
+                      </span>
+                      <span className="text-white font-bold">
+                        Verdict: {javProbeResult.winning_label_display || javProbeResult.winning_label || "—"}
+                      </span>
+                      {javProbeResult.confidence_score != null && (
+                        <span className="text-emerald-300">
+                          ({(Number(javProbeResult.confidence_score) * 100).toFixed(1)}% conf)
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      {javProbeResult.placement_mode || ""}
+                    </div>
+                  </div>
+
+                  {javProbeResult.ai_analysis && (
+                    <div className="rounded-lg border border-cyan-500/20 bg-cyan-950/20 p-3 font-sans text-xs text-slate-200 leading-relaxed">
+                      <div className="text-[10px] font-mono uppercase tracking-wider text-cyan-300 mb-1">
+                        Qwen3.5-9B RTX 4060 Grounded Analysis
+                      </div>
+                      {javProbeResult.ai_analysis}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px]">
+                    <div className="rounded-lg border border-white/[0.06] bg-zinc-950/80 p-2">
+                      <div className="text-[9px] text-slate-500">VRAM ALLOCATED</div>
+                      <div className="font-bold text-emerald-300">
+                        {javProbeResult.vram_allocated_mb_after != null ? `${Number(javProbeResult.vram_allocated_mb_after).toFixed(0)} MiB` : "—"}
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-white/[0.06] bg-zinc-950/80 p-2">
+                      <div className="text-[9px] text-slate-500">PEAK VRAM</div>
+                      <div className="font-bold text-slate-200">
+                        {javProbeResult.vram_peak_mb != null ? `${Number(javProbeResult.vram_peak_mb).toFixed(0)} MiB` : "—"}
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-white/[0.06] bg-zinc-950/80 p-2">
+                      <div className="text-[9px] text-slate-500">TOKENS GENERATED</div>
+                      <div className="font-bold text-slate-200">
+                        {javProbeResult.tokens_generated != null ? javProbeResult.tokens_generated : 0}
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-white/[0.06] bg-zinc-950/80 p-2">
+                      <div className="text-[9px] text-slate-500">THROUGHPUT</div>
+                      <div className="font-bold text-cyan-300">
+                        {javProbeResult.tokens_per_second ? `${Number(javProbeResult.tokens_per_second).toFixed(1)} tok/s` : "0 tok (Logit)"}
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-white/[0.06] bg-zinc-950/80 p-2">
+                      <div className="text-[9px] text-slate-500">TOTAL LATENCY</div>
+                      <div className="font-bold text-white">
+                        {javProbeResult.execution_latency_ms != null ? `${Number(javProbeResult.execution_latency_ms).toFixed(1)} ms` : "—"}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </section>
+
             {/* Interactive Price & Anomaly Chart */}
             <section>
               <h2 className="mb-4 text-xl font-semibold text-white">Real Market Price Tracker</h2>
@@ -625,6 +792,12 @@ function StockDetailContent() {
                 className="flex items-center gap-2 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-2.5 text-xs font-semibold text-cyan-300 transition hover:bg-cyan-500/20"
               >
                 <Radio className="h-3.5 w-3.5" /> Forensic Wire Surveillance
+              </Link>
+              <Link
+                href={`/surveillance?ticker=${ticker}&run_jav=true`}
+                className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20"
+              >
+                <Zap className="h-3.5 w-3.5 text-rose-400" /> Surveillance Terminal (QN + JAV GPU)
               </Link>
               <Link
                 href="/"

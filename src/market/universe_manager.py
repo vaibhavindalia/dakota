@@ -16,19 +16,66 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 DB_PATH = BASE_DIR / "data" / "dakota.db"
 
 logger = logging.getLogger(__name__)
+_SCHEMA_ENSURED = False
+_KNOWN_UNIVERSE_SYMBOLS: set[str] | None = None
+
+
+def _get_known_universe_symbols() -> set[str]:
+    """Load authoritative symbol allowlist from local universe CSVs and surveillance registry."""
+    global _KNOWN_UNIVERSE_SYMBOLS
+    if _KNOWN_UNIVERSE_SYMBOLS is not None:
+        return _KNOWN_UNIVERSE_SYMBOLS
+    symbols: set[str] = set()
+    try:
+        import csv
+        for fname in ("universe.csv", "nse_universe.csv"):
+            fpath = BASE_DIR / "config" / fname
+            if fpath.exists():
+                with open(fpath, "r", encoding="utf-8", errors="ignore") as fh:
+                    reader = csv.DictReader(fh)
+                    for row in reader:
+                        sym = (row.get("ticker") or row.get("symbol") or row.get("SYMBOL") or "").strip().upper()
+                        if sym:
+                            symbols.add(sym)
+    except Exception as exc:
+        logger.debug("Could not cache CSV universe symbols: %s", exc)
+    _KNOWN_UNIVERSE_SYMBOLS = symbols
+    return symbols
+
+
+def _is_known_equity_symbol(ticker: str) -> bool:
+    """Return True if ticker exists in universe CSVs, surveillance cohort, or local raw price files."""
+    if ticker in _get_known_universe_symbols():
+        return True
+    try:
+        from src.surveillance.universe import surveillance_universe
+        if surveillance_universe.get_equity(ticker) is not None:
+            return True
+    except Exception:
+        pass
+    for folder in ("nse", "bse", "prices"):
+        for ext in (".parquet", ".csv"):
+            if (BASE_DIR / "data" / "raw" / folder / f"{ticker}{ext}").exists():
+                return True
+    return False
 
 
 def _get_connection() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    if not _SCHEMA_ENSURED:
+        _ensure_schema()
     conn = sqlite3.connect(str(DB_PATH), timeout=10.0)
     conn.row_factory = sqlite3.Row
     return conn
 
 
 def _ensure_schema() -> None:
-    """Ensure SQLite database and stock_assessments schema exist idempotently."""
+    """Ensure SQLite database, stock_assessments columns, and stock_risk_history exist idempotently."""
+    global _SCHEMA_ENSURED
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = _get_connection()
+    _SCHEMA_ENSURED = True
+    conn = sqlite3.connect(str(DB_PATH), timeout=10.0)
+    conn.row_factory = sqlite3.Row
     try:
         cur = conn.cursor()
         cur.execute("""
@@ -48,14 +95,60 @@ def _ensure_schema() -> None:
             volume INTEGER,
             is_surveillance INTEGER DEFAULT 0,
             status TEXT DEFAULT 'pending',
-            updated_at TEXT
+            updated_at TEXT,
+            calculated_at TEXT,
+            market_data_as_of TEXT,
+            data_freshness TEXT DEFAULT 'cached',
+            contributions_json TEXT,
+            reasons_json TEXT,
+            previous_score REAL,
+            score_change REAL DEFAULT 0.0,
+            change_reason TEXT
+        );
+        """)
+        existing_cols = {
+            row["name"]
+            for row in cur.execute("PRAGMA table_info(stock_assessments)").fetchall()
+        }
+        migrations = [
+            ("calculated_at", "TEXT"),
+            ("market_data_as_of", "TEXT"),
+            ("data_freshness", "TEXT DEFAULT 'cached'"),
+            ("contributions_json", "TEXT"),
+            ("reasons_json", "TEXT"),
+            ("previous_score", "REAL"),
+            ("score_change", "REAL DEFAULT 0.0"),
+            ("change_reason", "TEXT"),
+        ]
+        for col_name, col_type in migrations:
+            if col_name not in existing_cols:
+                cur.execute(f"ALTER TABLE stock_assessments ADD COLUMN {col_name} {col_type};")
+
+        cur.execute("""
+        CREATE TABLE IF NOT EXISTS stock_risk_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            ticker TEXT NOT NULL,
+            score REAL NOT NULL,
+            band TEXT NOT NULL,
+            verdict TEXT,
+            contributions_json TEXT,
+            reasons_json TEXT,
+            market_data_as_of TEXT,
+            calculated_at TEXT NOT NULL,
+            data_freshness TEXT,
+            score_change REAL DEFAULT 0.0,
+            change_reason TEXT
         );
         """)
         cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_segment ON stock_assessments(segment);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_band ON stock_assessments(band);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_status ON stock_assessments(status);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_score ON stock_assessments(score DESC);")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_risk_history_ticker ON stock_risk_history(ticker, id DESC);")
         conn.commit()
+    except Exception:
+        _SCHEMA_ENSURED = False
+        raise
     finally:
         conn.close()
 
@@ -154,7 +247,8 @@ def get_or_assess_stock(
     max_age_seconds: int | None = None,
 ) -> dict[str, Any]:
     """Retrieve stock record from DB. If score is missing, stale, or force_refresh requested, assess it on-demand and cache it."""
-    ticker = ticker.upper().strip()
+    from src.security.validation import validate_ticker
+    ticker = validate_ticker(ticker)
     conn = _get_connection()
     cur = conn.cursor()
 
@@ -162,7 +256,10 @@ def get_or_assess_stock(
     row = cur.fetchone()
 
     if not row:
-        # Stock not yet in database: attempt on-demand assessment
+        if not _is_known_equity_symbol(ticker):
+            conn.close()
+            return {"ticker": ticker, "status": "not_found", "score": None, "band": "Unavailable"}
+        # Stock in universe CSV/raw data but not yet in database: attempt on-demand assessment
         try:
             from src.engine.risk_engine import assess
             risk = assess(ticker)
@@ -285,6 +382,8 @@ def get_or_assess_stock(
 
 def get_stock_risk_history(ticker: str, limit: int = 10) -> list[dict[str, Any]]:
     """Retrieve historical risk assessments and timeline shifts for a ticker."""
+    from src.security.validation import validate_ticker
+    clean_ticker = validate_ticker(ticker)
     conn = _get_connection()
     cur = conn.cursor()
     cur.execute("""
@@ -294,7 +393,7 @@ def get_stock_risk_history(ticker: str, limit: int = 10) -> list[dict[str, Any]]
     WHERE ticker = ?
     ORDER BY id DESC
     LIMIT ?
-    """, (ticker.upper().strip(), limit))
+    """, (clean_ticker, limit))
     rows = [dict(r) for r in cur.fetchall()]
     conn.close()
     return rows

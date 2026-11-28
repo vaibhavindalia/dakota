@@ -122,9 +122,9 @@ def _parse_meta_error(resp: requests.Response, token: str | None = None) -> tupl
     return status, _sanitize_string(f"HTTP {status_code}: {safe_text or resp.reason}", token)
 
 
-def parse_meta_api_error(resp: requests.Response) -> tuple[str, str]:
+def parse_meta_api_error(resp: requests.Response, token: str | None = None) -> tuple[str, str]:
     """Backward-compatible alias for _parse_meta_error."""
-    return _parse_meta_error(resp)
+    return _parse_meta_error(resp, token=token or env("INSTAGRAM_ACCESS_TOKEN") or None)
 
 
 def validate_instagram_credentials(timeout: int = 10) -> dict[str, Any]:
@@ -389,6 +389,12 @@ def search_instagram(
             "fetched_at": fetched_at,
         }
     except Exception as exc:
+        from src.security.redaction import redact_secrets
+        active_tok = env("INSTAGRAM_ACCESS_TOKEN")
+        safe_err = _sanitize_string(
+            redact_secrets(f"{type(exc).__name__}: {exc}", extra_secrets=[active_tok]),
+            active_tok,
+        )
         return {
             "status": "error",
             "provider": "Instagram",
@@ -397,6 +403,6 @@ def search_instagram(
             "result_count": 0,
             "hype_result_count": 0,
             "observations": [],
-            "error": str(exc),
+            "error": safe_err,
             "fetched_at": fetched_at,
         }

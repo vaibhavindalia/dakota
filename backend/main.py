@@ -10,23 +10,54 @@ coverage gaps and are never treated as clean evidence.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import os
-from datetime import date
+import re
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from src.security.config_guard import (
+    get_trusted_origins,
+    is_telegram_enabled,
+    load_project_env,
+)
+from src.security.redaction import install_log_redaction, redact_secrets, safe_error_detail
+
+load_project_env()
+install_log_redaction()
 
 logger = logging.getLogger(__name__)
 
 import pandas as pd
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
 
+from src.security.auth import replay_cache, require_admin_auth, require_api_auth
+from src.security.middleware import (
+    RequestSizeLimitMiddleware,
+    RequestTimeoutMiddleware,
+    SlidingWindowRateLimitMiddleware,
+)
+from src.security.validation import (
+    safe_content_disposition,
+    validate_exchange,
+    validate_identifier,
+    validate_outbound_webhook_url,
+    validate_ticker,
+)
+
 from src.connectors.config import public_status
-from src.connectors.telegram import extract_tip_update, send_message, set_webhook
+from src.connectors.telegram import (
+    extract_tip_update,
+    send_message,
+    set_webhook,
+    verify_webhook_secret,
+)
 from src.connectors.whatsapp import extract_messages, send_text, verify_signature, verify_webhook
 from src.investigation.tip_investigator import investigate_tip
 from src.investigation.universal_investigator import investigate_message
@@ -121,18 +152,51 @@ async def lifespan(app: FastAPI):
                 pass
 
 
+def _clean_ticker(raw: str) -> str:
+    try:
+        return validate_ticker(raw)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+def _clean_exchange(raw: str) -> str:
+    try:
+        return validate_exchange(raw)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+def _clean_id(raw: str, label: str = "id") -> str:
+    try:
+        return validate_identifier(raw, label=label)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 app = FastAPI(title="Dakota API", version="0.4.0", lifespan=lifespan)
 
+# ASGI middleware stack (applied innermost -> outermost):
+# CORS wraps outside so error responses (401/413/429/504) preserve trusted origin headers.
+app.add_middleware(RequestTimeoutMiddleware)
+app.add_middleware(SlidingWindowRateLimitMiddleware)
+app.add_middleware(RequestSizeLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ],
+    allow_origins=get_trusted_origins(),
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Dakota-Token", "X-Dakota-Admin-Token"],
 )
+
+
+@app.exception_handler(Exception)
+async def _global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    msg = safe_error_detail(
+        exc,
+        "Internal server error",
+        context=f"{request.method} {request.url.path}",
+    )
+    return JSONResponse(status_code=500, content={"detail": msg})
 
 
 class TipRequest(BaseModel):
@@ -196,10 +260,7 @@ def _holding_value(item: dict[str, Any]) -> float:
 
 
 def _telegram_secret_valid(header: str | None) -> bool:
-    expected = os.getenv("TELEGRAM_WEBHOOK_SECRET", "").strip()
-    if not expected:
-        return True
-    return header == expected
+    return verify_webhook_secret(header)
 
 
 def _telegram_reply(result: dict[str, Any]) -> str:
@@ -230,19 +291,22 @@ def root() -> dict[str, str]:
 
 @app.get("/health")
 def health() -> dict[str, Any]:
-    from src.market.auto_sync import market_sync_worker
-    from src.alerts.engine import alert_engine
     return {
         "status": "ok",
-        "raw_data_root_exists": RAW_DATA_ROOT.exists(),
-        "universe_exists": UNIVERSE_FILE.exists(),
-        "connectors": public_status(),
-        "market_sync": market_sync_worker.get_status(),
-        "alerts": alert_engine.get_status(),
+        "service": "dakota-api",
+        "version": "0.4.0",
     }
 
 
-@app.get("/api/connectors/status")
+@app.get("/api/research/event-dataset/status", dependencies=[Depends(require_api_auth)])
+def research_event_dataset_status() -> dict[str, Any]:
+    from src.research.event_dataset import dataset_status
+    status = dataset_status(BASE_DIR / "data" / "research" / "event_manifest.jsonl")
+    status["manifest_path"] = "data/research/event_manifest.jsonl"
+    return status
+
+
+@app.get("/api/connectors/status", dependencies=[Depends(require_api_auth)])
 def connector_status() -> dict[str, Any]:
     from src.market.auto_sync import market_sync_worker
     from src.alerts.engine import alert_engine
@@ -253,20 +317,20 @@ def connector_status() -> dict[str, Any]:
         "alerts": alert_engine.get_status(),
         "notes": {
             "nse_bse": "Automatic bounded polling worker active for live/intraday quotes and indices; daily Bhavcopy via /api/market/sync.",
-            "telegram": "Authorized bot ingestion and alert dispatch.",
+            "telegram": "Preserved behind TELEGRAM_ENABLED master flag (disabled by default).",
             "whatsapp": "WhatsApp Cloud API webhook only.",
             "reddit": "Official OAuth when credentials exist; RSS fallback otherwise.",
         },
     }
 
 
-@app.get("/api/market/sync/status")
+@app.get("/api/market/sync/status", dependencies=[Depends(require_api_auth)])
 def market_sync_status() -> dict[str, Any]:
     from src.market.auto_sync import market_sync_worker
     return market_sync_worker.get_status()
 
 
-@app.post("/api/market/sync/trigger")
+@app.post("/api/market/sync/trigger", dependencies=[Depends(require_admin_auth)])
 async def market_sync_trigger(background: bool = True) -> dict[str, Any]:
     from src.market.auto_sync import market_sync_worker
     if background:
@@ -284,7 +348,7 @@ async def market_sync_trigger(background: bool = True) -> dict[str, Any]:
     }
 
 
-@app.get("/api/market/indices")
+@app.get("/api/market/indices", dependencies=[Depends(require_api_auth)])
 def market_indices() -> dict[str, Any]:
     from src.market.auto_sync import market_sync_worker
     indices = market_sync_worker.get_indices()
@@ -303,7 +367,7 @@ def market_indices() -> dict[str, Any]:
 # ALERTS & INTELLIGENT MONITORING ENDPOINTS
 # ==============================================================================
 
-@app.get("/api/alerts")
+@app.get("/api/alerts", dependencies=[Depends(require_api_auth)])
 def get_alerts(
     status: str = "all",
     severity: str = "all",
@@ -311,11 +375,12 @@ def get_alerts(
     limit: int = 100,
     offset: int = 0,
 ) -> dict[str, Any]:
+    clean_ticker = _clean_ticker(ticker) if ticker else None
     from src.alerts.store import alert_store
     records = alert_store.get_alerts(
         status=status,
         severity=severity,
-        ticker=ticker,
+        ticker=clean_ticker,
         limit=limit,
         offset=offset,
     )
@@ -326,7 +391,7 @@ def get_alerts(
     }
 
 
-@app.get("/api/alerts/summary")
+@app.get("/api/alerts/summary", dependencies=[Depends(require_api_auth)])
 def get_alerts_summary() -> dict[str, Any]:
     from src.alerts.store import alert_store
     return {
@@ -335,27 +400,29 @@ def get_alerts_summary() -> dict[str, Any]:
     }
 
 
-@app.post("/api/alerts/{alert_id}/acknowledge")
+@app.post("/api/alerts/{alert_id}/acknowledge", dependencies=[Depends(require_api_auth)])
 def acknowledge_alert(alert_id: str) -> dict[str, Any]:
+    clean_id = _clean_id(alert_id, "alert_id")
     from src.alerts.store import alert_store
     from src.alerts.models import AlertStatus
-    ok = alert_store.update_alert_status(alert_id, AlertStatus.ACKNOWLEDGED)
+    ok = alert_store.update_alert_status(clean_id, AlertStatus.ACKNOWLEDGED)
     if not ok:
-        raise HTTPException(status_code=404, detail=f"Alert {alert_id} not found")
-    return {"status": "ok", "alert_id": alert_id, "alert_status": "acknowledged"}
+        raise HTTPException(status_code=404, detail=f"Alert {clean_id} not found")
+    return {"status": "ok", "alert_id": clean_id, "alert_status": "acknowledged"}
 
 
-@app.post("/api/alerts/{alert_id}/dismiss")
+@app.post("/api/alerts/{alert_id}/dismiss", dependencies=[Depends(require_api_auth)])
 def dismiss_alert(alert_id: str) -> dict[str, Any]:
+    clean_id = _clean_id(alert_id, "alert_id")
     from src.alerts.store import alert_store
     from src.alerts.models import AlertStatus
-    ok = alert_store.update_alert_status(alert_id, AlertStatus.DISMISSED)
+    ok = alert_store.update_alert_status(clean_id, AlertStatus.DISMISSED)
     if not ok:
-        raise HTTPException(status_code=404, detail=f"Alert {alert_id} not found")
-    return {"status": "ok", "alert_id": alert_id, "alert_status": "dismissed"}
+        raise HTTPException(status_code=404, detail=f"Alert {clean_id} not found")
+    return {"status": "ok", "alert_id": clean_id, "alert_status": "dismissed"}
 
 
-@app.get("/api/alerts/rules")
+@app.get("/api/alerts/rules", dependencies=[Depends(require_api_auth)])
 def get_alert_rules(enabled_only: bool = False) -> dict[str, Any]:
     from src.alerts.store import alert_store
     rules = alert_store.get_rules(enabled_only=enabled_only)
@@ -366,14 +433,16 @@ def get_alert_rules(enabled_only: bool = False) -> dict[str, Any]:
     }
 
 
-@app.post("/api/alerts/rules")
+@app.post("/api/alerts/rules", dependencies=[Depends(require_admin_auth)])
 def save_alert_rule(payload: dict[str, Any]) -> dict[str, Any]:
     import uuid
     from src.alerts.store import alert_store
     from src.alerts.models import AlertRule, AlertRuleType, AlertSeverity
-    rule_id = str(payload.get("rule_id") or f"rule_{uuid.uuid4().hex[:8]}")
+    raw_rule_id = payload.get("rule_id")
+    rule_id = _clean_id(str(raw_rule_id), "rule_id") if raw_rule_id else f"rule_{uuid.uuid4().hex[:8]}"
     name = str(payload.get("name") or "Custom Alert Rule")
-    ticker = str(payload.get("ticker") or "*").upper().strip()
+    raw_ticker = str(payload.get("ticker") or "*").upper().strip()
+    ticker = "*" if raw_ticker == "*" else _clean_ticker(raw_ticker)
     scope = payload.get("scope", "portfolio")
     rule_type_val = payload.get("rule_type", "risk_threshold")
     condition = payload.get("condition", ">=")
@@ -406,34 +475,37 @@ def save_alert_rule(payload: dict[str, Any]) -> dict[str, Any]:
     return {"status": "ok", "rule": rule.model_dump()}
 
 
-@app.delete("/api/alerts/rules/{rule_id}")
+@app.delete("/api/alerts/rules/{rule_id}", dependencies=[Depends(require_admin_auth)])
 def delete_alert_rule(rule_id: str) -> dict[str, Any]:
+    clean_id = _clean_id(rule_id, "rule_id")
     from src.alerts.store import alert_store
-    ok = alert_store.delete_rule(rule_id)
+    ok = alert_store.delete_rule(clean_id)
     if not ok:
-        raise HTTPException(status_code=404, detail=f"Rule {rule_id} not found")
-    return {"status": "ok", "deleted": True, "rule_id": rule_id}
+        raise HTTPException(status_code=404, detail=f"Rule {clean_id} not found")
+    return {"status": "ok", "deleted": True, "rule_id": clean_id}
 
 
-@app.post("/api/alerts/rules/{rule_id}/toggle")
+@app.post("/api/alerts/rules/{rule_id}/toggle", dependencies=[Depends(require_admin_auth)])
 def toggle_alert_rule(rule_id: str) -> dict[str, Any]:
+    clean_id = _clean_id(rule_id, "rule_id")
     from src.alerts.store import alert_store
-    rule = alert_store.get_rule(rule_id)
+    rule = alert_store.get_rule(clean_id)
     if not rule:
-        raise HTTPException(status_code=404, detail=f"Rule {rule_id} not found")
+        raise HTTPException(status_code=404, detail=f"Rule {clean_id} not found")
     rule.enabled = not rule.enabled
     alert_store.save_rule(rule)
-    return {"status": "ok", "rule_id": rule_id, "enabled": rule.enabled}
+    return {"status": "ok", "rule_id": clean_id, "enabled": rule.enabled}
 
 
-@app.post("/api/alerts/evaluate")
+@app.post("/api/alerts/evaluate", dependencies=[Depends(require_api_auth)])
 async def evaluate_alerts(ticker: str | None = None) -> dict[str, Any]:
     from src.alerts.engine import alert_engine
     if ticker:
-        alts = await alert_engine.evaluate_ticker(ticker)
+        clean_ticker = _clean_ticker(ticker)
+        alts = await alert_engine.evaluate_ticker(clean_ticker)
         return {
             "status": "completed",
-            "ticker": ticker.upper().strip(),
+            "ticker": clean_ticker,
             "alerts_generated": len(alts),
             "alerts": [a.model_dump() for a in alts],
         }
@@ -441,13 +513,13 @@ async def evaluate_alerts(ticker: str | None = None) -> dict[str, Any]:
     return res
 
 
-@app.get("/api/alerts/status")
+@app.get("/api/alerts/status", dependencies=[Depends(require_api_auth)])
 def alerts_status() -> dict[str, Any]:
     from src.alerts.engine import alert_engine
     return alert_engine.get_status()
 
 
-@app.post("/api/market/sync")
+@app.post("/api/market/sync", dependencies=[Depends(require_admin_auth)])
 def market_sync(trade_date: str | None = None) -> dict[str, Any]:
     try:
         selected = date.fromisoformat(trade_date) if trade_date else latest_weekday()
@@ -457,21 +529,25 @@ def market_sync(trade_date: str | None = None) -> dict[str, Any]:
     try:
         return sync_date(selected)
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=500,
+            detail=safe_error_detail(exc, "Market sync failed", context="market_sync"),
+        ) from exc
 
 
-@app.post("/api/stock/risk")
+@app.post("/api/stock/risk", dependencies=[Depends(require_api_auth)])
 def stock_risk(payload: dict[str, Any]) -> dict[str, Any]:
-    ticker = str(payload.get("ticker", "")).upper().strip()
-    if not ticker:
-        raise HTTPException(status_code=400, detail="ticker is required")
+    ticker = _clean_ticker(str(payload.get("ticker", "")))
     try:
         return assess(ticker)
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=500,
+            detail=safe_error_detail(exc, "Stock risk evaluation failed", context="stock_risk"),
+        ) from exc
 
 
-@app.post("/api/tip/check")
+@app.post("/api/tip/check", dependencies=[Depends(require_api_auth)])
 def tip_check(request: TipRequest) -> dict[str, Any]:
     import dataclasses as _dc
     try:
@@ -535,11 +611,13 @@ def tip_check(request: TipRequest) -> dict[str, Any]:
             pass
         return result
     except Exception as exc:
-        import traceback
-        raise HTTPException(status_code=500, detail=f"{type(exc).__name__}: {exc}\n{traceback.format_exc()}") from exc
+        raise HTTPException(
+            status_code=500,
+            detail=safe_error_detail(exc, "Tip verification failed", context="tip_check"),
+        ) from exc
 
 
-@app.post("/api/investigate")
+@app.post("/api/investigate", dependencies=[Depends(require_api_auth)])
 def investigate(request: TipRequest) -> dict[str, Any]:
     try:
         classification = classify_message(request.tip)
@@ -550,10 +628,13 @@ def investigate(request: TipRequest) -> dict[str, Any]:
             source_label=request.source,
         )
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=500,
+            detail=safe_error_detail(exc, "Investigation failed", context="investigate"),
+        ) from exc
 
 
-@app.get("/api/investigations/live")
+@app.get("/api/investigations/live", dependencies=[Depends(require_api_auth)])
 def live_investigations(limit: int = 50) -> dict[str, Any]:
     items = load_live_investigations(limit=limit)
     return {
@@ -564,15 +645,16 @@ def live_investigations(limit: int = 50) -> dict[str, Any]:
     }
 
 
-@app.get("/api/investigations/live/{investigation_id}")
+@app.get("/api/investigations/live/{investigation_id}", dependencies=[Depends(require_api_auth)])
 def live_investigation_detail(investigation_id: str) -> dict[str, Any]:
-    item = get_live_investigation(investigation_id)
+    clean_id = _clean_id(investigation_id, "investigation_id")
+    item = get_live_investigation(clean_id)
     if item is None:
         raise HTTPException(status_code=404, detail="Investigation not found")
     return item
 
 
-@app.get("/api/campaigns")
+@app.get("/api/campaigns", dependencies=[Depends(require_api_auth)])
 def campaigns_overview(
     status: str | None = None,
     tier: str | None = None,
@@ -586,10 +668,11 @@ def campaigns_overview(
     Also returns legacy channel pattern groups for seamless client compatibility.
     """
     from collections import defaultdict
+    clean_ticker = _clean_ticker(ticker) if ticker else None
     items = load_live_investigations(limit=150)
 
     # 1. Retrieve persistent multi-scrip campaigns
-    campaigns = campaign_store.list_campaigns(status=status, tier=tier, ticker=ticker, limit=limit)
+    campaigns = campaign_store.list_campaigns(status=status, tier=tier, ticker=clean_ticker, limit=limit)
     summary = campaign_store.get_summary()
 
     # 2. Backwards-compatible channel grouping
@@ -695,17 +778,18 @@ def campaigns_overview(
     }
 
 
-@app.get("/api/campaigns/summary")
+@app.get("/api/campaigns/summary", dependencies=[Depends(require_api_auth)])
 def campaigns_summary_stats() -> dict[str, Any]:
     """Operational summary metrics for Dakota campaigns workspace."""
     summary = campaign_store.get_summary()
     return {"status": "ok", "summary": summary.model_dump()}
 
 
-@app.get("/api/campaigns/{campaign_id}")
+@app.get("/api/campaigns/{campaign_id}", dependencies=[Depends(require_api_auth)])
 def campaign_detail(campaign_id: str) -> dict[str, Any]:
     """Retrieve complete campaign forensic dossier including chronological event timeline."""
-    campaign = campaign_store.get_campaign(campaign_id, include_events=True)
+    clean_id = _clean_id(campaign_id, "campaign_id")
+    campaign = campaign_store.get_campaign(clean_id, include_events=True)
     if campaign is None:
         raise HTTPException(status_code=404, detail="Campaign not found")
     
@@ -723,10 +807,11 @@ def campaign_detail(campaign_id: str) -> dict[str, Any]:
     return res
 
 
-@app.get("/api/campaigns/{campaign_id}/graph")
+@app.get("/api/campaigns/{campaign_id}/graph", dependencies=[Depends(require_api_auth)])
 def campaign_graph_endpoint(campaign_id: str) -> dict[str, Any]:
     """Retrieve typed, evidence-backed syndicate relationship graph for a campaign."""
-    campaign = campaign_store.get_campaign(campaign_id, include_events=True)
+    clean_id = _clean_id(campaign_id, "campaign_id")
+    campaign = campaign_store.get_campaign(clean_id, include_events=True)
     if campaign is None:
         raise HTTPException(status_code=404, detail="Campaign not found")
     from src.campaign.graph import build_campaign_graph
@@ -734,104 +819,116 @@ def campaign_graph_endpoint(campaign_id: str) -> dict[str, Any]:
     return graph.model_dump()
 
 
-@app.get("/api/campaigns/{campaign_id}/export.json")
+@app.get("/api/campaigns/{campaign_id}/export.json", dependencies=[Depends(require_api_auth)])
 def campaign_export_json_file(campaign_id: str) -> Response:
     """Download verified forensic campaign dossier in canonical JSON format."""
+    clean_id = _clean_id(campaign_id, "campaign_id")
     try:
         from src.campaign.dossier import generate_campaign_dossier
-        dossier = generate_campaign_dossier(campaign_id)
+        dossier = generate_campaign_dossier(clean_id)
         content = json.dumps(dossier, indent=2, ensure_ascii=False)
         return Response(
             content=content,
             media_type="application/json",
             headers={
-                "Content-Disposition": f'attachment; filename="dakota_campaign_{campaign_id}_dossier.json"',
+                "Content-Disposition": safe_content_disposition("dakota_campaign", clean_id, "json"),
                 "Cache-Control": "no-cache",
             },
         )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     except Exception as exc:
-        logger.error("Failed generating JSON dossier for %s: %s", campaign_id, exc)
-        raise HTTPException(status_code=500, detail=f"Failed generating JSON export: {exc}")
+        raise HTTPException(
+            status_code=500,
+            detail=safe_error_detail(exc, "Failed generating JSON export", context="campaign_export_json"),
+        )
 
 
-@app.get("/api/campaigns/{campaign_id}/export.pdf")
+@app.get("/api/campaigns/{campaign_id}/export.pdf", dependencies=[Depends(require_api_auth)])
 def campaign_export_pdf_file(campaign_id: str) -> Response:
     """Download verified forensic campaign dossier in publication-quality PDF format."""
+    clean_id = _clean_id(campaign_id, "campaign_id")
     try:
         from src.campaign.dossier import generate_campaign_dossier
         from src.campaign.pdf_exporter import render_campaign_pdf
-        dossier = generate_campaign_dossier(campaign_id)
+        dossier = generate_campaign_dossier(clean_id)
         pdf_bytes = render_campaign_pdf(dossier)
         return Response(
             content=pdf_bytes,
             media_type="application/pdf",
             headers={
-                "Content-Disposition": f'attachment; filename="dakota_campaign_{campaign_id}_dossier.pdf"',
+                "Content-Disposition": safe_content_disposition("dakota_campaign", clean_id, "pdf"),
                 "Cache-Control": "no-cache",
             },
         )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     except Exception as exc:
-        logger.error("Failed generating PDF dossier for %s: %s", campaign_id, exc)
-        raise HTTPException(status_code=500, detail=f"Failed generating PDF export: {exc}")
+        raise HTTPException(
+            status_code=500,
+            detail=safe_error_detail(exc, "Failed generating PDF export", context="campaign_export_pdf"),
+        )
 
 
-@app.get("/api/campaigns/{campaign_id}/export")
+@app.get("/api/campaigns/{campaign_id}/export", dependencies=[Depends(require_api_auth)])
 def campaign_export_dispatcher(campaign_id: str, format: str = "json") -> Response:
     """Export dispatcher supporting ?format=pdf or ?format=json."""
+    clean_id = _clean_id(campaign_id, "campaign_id")
     if format.lower() == "pdf":
-        return campaign_export_pdf_file(campaign_id)
-    return campaign_export_json_file(campaign_id)
+        return campaign_export_pdf_file(clean_id)
+    return campaign_export_json_file(clean_id)
 
 
-@app.post("/api/campaigns/{campaign_id}/acknowledge")
+@app.post("/api/campaigns/{campaign_id}/acknowledge", dependencies=[Depends(require_api_auth)])
 def campaign_acknowledge(campaign_id: str, payload: CampaignActionRequest | None = None) -> dict[str, Any]:
+    clean_id = _clean_id(campaign_id, "campaign_id")
     note = payload.note if payload else ""
-    ok = campaign_store.update_status(campaign_id, CampaignStatus.ACTIVE, note=note)
+    ok = campaign_store.update_status(clean_id, CampaignStatus.ACTIVE, note=note)
     if not ok:
         raise HTTPException(status_code=404, detail="Campaign not found")
-    return {"status": "ok", "campaign_id": campaign_id, "state": "acknowledged"}
+    return {"status": "ok", "campaign_id": clean_id, "state": "acknowledged"}
 
 
-@app.post("/api/campaigns/{campaign_id}/dismiss")
+@app.post("/api/campaigns/{campaign_id}/dismiss", dependencies=[Depends(require_api_auth)])
 def campaign_dismiss(campaign_id: str, payload: CampaignActionRequest | None = None) -> dict[str, Any]:
+    clean_id = _clean_id(campaign_id, "campaign_id")
     note = payload.note if payload else ""
-    ok = campaign_store.update_status(campaign_id, CampaignStatus.DISMISSED, note=note)
+    ok = campaign_store.update_status(clean_id, CampaignStatus.DISMISSED, note=note)
     if not ok:
         raise HTTPException(status_code=404, detail="Campaign not found")
-    return {"status": "ok", "campaign_id": campaign_id, "state": "dismissed"}
+    return {"status": "ok", "campaign_id": clean_id, "state": "dismissed"}
 
 
-@app.post("/api/campaigns/{campaign_id}/monitor")
+@app.post("/api/campaigns/{campaign_id}/monitor", dependencies=[Depends(require_api_auth)])
 def campaign_monitor(campaign_id: str, payload: CampaignActionRequest | None = None) -> dict[str, Any]:
+    clean_id = _clean_id(campaign_id, "campaign_id")
     note = payload.note if payload else ""
-    ok = campaign_store.update_status(campaign_id, CampaignStatus.MONITORING, note=note)
+    ok = campaign_store.update_status(clean_id, CampaignStatus.MONITORING, note=note)
     if not ok:
         raise HTTPException(status_code=404, detail="Campaign not found")
-    return {"status": "ok", "campaign_id": campaign_id, "state": "monitoring"}
+    return {"status": "ok", "campaign_id": clean_id, "state": "monitoring"}
 
 
-@app.post("/api/campaigns/{campaign_id}/resolve")
+@app.post("/api/campaigns/{campaign_id}/resolve", dependencies=[Depends(require_api_auth)])
 def campaign_resolve(campaign_id: str, payload: CampaignActionRequest | None = None) -> dict[str, Any]:
+    clean_id = _clean_id(campaign_id, "campaign_id")
     note = payload.note if payload else ""
-    ok = campaign_store.update_status(campaign_id, CampaignStatus.RESOLVED, note=note)
+    ok = campaign_store.update_status(clean_id, CampaignStatus.RESOLVED, note=note)
     if not ok:
         raise HTTPException(status_code=404, detail="Campaign not found")
-    return {"status": "ok", "campaign_id": campaign_id, "state": "resolved"}
+    return {"status": "ok", "campaign_id": clean_id, "state": "resolved"}
 
 
-@app.post("/api/campaigns/{campaign_id}/notes")
+@app.post("/api/campaigns/{campaign_id}/notes", dependencies=[Depends(require_api_auth)])
 def campaign_add_notes(campaign_id: str, payload: CampaignActionRequest) -> dict[str, Any]:
-    ok = campaign_store.add_note(campaign_id, payload.note)
+    clean_id = _clean_id(campaign_id, "campaign_id")
+    ok = campaign_store.add_note(clean_id, payload.note)
     if not ok:
         raise HTTPException(status_code=404, detail="Campaign not found")
-    return {"status": "ok", "campaign_id": campaign_id}
+    return {"status": "ok", "campaign_id": clean_id}
 
 
-@app.post("/api/campaigns/rebuild")
+@app.post("/api/campaigns/rebuild", dependencies=[Depends(require_admin_auth)])
 def campaign_rebuild_scan() -> dict[str, Any]:
     """Trigger full forensic scan and correlation rebuild across all stored tips and alerts."""
     count = campaign_detector.rebuild_correlations(lookback_limit=200)
@@ -843,12 +940,23 @@ def campaign_rebuild_scan() -> dict[str, Any]:
     }
 
 
-@app.post("/api/connectors/telegram/set-webhook")
+@app.post("/api/connectors/telegram/set-webhook", dependencies=[Depends(require_admin_auth)])
 def telegram_set_webhook(webhook_url: str) -> dict[str, Any]:
+    if not is_telegram_enabled():
+        raise HTTPException(
+            status_code=503,
+            detail="Telegram integration is disabled (TELEGRAM_ENABLED=false)",
+        )
     try:
+        validate_outbound_webhook_url(webhook_url)
         return set_webhook(webhook_url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=500,
+            detail=safe_error_detail(exc, "Failed to register Telegram webhook", context="tg_set_webhook"),
+        ) from exc
 
 
 @app.post("/api/connectors/telegram/webhook")
@@ -856,8 +964,16 @@ async def telegram_webhook(
     payload: TelegramWebhookRequest,
     x_telegram_bot_api_secret_token: str | None = Header(default=None),
 ) -> dict[str, Any]:
+    if not is_telegram_enabled():
+        raise HTTPException(
+            status_code=503,
+            detail="Telegram integration is disabled (TELEGRAM_ENABLED=false)",
+        )
     if not _telegram_secret_valid(x_telegram_bot_api_secret_token):
         raise HTTPException(status_code=401, detail="invalid Telegram webhook secret")
+
+    if not replay_cache.check_and_record("telegram", payload.update_id):
+        return {"status": "duplicate_ignored", "update_id": payload.update_id}
 
     update = payload.model_dump(exclude_none=True)
     incoming = extract_tip_update(update)
@@ -876,22 +992,24 @@ async def telegram_webhook(
         try:
             send_message(chat_id, reply)
         except Exception as exc:
-            return {"status": "investigated_reply_failed", "error": str(exc), "investigation": result}
+            safe_err = safe_error_detail(exc, "Reply delivery failed", context="telegram_reply")
+            return {"status": "investigated_reply_failed", "error": safe_err, "investigation": result}
 
     return {"status": "investigated", "investigation": result}
 
 
 @app.get("/api/connectors/whatsapp/webhook", response_class=PlainTextResponse)
 def whatsapp_verify(
+    request: Request,
     hub_mode: str | None = None,
     hub_verify_token: str | None = None,
     hub_challenge: str | None = None,
 ) -> PlainTextResponse:
-    challenge = verify_webhook(
-        hub_mode or "",
-        hub_verify_token or "",
-        hub_challenge or "",
-    )
+    qp = request.query_params
+    mode = qp.get("hub.mode") or hub_mode or ""
+    verify_tok = qp.get("hub.verify_token") or hub_verify_token or ""
+    chal = qp.get("hub.challenge") or hub_challenge or ""
+    challenge = verify_webhook(mode, verify_tok, chal)
     if challenge is None:
         raise HTTPException(status_code=403, detail="WhatsApp verification failed")
     return PlainTextResponse(challenge)
@@ -909,6 +1027,10 @@ async def whatsapp_webhook(request: Request) -> dict[str, Any]:
     except json.JSONDecodeError as exc:
         raise HTTPException(status_code=400, detail="invalid JSON") from exc
 
+    body_digest = hashlib.sha256(raw_body).hexdigest()
+    if not replay_cache.check_and_record("whatsapp", body_digest):
+        return {"status": "duplicate_ignored"}
+
     messages = extract_messages(payload)
     responses: list[dict[str, Any]] = []
     for item in messages:
@@ -923,19 +1045,24 @@ async def whatsapp_webhook(request: Request) -> dict[str, Any]:
             try:
                 send_result = send_text(sender, _telegram_reply(result))
             except Exception as exc:
-                send_result = {"status": "send_error", "error": str(exc)}
+                send_result = {
+                    "status": "send_error",
+                    "error": safe_error_detail(exc, "Reply delivery failed", context="whatsapp_reply"),
+                }
         responses.append({"sender": sender, "investigation": result, "reply": send_result})
 
     return {"status": "received", "messages": len(messages), "responses": responses}
 
 
-@app.get("/api/market/{exchange}/{ticker}/analysis")
+@app.get("/api/market/{exchange}/{ticker}/analysis", dependencies=[Depends(require_api_auth)])
 def market_analysis(exchange: str, ticker: str) -> dict[str, Any]:
+    clean_exchange = _clean_exchange(exchange)
+    clean_ticker = _clean_ticker(ticker)
     from src.market.history import load_history
     from src.market.indicators import add_indicators, latest_indicator_snapshot, market_signal_reasons
     from src.investigation.tip_investigator import _series_for_chart
 
-    history = load_history(ticker.upper(), exchange.upper(), data_root=RAW_DATA_ROOT)
+    history = load_history(clean_ticker, clean_exchange, data_root=RAW_DATA_ROOT)
     if history.empty:
         raise HTTPException(status_code=404, detail="No local market history found for this ticker/exchange")
 
@@ -943,8 +1070,8 @@ def market_analysis(exchange: str, ticker: str) -> dict[str, Any]:
     snapshot = latest_indicator_snapshot(enriched)
     observations = market_signal_reasons(snapshot)
     return {
-        "ticker": ticker.upper(),
-        "exchange": exchange.upper(),
+        "ticker": clean_ticker,
+        "exchange": clean_exchange,
         "data_points": int(len(enriched)),
         "first_date": enriched["date"].min().strftime("%Y-%m-%d"),
         "last_date": enriched["date"].max().strftime("%Y-%m-%d"),
@@ -955,7 +1082,7 @@ def market_analysis(exchange: str, ticker: str) -> dict[str, Any]:
     }
 
 
-@app.get("/api/stocks")
+@app.get("/api/stocks", dependencies=[Depends(require_api_auth)])
 def stocks(
     search: str = "",
     segment: str = "",
@@ -971,26 +1098,28 @@ def stocks(
 _ACTIVE_MONITORED_TICKERS: set[str] = set()
 
 
-@app.get("/api/stocks/{ticker}")
+@app.get("/api/stocks/{ticker}", dependencies=[Depends(require_api_auth)])
 def stock_detail(
     ticker: str,
     force_refresh: bool = False,
     max_age_seconds: int | None = None,
 ) -> dict[str, Any]:
-    ticker_clean = ticker.upper().strip()
-    _ACTIVE_MONITORED_TICKERS.add(ticker_clean)
-    try:
-        from src.market.auto_sync import market_sync_worker
-        market_sync_worker.register_monitored_ticker(ticker_clean)
-    except Exception:
-        pass
-
+    ticker_clean = _clean_ticker(ticker)
     from src.market.universe_manager import get_or_assess_stock
     data = get_or_assess_stock(
         ticker_clean,
         force_refresh=force_refresh,
         max_age_seconds=max_age_seconds,
     )
+    if data.get("status") == "not_found":
+        raise HTTPException(status_code=404, detail=f"Stock {ticker_clean} not found")
+
+    _ACTIVE_MONITORED_TICKERS.add(ticker_clean)
+    try:
+        from src.market.auto_sync import market_sync_worker
+        market_sync_worker.register_monitored_ticker(ticker_clean)
+    except Exception:
+        pass
     meta = {
         "name": data.get("name", ""),
         "exchange": data.get("exchange", "NSE"),
@@ -1048,21 +1177,14 @@ def stock_detail(
     }
 
 
-@app.get("/api/stocks/{ticker}/risk")
+@app.get("/api/stocks/{ticker}/risk", dependencies=[Depends(require_api_auth)])
 def stock_risk_status(
     ticker: str,
     force_refresh: bool = False,
     max_age_seconds: int | None = None,
 ) -> dict[str, Any]:
     """Dedicated lightweight endpoint for frontend live risk auto-polling."""
-    ticker_clean = ticker.upper().strip()
-    _ACTIVE_MONITORED_TICKERS.add(ticker_clean)
-    try:
-        from src.market.auto_sync import market_sync_worker
-        market_sync_worker.register_monitored_ticker(ticker_clean)
-    except Exception:
-        pass
-
+    ticker_clean = _clean_ticker(ticker)
     from src.market.universe_manager import get_or_assess_stock
     data = get_or_assess_stock(
         ticker_clean,
@@ -1071,6 +1193,13 @@ def stock_risk_status(
     )
     if data.get("status") == "not_found":
         raise HTTPException(status_code=404, detail=f"Stock {ticker_clean} not found")
+
+    _ACTIVE_MONITORED_TICKERS.add(ticker_clean)
+    try:
+        from src.market.auto_sync import market_sync_worker
+        market_sync_worker.register_monitored_ticker(ticker_clean)
+    except Exception:
+        pass
 
     from src.engine.risk_engine import WEIGHTS, GROUP_LABELS
 
@@ -1105,10 +1234,10 @@ def stock_risk_status(
     }
 
 
-@app.get("/api/stocks/{ticker}/risk/history")
+@app.get("/api/stocks/{ticker}/risk/history", dependencies=[Depends(require_api_auth)])
 def stock_risk_history_endpoint(ticker: str, limit: int = 20) -> dict[str, Any]:
     """Retrieve historical risk assessments and score change timeline."""
-    ticker_clean = ticker.upper().strip()
+    ticker_clean = _clean_ticker(ticker)
     from src.market.universe_manager import get_stock_risk_history
     history = get_stock_risk_history(ticker_clean, limit=limit)
     return {
@@ -1118,17 +1247,20 @@ def stock_risk_history_endpoint(ticker: str, limit: int = 20) -> dict[str, Any]:
     }
 
 
-@app.get("/api/stocks/{ticker}/decision")
+@app.get("/api/stocks/{ticker}/decision", dependencies=[Depends(require_api_auth)])
 def stock_decision(ticker: str) -> dict[str, Any]:
-    ticker = ticker.upper().strip()
+    ticker = _clean_ticker(ticker)
     try:
         from src.market.decision_engine import evaluate_investment_stance
         return evaluate_investment_stance(ticker)
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=500,
+            detail=safe_error_detail(exc, "Decision engine evaluation failed", context="stock_decision"),
+        ) from exc
 
 
-@app.post("/api/stocks/sync-batch")
+@app.post("/api/stocks/sync-batch", dependencies=[Depends(require_admin_auth)])
 def sync_stock_batch(limit: int = 10) -> dict[str, Any]:
     from src.market.universe_manager import sync_pending_batch, query_stocks
     updated = sync_pending_batch(batch_size=limit)
@@ -1140,9 +1272,9 @@ def sync_stock_batch(limit: int = 10) -> dict[str, Any]:
     }
 
 
-@app.get("/api/stocks/{ticker}/chart")
+@app.get("/api/stocks/{ticker}/chart", dependencies=[Depends(require_api_auth)])
 def stock_chart(ticker: str, period: str = "3m", interval: str = "5m") -> dict[str, Any]:
-    ticker = ticker.upper().strip()
+    ticker = _clean_ticker(ticker)
     is_intraday = period.lower() in ("1d", "today", "live")
 
     if is_intraday:
@@ -1393,12 +1525,15 @@ def stock_chart(ticker: str, period: str = "3m", interval: str = "5m") -> dict[s
             "provider": meta_info.get("provider", "yfinance"),
         }
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=500,
+            detail=safe_error_detail(exc, "Chart data unavailable", context="stock_chart"),
+        ) from exc
 
 
-@app.get("/api/stocks/{ticker}/technicals")
+@app.get("/api/stocks/{ticker}/technicals", dependencies=[Depends(require_api_auth)])
 def stock_technicals(ticker: str, tip_markers: int = 0) -> dict[str, Any]:
-    ticker = ticker.upper().strip()
+    ticker = _clean_ticker(ticker)
     try:
         from src.ingest.market_data import load_ohlcv
         from src.market.technical_analyzer import analyze_technicals, evaluate_tip_divergence
@@ -1407,10 +1542,13 @@ def stock_technicals(ticker: str, tip_markers: int = 0) -> dict[str, Any]:
         divergence = evaluate_tip_divergence(ticker, analysis, tip_markers=tip_markers)
         return {**analysis, "divergence": divergence}
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=500,
+            detail=safe_error_detail(exc, "Technical analysis failed", context="stock_technicals"),
+        ) from exc
 
 
-@app.get("/api/portfolio")
+@app.get("/api/portfolio", dependencies=[Depends(require_api_auth)])
 def portfolio(refresh: bool = False) -> dict[str, Any]:
     holdings = _load_portfolio()
     try:
@@ -1443,11 +1581,11 @@ def portfolio(refresh: bool = False) -> dict[str, Any]:
         }
 
 
-@app.post("/api/portfolio/holdings")
+@app.post("/api/portfolio/holdings", dependencies=[Depends(require_api_auth)])
 def add_holding(request: HoldingRequest) -> dict[str, Any]:
     items = _load_portfolio()
-    ticker = request.ticker.upper().strip()
-    exchange = request.exchange.upper().strip()
+    ticker = _clean_ticker(request.ticker)
+    exchange = _clean_exchange(request.exchange)
 
     buy_price: float | None = None
     for cand in [request.average_buy_price, request.avg_buy_price, request.averagePrice]:
@@ -1489,9 +1627,9 @@ def add_holding(request: HoldingRequest) -> dict[str, Any]:
     return item
 
 
-@app.delete("/api/portfolio/holdings/{ticker}")
+@app.delete("/api/portfolio/holdings/{ticker}", dependencies=[Depends(require_admin_auth)])
 def delete_holding(ticker: str) -> dict[str, Any]:
-    clean_ticker = ticker.upper().strip()
+    clean_ticker = _clean_ticker(ticker)
     items = _load_portfolio()
     new_items = [item for item in items if str(item.get("ticker", "")).upper() != clean_ticker]
     if len(new_items) == len(items):
@@ -1522,7 +1660,7 @@ _intelligence_engine = IntelligenceEngine()
 _report_generator = ReportGenerator()
 
 
-@app.get("/api/intelligence/status")
+@app.get("/api/intelligence/status", dependencies=[Depends(require_api_auth)])
 def intelligence_status() -> dict[str, Any]:
     """Return Intelligence Core provider, model, and operational status."""
     provider = get_ai_provider()
@@ -1540,24 +1678,38 @@ def intelligence_status() -> dict[str, Any]:
     }
 
 
-@app.get("/api/intelligence/test-provider")
+@app.get("/api/intelligence/test-provider", dependencies=[Depends(require_admin_auth)])
 def intelligence_test_provider() -> dict[str, Any]:
-    """Run real-time diagnostics on Mesh API router and Google Gemini providers."""
+    """Run real-time diagnostics on local Qwen GPU and external AI providers."""
     return test_provider_connectivity()
 
 
-@app.post("/api/intelligence/query")
+@app.post("/api/intelligence/warmup", dependencies=[Depends(require_admin_auth)])
+def intelligence_warmup_local_ai() -> dict[str, Any]:
+    """Pre-load local Qwen3.5-9B 4-bit weights into RTX 4060 GPU VRAM cleanly."""
+    from src.intelligence.jev.qwen_runtime import LocalQwenRuntime
+
+    LocalQwenRuntime.ensure_loaded()
+    return {
+        "status": "loaded",
+        "runtime": LocalQwenRuntime.get_status(),
+    }
+
+
+@app.post("/api/intelligence/query", dependencies=[Depends(require_api_auth)])
 def intelligence_query(request: IntelligenceQuery) -> dict[str, Any]:
     """Execute grounded question-answering with citation binding."""
     try:
         answer = _intelligence_engine.process_query(request)
         return answer.model_dump()
     except Exception as exc:
-        logger.error("Intelligence query failure: %s", exc)
-        raise HTTPException(status_code=500, detail=f"Intelligence Core error: {exc}") from exc
+        raise HTTPException(
+            status_code=500,
+            detail=safe_error_detail(exc, "Intelligence Core request failed", context="intelligence_query"),
+        ) from exc
 
 
-@app.get("/api/intelligence/query/stream")
+@app.get("/api/intelligence/query/stream", dependencies=[Depends(require_api_auth)])
 def intelligence_query_stream(
     query: str,
     conversation_id: str | None = None,
@@ -1570,13 +1722,14 @@ def intelligence_query_stream(
 
     ctx = {}
     if ticker:
-        ctx["ticker"] = ticker.upper().strip()
+        ctx["ticker"] = _clean_ticker(ticker)
     if investigation_id:
-        ctx["investigation_id"] = investigation_id.strip()
+        ctx["investigation_id"] = _clean_id(investigation_id, "investigation_id")
+    clean_conv_id = _clean_id(conversation_id, "conversation_id") if conversation_id else None
 
     req = IntelligenceQuery(
         query=query,
-        conversation_id=conversation_id,
+        conversation_id=clean_conv_id,
         active_context=ctx,
         stream=True,
     )
@@ -1586,8 +1739,8 @@ def intelligence_query_stream(
             for event_chunk in _intelligence_engine.stream_query(req):
                 yield event_chunk
         except Exception as exc:
-            logger.error("SSE stream error: %s", exc)
-            yield f"data: {json.dumps({'type': 'error', 'error': str(exc)})}\n\n"
+            safe_err = safe_error_detail(exc, "Streaming query failed", context="intelligence_stream")
+            yield f"data: {json.dumps({'type': 'error', 'error': safe_err})}\n\n"
 
     return StreamingResponse(
         event_stream(),
@@ -1600,7 +1753,7 @@ def intelligence_query_stream(
     )
 
 
-@app.get("/api/intelligence/search")
+@app.get("/api/intelligence/search", dependencies=[Depends(require_api_auth)])
 def intelligence_search(
     search: str = "",
     entity: str = "",
@@ -1622,13 +1775,13 @@ def intelligence_search(
     return search_cross_module(filters)
 
 
-@app.get("/api/intelligence/conversations")
+@app.get("/api/intelligence/conversations", dependencies=[Depends(require_api_auth)])
 def intelligence_list_conversations(limit: int = 30) -> dict[str, Any]:
     """List recent conversation sessions."""
     return {"conversations": list_conversations(limit=limit)}
 
 
-@app.post("/api/intelligence/conversations")
+@app.post("/api/intelligence/conversations", dependencies=[Depends(require_api_auth)])
 def intelligence_create_conversation(payload: dict[str, Any] | None = None) -> dict[str, Any]:
     """Create a new conversational intelligence session."""
     payload = payload or {}
@@ -1637,27 +1790,31 @@ def intelligence_create_conversation(payload: dict[str, Any] | None = None) -> d
     return create_conversation(title=title, context=context)
 
 
-@app.get("/api/intelligence/conversations/{conversation_id}")
+@app.get("/api/intelligence/conversations/{conversation_id}", dependencies=[Depends(require_api_auth)])
 def intelligence_get_conversation(conversation_id: str) -> dict[str, Any]:
     """Get full message history and citations for a conversation."""
-    history = get_conversation_history(conversation_id)
-    return {"conversation_id": conversation_id, "messages": history}
+    clean_id = _clean_id(conversation_id, "conversation_id")
+    history = get_conversation_history(clean_id)
+    return {"conversation_id": clean_id, "messages": history}
 
 
-@app.delete("/api/intelligence/conversations/{conversation_id}")
+@app.delete("/api/intelligence/conversations/{conversation_id}", dependencies=[Depends(require_admin_auth)])
 def intelligence_delete_conversation(conversation_id: str) -> dict[str, Any]:
     """Delete a conversation session."""
-    deleted = delete_conversation(conversation_id)
+    clean_id = _clean_id(conversation_id, "conversation_id")
+    deleted = delete_conversation(clean_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Conversation not found")
-    return {"deleted": conversation_id}
+    return {"deleted": clean_id}
 
 
-@app.post("/api/intelligence/report")
+@app.post("/api/intelligence/report", dependencies=[Depends(require_api_auth)])
 def intelligence_generate_report(payload: dict[str, Any]) -> dict[str, Any]:
     """Generate structured intelligence brief."""
-    ticker = payload.get("ticker")
-    inv_id = payload.get("investigation_id")
+    raw_ticker = payload.get("ticker")
+    ticker = _clean_ticker(str(raw_ticker)) if raw_ticker else None
+    raw_inv_id = payload.get("investigation_id")
+    inv_id = _clean_id(str(raw_inv_id), "investigation_id") if raw_inv_id else None
     rep_type = str(payload.get("report_type") or "company_brief")
     custom_title = payload.get("title")
 
@@ -1677,20 +1834,95 @@ def intelligence_generate_report(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-@app.get("/api/intelligence/report/{report_id}/export")
+@app.get("/api/intelligence/report/{report_id}/export", dependencies=[Depends(require_api_auth)])
 def intelligence_export_report(
     report_id: str,
     ticker: str | None = None,
     format: str = "html",
 ) -> Any:
-    """Export report as printable HTML or Markdown."""
-    rep = _report_generator.generate_report(ticker=ticker or report_id)
+    """Export report as institutional PDF, printable HTML, or Markdown."""
+    clean_report_id = _clean_id(report_id, "report_id")
+    target_ticker = _clean_ticker(ticker) if ticker else _clean_ticker(clean_report_id)
+    if format.lower() == "pdf":
+        from src.intelligence.research_orchestrator import research_orchestrator, ResearchRequest
+        from src.intelligence.research_pdf import render_research_pdf
+        req = ResearchRequest(
+            ticker=target_ticker,
+            query=f"Generate institutional research dossier for {target_ticker}",
+            include_qn=True,
+            include_jav=False,
+            include_risk_engine=True,
+            include_regulatory_evidence=True,
+        )
+        res = research_orchestrator.execute_research(req)
+        pdf_bytes = render_research_pdf(res)
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": safe_content_disposition("Dakota_Report", f"{target_ticker}_{res.research_id}", "pdf"),
+                "Content-Type": "application/pdf",
+            },
+        )
+
+    rep = _report_generator.generate_report(ticker=target_ticker)
     if format.lower() == "markdown":
         return PlainTextResponse(_report_generator.render_markdown(rep), media_type="text/markdown")
     return HTMLResponse(_report_generator.render_html(rep))
 
 
-@app.post("/api/intelligence/feedback")
+@app.post("/api/intelligence/research", dependencies=[Depends(require_api_auth)])
+def intelligence_run_research(payload: dict[str, Any]) -> dict[str, Any]:
+    """Execute unified multi-model research across QN, JAV, Risk Engine, and Regulatory Evidence."""
+    from src.intelligence.research_orchestrator import research_orchestrator, ResearchRequest
+    sanitized_payload = dict(payload)
+    if sanitized_payload.get("ticker"):
+        sanitized_payload["ticker"] = _clean_ticker(str(sanitized_payload["ticker"]))
+    try:
+        req = ResearchRequest(**sanitized_payload)
+        res = research_orchestrator.execute_research(req)
+        return res.model_dump()
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=safe_error_detail(exc, "Research orchestration failed", context="intelligence_research"),
+        ) from exc
+
+
+@app.get("/api/intelligence/research/{research_id}", dependencies=[Depends(require_api_auth)])
+def intelligence_get_research(research_id: str) -> dict[str, Any]:
+    """Retrieve cached unified research result by ID."""
+    clean_id = _clean_id(research_id, "research_id")
+    from src.intelligence.research_orchestrator import research_orchestrator
+    res = research_orchestrator.get_research_by_id(clean_id)
+    if not res:
+        raise HTTPException(status_code=404, detail=f"Research dossier '{clean_id}' not found")
+    return res.model_dump()
+
+
+@app.get("/api/intelligence/research/{research_id}/export.pdf", dependencies=[Depends(require_api_auth)])
+def intelligence_export_research_pdf(research_id: str) -> Response:
+    """Download institutional research report as a formatted PDF."""
+    clean_id = _clean_id(research_id, "research_id")
+    from src.intelligence.research_orchestrator import research_orchestrator
+    from src.intelligence.research_pdf import render_research_pdf
+    res = research_orchestrator.get_research_by_id(clean_id)
+    if not res:
+        raise HTTPException(status_code=404, detail=f"Research dossier '{clean_id}' not found")
+    pdf_bytes = render_research_pdf(res)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": safe_content_disposition("Dakota_Research", f"{res.ticker}_{res.research_id}", "pdf"),
+            "Content-Type": "application/pdf",
+        },
+    )
+
+
+@app.post("/api/intelligence/feedback", dependencies=[Depends(require_api_auth)])
 def intelligence_submit_feedback(request: FeedbackItem) -> dict[str, Any]:
     """Submit user feedback or flag citation inaccuracies."""
     record_feedback(

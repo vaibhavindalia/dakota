@@ -114,15 +114,13 @@ class HuggingFaceQwenAdapter(BaseClassifierAdapter):
                     bnb_config = BitsAndBytesConfig(
                         load_in_4bit=True,
                         bnb_4bit_quant_type="nf4",
-                        bnb_4bit_compute_dtype=torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16,
+                        bnb_4bit_compute_dtype=torch.float16,
                         bnb_4bit_use_double_quant=True,
                     )
                     kwargs["quantization_config"] = bnb_config
-                    if self.device_name in ("cuda", "cuda:0") or (self.device_name == "auto" and torch.cuda.device_count() == 1):
-                        kwargs["device_map"] = "cuda:0"
-                    else:
-                        kwargs["device_map"] = self.device_name
-                    logger.info("Enabling 4-bit NF4 quantization on %s for 8GB VRAM compatibility.", kwargs["device_map"])
+                    kwargs["dtype"] = torch.float16
+                    kwargs["device_map"] = {"": 0}
+                    logger.info("Enabling 4-bit NF4 quantization on cuda:0 for 8GB VRAM compatibility.")
                 except Exception as bnb_err:
                     raise RuntimeError(f"BitsAndBytes 4-bit configuration failed: {bnb_err}") from bnb_err
 
@@ -240,8 +238,11 @@ class HuggingFaceQwenAdapter(BaseClassifierAdapter):
                 max_length=self.max_context_length,
             )
 
-            # Resolve model device
-            device = next(self._model.parameters()).device
+            # Resolve model input embedding device (handles balanced/offload device_map cleanly)
+            try:
+                device = self._model.get_input_embeddings().weight.device
+            except Exception:
+                device = next(self._model.parameters()).device
             input_ids = encoded["input_ids"].to(device)
             attention_mask = encoded["attention_mask"].to(device)
 

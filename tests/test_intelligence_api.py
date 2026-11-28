@@ -7,8 +7,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pytest
 from fastapi.testclient import TestClient
 from backend.main import app
+from src.security.config_guard import get_admin_token, get_api_token
 
-client = TestClient(app)
+_AUTH_HEADERS = {"Authorization": f"Bearer {get_api_token()}"}
+_ADMIN_HEADERS = {
+    "Authorization": f"Bearer {get_api_token()}",
+    "X-Dakota-Admin-Token": get_admin_token(),
+}
+client = TestClient(app, headers=_AUTH_HEADERS)
 
 
 def test_api_intelligence_status():
@@ -58,8 +64,8 @@ def test_api_intelligence_conversations_flow():
     assert hist_res.status_code == 200
     assert hist_res.json()["conversation_id"] == cid
 
-    # 4. Delete session
-    del_res = client.delete(f"/api/intelligence/conversations/{cid}")
+    # 4. Delete session (requires admin authorization)
+    del_res = client.delete(f"/api/intelligence/conversations/{cid}", headers=_ADMIN_HEADERS)
     assert del_res.status_code == 200
     assert del_res.json()["deleted"] == cid
 

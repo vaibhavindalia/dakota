@@ -15,8 +15,7 @@ import {
   CartesianGrid,
 } from "recharts";
 import TechnicalSignals from "./TechnicalSignals";
-
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { API } from "@/lib/api";
 
 type ChartPoint = {
   date: string;
@@ -294,21 +293,19 @@ export default function StockChart({
           <div className="mt-2 flex flex-wrap items-baseline gap-3">
             {/* Price with Live Flash highlight */}
             <span
-              className={`text-3xl font-extrabold tracking-tight transition-all duration-300 ${
-                priceFlash === "up"
-                  ? "text-emerald-400 bg-emerald-500/20 px-1 rounded scale-105"
-                  : priceFlash === "down"
+              className={`text-3xl font-extrabold tracking-tight transition-all duration-300 ${priceFlash === "up"
+                ? "text-emerald-400 bg-emerald-500/20 px-1 rounded scale-105"
+                : priceFlash === "down"
                   ? "text-rose-400 bg-rose-500/20 px-1 rounded scale-105"
                   : "text-white"
-              }`}
+                }`}
             >
               {formatPrice(data?.latest_price)}
             </span>
             {data?.latest_price != null && (
               <span
-                className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-sm font-semibold ${
-                  isUp ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"
-                }`}
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-sm font-semibold ${isUp ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"
+                  }`}
               >
                 {isUp ? "▲ +" : "▼ "}
                 {Math.abs(data.change).toFixed(2)} ({isUp ? "+" : ""}
@@ -328,18 +325,16 @@ export default function StockChart({
             {/* 1D LIVE Tab */}
             <button
               onClick={() => setPeriod("1d")}
-              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition ${
-                period === "1d"
-                  ? "bg-emerald-500/25 text-emerald-300 border border-emerald-400/40 shadow-sm shadow-emerald-500/20"
-                  : "text-white/45 hover:text-white"
-              }`}
+              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition ${period === "1d"
+                ? "bg-emerald-500/25 text-emerald-300 border border-emerald-400/40 shadow-sm shadow-emerald-500/20"
+                : "text-white/45 hover:text-white"
+                }`}
             >
               <span
-                className={`inline-block h-1.5 w-1.5 rounded-full ${
-                  data?.is_market_open
-                    ? "bg-emerald-400 animate-pulse"
-                    : "bg-emerald-500/60"
-                }`}
+                className={`inline-block h-1.5 w-1.5 rounded-full ${data?.is_market_open
+                  ? "bg-emerald-400 animate-pulse"
+                  : "bg-emerald-500/60"
+                  }`}
               />
               <span>1D LIVE</span>
             </button>
@@ -348,11 +343,10 @@ export default function StockChart({
               <button
                 key={p}
                 onClick={() => setPeriod(p)}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                  period === p
-                    ? "bg-sky-500/20 text-sky-300 shadow-sm"
-                    : "text-white/45 hover:text-white"
-                }`}
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${period === p
+                  ? "bg-sky-500/20 text-sky-300 shadow-sm"
+                  : "text-white/45 hover:text-white"
+                  }`}
               >
                 {p.toUpperCase()}
               </button>
@@ -374,11 +368,10 @@ export default function StockChart({
                     setIntradayInterval(iv.value);
                   }}
                   title={iv.title}
-                  className={`rounded px-2 py-0.5 text-xs font-mono font-bold transition duration-150 ${
-                    isSelected
-                      ? "bg-sky-400 text-slate-950 shadow-md shadow-sky-400/30 scale-105"
-                      : "text-zinc-400 hover:text-white hover:bg-white/10"
-                  }`}
+                  className={`rounded px-2 py-0.5 text-xs font-mono font-bold transition duration-150 ${isSelected
+                    ? "bg-sky-400 text-slate-950 shadow-md shadow-sky-400/30 scale-105"
+                    : "text-zinc-400 hover:text-white hover:bg-white/10"
+                    }`}
                 >
                   {iv.label}
                 </button>
@@ -391,11 +384,10 @@ export default function StockChart({
             <button
               onClick={() => setShowEma20(!showEma20)}
               title="20-period Exponential Moving Average"
-              className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
-                showEma20
-                  ? "border border-amber-500/50 bg-amber-500/20 text-amber-300 shadow-sm shadow-amber-500/10"
-                  : "text-white/45 hover:text-white"
-              }`}
+              className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${showEma20
+                ? "border border-amber-500/50 bg-amber-500/20 text-amber-300 shadow-sm shadow-amber-500/10"
+                : "text-white/45 hover:text-white"
+                }`}
             >
               20 EMA
             </button>
@@ -403,11 +395,10 @@ export default function StockChart({
             <button
               onClick={() => setShowSma50(!showSma50)}
               title="50-period Simple Moving Average"
-              className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
-                showSma50
-                  ? "border border-sky-400/50 bg-sky-500/20 text-sky-300 shadow-sm shadow-sky-500/10"
-                  : "text-white/45 hover:text-white"
-              }`}
+              className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${showSma50
+                ? "border border-sky-400/50 bg-sky-500/20 text-sky-300 shadow-sm shadow-sky-500/10"
+                : "text-white/45 hover:text-white"
+                }`}
             >
               50 SMA
             </button>
@@ -415,11 +406,10 @@ export default function StockChart({
             <button
               onClick={() => setShowSma200(!showSma200)}
               title="200-period Simple Moving Average"
-              className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
-                showSma200
-                  ? "border border-fuchsia-500/50 bg-fuchsia-500/20 text-fuchsia-300 shadow-sm shadow-fuchsia-500/10"
-                  : "text-white/45 hover:text-white"
-              }`}
+              className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${showSma200
+                ? "border border-fuchsia-500/50 bg-fuchsia-500/20 text-fuchsia-300 shadow-sm shadow-fuchsia-500/10"
+                : "text-white/45 hover:text-white"
+                }`}
             >
               200 SMA
             </button>
@@ -427,11 +417,10 @@ export default function StockChart({
             <button
               onClick={() => setShowBollinger(!showBollinger)}
               title="Bollinger Bands (20, 2)"
-              className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
-                showBollinger
-                  ? "border border-purple-400/50 bg-purple-500/20 text-purple-300 shadow-sm shadow-purple-500/10"
-                  : "text-white/45 hover:text-white"
-              }`}
+              className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${showBollinger
+                ? "border border-purple-400/50 bg-purple-500/20 text-purple-300 shadow-sm shadow-purple-500/10"
+                : "text-white/45 hover:text-white"
+                }`}
             >
               BB (20,2)
             </button>
@@ -439,11 +428,10 @@ export default function StockChart({
             <button
               onClick={() => setShowSupertrend(!showSupertrend)}
               title="Supertrend (10, 3 ATR Trailing Stop)"
-              className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
-                showSupertrend
-                  ? "border border-emerald-400/50 bg-emerald-500/20 text-emerald-300 shadow-sm shadow-emerald-500/10"
-                  : "text-white/45 hover:text-white"
-              }`}
+              className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${showSupertrend
+                ? "border border-emerald-400/50 bg-emerald-500/20 text-emerald-300 shadow-sm shadow-emerald-500/10"
+                : "text-white/45 hover:text-white"
+                }`}
             >
               Supertrend
             </button>
@@ -451,11 +439,10 @@ export default function StockChart({
             <button
               onClick={() => setShowVolume(!showVolume)}
               title="Volume Bars Overlay"
-              className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
-                showVolume
-                  ? "border border-teal-400/50 bg-teal-500/20 text-teal-300 shadow-sm shadow-teal-500/10"
-                  : "text-white/45 hover:text-white"
-              }`}
+              className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${showVolume
+                ? "border border-teal-400/50 bg-teal-500/20 text-teal-300 shadow-sm shadow-teal-500/10"
+                : "text-white/45 hover:text-white"
+                }`}
             >
               Volume
             </button>
@@ -464,11 +451,10 @@ export default function StockChart({
           {/* Technical Consensus Toggle */}
           <button
             onClick={() => setShowTechnicals(!showTechnicals)}
-            className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-              showTechnicals
-                ? "border-emerald-500/50 bg-emerald-500/20 text-emerald-300 shadow-lg shadow-emerald-500/10"
-                : "border-sky-500/30 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20"
-            }`}
+            className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${showTechnicals
+              ? "border-emerald-500/50 bg-emerald-500/20 text-emerald-300 shadow-lg shadow-emerald-500/10"
+              : "border-sky-500/30 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20"
+              }`}
           >
             <span>⚡ Technical Signals</span>
             <span>{showTechnicals ? "▲" : "▼"}</span>
@@ -500,18 +486,16 @@ export default function StockChart({
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-white/5 py-3 text-xs">
           <div className="flex flex-wrap items-center gap-2.5">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold text-[11px] ${
-                data.is_market_open
-                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                  : "bg-amber-500/15 text-amber-300 border border-amber-500/30"
-              }`}
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold text-[11px] ${data.is_market_open
+                ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                : "bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                }`}
             >
               <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  data.is_market_open
-                    ? "bg-emerald-400 animate-pulse"
-                    : "bg-amber-400"
-                }`}
+                className={`h-1.5 w-1.5 rounded-full ${data.is_market_open
+                  ? "bg-emerald-400 animate-pulse"
+                  : "bg-amber-400"
+                  }`}
               />
               <span>{data.session_status || "Live Exchange Feed"}</span>
             </span>
@@ -542,11 +526,10 @@ export default function StockChart({
 
             <button
               onClick={() => setAutoRefresh(!autoRefresh)}
-              className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                autoRefresh
-                  ? "border border-sky-400/30 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20"
-                  : "border border-white/10 bg-white/5 text-white/40 hover:text-white"
-              }`}
+              className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${autoRefresh
+                ? "border border-sky-400/30 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20"
+                : "border border-white/10 bg-white/5 text-white/40 hover:text-white"
+                }`}
             >
               {autoRefresh ? "Pause 10s Sync" : "Resume 10s Sync"}
             </button>

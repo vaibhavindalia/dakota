@@ -6,8 +6,10 @@ import os
 from typing import Any
 
 from src.alerts.models import AlertRecord, AlertSeverity
-from src.connectors.config import env
+from src.connectors.config import env, telegram_bot_token
 from src.connectors.telegram import send_message
+from src.security.config_guard import is_telegram_enabled
+from src.security.redaction import redact_secrets
 
 logger = logging.getLogger("dakota.alerts.telegram")
 
@@ -24,19 +26,27 @@ class TelegramAlertNotifier:
         )
 
     def is_configured(self) -> bool:
-        has_token = bool(env("TELEGRAM_BOT_TOKEN") or env("DAKOTA_BOT_TOKEN"))
+        if not is_telegram_enabled():
+            return False
+        has_token = bool(telegram_bot_token())
         has_chat = bool(self.default_chat_id)
         return has_token and has_chat
 
     def get_diagnostic_status(self) -> dict[str, Any]:
-        has_token = bool(env("TELEGRAM_BOT_TOKEN") or env("DAKOTA_BOT_TOKEN"))
+        tg_enabled = is_telegram_enabled()
+        has_token = bool(telegram_bot_token())
         has_chat = bool(self.default_chat_id)
         return {
-            "configured": has_token and has_chat,
+            "enabled": tg_enabled,
+            "configured": tg_enabled and has_token and has_chat,
             "has_bot_token": has_token,
             "has_alert_chat_id": has_chat,
             "chat_id_masked": f"***{self.default_chat_id[-4:]}" if has_chat and len(self.default_chat_id) > 4 else ("configured" if has_chat else None),
-            "status": "ready" if (has_token and has_chat) else "missing_credentials",
+            "status": (
+                "disabled"
+                if not tg_enabled
+                else ("ready" if (has_token and has_chat) else "missing_credentials")
+            ),
         }
 
     def format_alert_message(self, alert: AlertRecord) -> str:
@@ -81,6 +91,12 @@ class TelegramAlertNotifier:
         
         Returns a delivery receipt dictionary without throwing unhandled exceptions.
         """
+        if not is_telegram_enabled():
+            return {
+                "status": "disabled",
+                "error": "Telegram integration is disabled (TELEGRAM_ENABLED=false)",
+            }
+
         chat_id = target_chat_id or self.default_chat_id
         if not chat_id:
             logger.info("Telegram notification skipped for alert %s: TELEGRAM_ALERT_CHAT_ID is not configured.", alert.alert_id)
@@ -89,7 +105,7 @@ class TelegramAlertNotifier:
                 "error": "TELEGRAM_ALERT_CHAT_ID is not configured",
             }
 
-        bot_token = env("TELEGRAM_BOT_TOKEN") or env("DAKOTA_BOT_TOKEN")
+        bot_token = telegram_bot_token()
         if not bot_token:
             logger.info("Telegram notification skipped for alert %s: Bot token is not configured.", alert.alert_id)
             return {
@@ -101,7 +117,7 @@ class TelegramAlertNotifier:
 
         try:
             res = send_message(chat_id=chat_id, text=text, timeout=8.0)
-            if res.get("status") == "missing_credentials":
+            if res.get("status") in ("disabled", "missing_credentials"):
                 return res
 
             if res.get("ok"):
@@ -113,17 +129,18 @@ class TelegramAlertNotifier:
                     "response": res,
                 }
             else:
-                err_msg = res.get("description", "Unknown Telegram API error")
+                err_msg = redact_secrets(res.get("description", "Unknown Telegram API error"), extra_secrets=[bot_token])
                 logger.warning("Telegram delivery failed for alert %s: %s", alert.alert_id, err_msg)
                 return {
                     "status": "failed",
                     "error": err_msg,
                 }
         except Exception as exc:
-            logger.error("Exception dispatching Telegram alert %s: %s", alert.alert_id, exc)
+            safe_err = redact_secrets(str(exc), extra_secrets=[bot_token])
+            logger.error("Exception dispatching Telegram alert %s: %s", alert.alert_id, safe_err)
             return {
                 "status": "failed",
-                "error": str(exc),
+                "error": safe_err,
             }
 
 

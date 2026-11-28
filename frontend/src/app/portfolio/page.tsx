@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
+import { API } from "@/lib/api";
 import { 
   Briefcase, 
   Plus, 
@@ -109,7 +110,7 @@ export default function PortfolioPage() {
     if (forceRefresh) setRefreshing(true);
     try {
       setError("");
-      const url = `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/api/portfolio${
+      const url = `${API}/api/portfolio${
         forceRefresh ? "?refresh=true" : ""
       }`;
 
@@ -165,7 +166,7 @@ export default function PortfolioPage() {
 
     try {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/api/portfolio/holdings`,
+        `${API}/api/portfolio/holdings`,
         {
           method: "POST",
           headers: {
@@ -214,7 +215,7 @@ export default function PortfolioPage() {
       setSuccessMsg("");
 
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/api/portfolio/holdings/${encodeURIComponent(
+        `${API}/api/portfolio/holdings/${encodeURIComponent(
           stockTicker
         )}`,
         {

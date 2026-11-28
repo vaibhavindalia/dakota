@@ -1,17 +1,24 @@
 import logging
 from typing import List, Dict, Any
 
-try:
-    from transformers import pipeline
-    # Load the financial sentiment model locally (ProsusAI/finbert is the industry standard)
-    # The model will be downloaded automatically the first time this runs.
-    sentiment_pipeline = pipeline("sentiment-analysis", model="ProsusAI/finbert")
-except ImportError:
-    sentiment_pipeline = None
-    logging.warning("Transformers library not found. Using mock/fallback sentiment analysis.")
-except Exception as e:
-    sentiment_pipeline = None
-    logging.warning(f"Error loading FinBERT: {e}")
+_sentiment_pipeline = None
+_sentiment_pipeline_loaded = False
+
+def get_sentiment_pipeline():
+    global _sentiment_pipeline, _sentiment_pipeline_loaded
+    if not _sentiment_pipeline_loaded:
+        _sentiment_pipeline_loaded = True
+        try:
+            from transformers import pipeline
+            # Load the financial sentiment model locally (ProsusAI/finbert is the industry standard)
+            _sentiment_pipeline = pipeline("sentiment-analysis", model="ProsusAI/finbert")
+        except ImportError:
+            _sentiment_pipeline = None
+            logging.warning("Transformers library not found. Using mock/fallback sentiment analysis.")
+        except Exception as e:
+            _sentiment_pipeline = None
+            logging.warning(f"Error loading FinBERT: {e}")
+    return _sentiment_pipeline
 
 def analyze_bulk_sentiment(texts: List[str]) -> Dict[str, Any]:
     """
@@ -21,11 +28,12 @@ def analyze_bulk_sentiment(texts: List[str]) -> Dict[str, Any]:
     if not texts:
         return {"positive": 0, "negative": 0, "neutral": 0, "total": 0, "method": "none"}
         
-    if sentiment_pipeline:
+    pipeline = get_sentiment_pipeline()
+    if pipeline:
         try:
             # FinBERT can handle max 512 tokens, we truncate texts to be safe
             truncated_texts = [str(t)[:500] for t in texts]
-            results = sentiment_pipeline(truncated_texts)
+            results = pipeline(truncated_texts)
             
             counts = {"positive": 0, "negative": 0, "neutral": 0, "total": len(texts), "method": "finbert"}
             for r in results:

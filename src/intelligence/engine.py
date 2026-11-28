@@ -42,31 +42,29 @@ CRITICAL OPERATIONAL RULES:
 """
 
 
+CONCEPTUAL_SYSTEM_PROMPT = """You are Dakota Intelligence Core, an institutional financial research and market intelligence assistant.
+Answer general financial, investing, and market-concept questions clearly, accurately, and concisely.
+
+RULES:
+1. Answer the user's question directly and strictly respect any requested format or sentence count.
+2. Never invent live stock prices, SEBI regulatory orders, user portfolio holdings, Telegram messages, or fake [E#] evidence citations.
+3. Keep the explanation institutional, clear, and factual without giving personalized investment advice.
+"""
+
+
 class IntelligenceEngine:
     """Orchestrates intent extraction, multi-source retrieval, grounded reasoning, and verifiable citation binding."""
 
     def __init__(self) -> None:
         self.retriever = IntelligenceRetriever()
 
-    def process_query(self, query_req: IntelligenceQuery) -> IntelligenceAnswer:
-        """Execute complete synchronous query answering with citation binding."""
-        query_text = sanitize_untrusted_text(query_req.query)
-        cid = query_req.conversation_id or str(uuid.uuid4())
-        active_ctx = query_req.active_context or {}
-
-        # 1. Multi-source Grounded Retrieval
-        evidence_items = self.retriever.retrieve(
-            query=query_text,
-            context=active_ctx,
-            max_evidence=12,
-        )
-
-        # 2. Build Passive Evidence Block & Prompt
-        ev_dicts = [item.model_dump() for item in evidence_items]
-        evidence_block = format_evidence_block(ev_dicts) if ev_dicts else "No verified evidence items were retrieved."
-
-        # Fetch conversation history for session context
-        history = get_conversation_history(cid, limit=6)
+    @staticmethod
+    def _build_prompt_and_system(
+        query_text: str,
+        evidence_items: list[EvidenceItem],
+        history: list[dict[str, Any]],
+        is_conceptual: bool,
+    ) -> tuple[str, str]:
         history_str = ""
         if history:
             history_lines = ["\nPRIOR CONVERSATION CONTEXT:"]
@@ -74,6 +72,18 @@ class IntelligenceEngine:
                 history_lines.append(f"{m['role'].upper()}: {sanitize_untrusted_text(m['content'])[:300]}")
             history_str = "\n".join(history_lines) + "\n"
 
+        if not evidence_items and is_conceptual:
+            prompt = (
+                f"{history_str}"
+                f"USER QUESTION: {query_text}\n\n"
+                "INSTRUCTIONS:\n"
+                "Provide a clear, accurate financial explanation addressing the user's question directly. "
+                "Follow any sentence count or format requested by the user. Do not fabricate Dakota records or [E#] tags."
+            )
+            return prompt, CONCEPTUAL_SYSTEM_PROMPT
+
+        ev_dicts = [item.model_dump() for item in evidence_items]
+        evidence_block = format_evidence_block(ev_dicts) if ev_dicts else "No verified evidence items were retrieved."
         prompt = f"""{evidence_block}
 
 {history_str}
@@ -85,6 +95,62 @@ Cite every specific point with its evidence identifier (e.g. [E1], [E2]).
 Highlight any contradictions between promotional hype and fundamentals.
 Point out data limitations where applicable.
 """
+        return prompt, SYSTEM_PROMPT
+
+    @staticmethod
+    def _merge_provider_status(
+        provider: Any,
+        initial_status: dict[str, Any],
+        gen_result: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        try:
+            refreshed = dict(provider.get_status() or {})
+        except Exception:
+            refreshed = dict(initial_status or {})
+
+        if gen_result:
+            actual_provider = gen_result.get("provider") or refreshed.get("provider")
+            if actual_provider:
+                refreshed["provider"] = actual_provider
+            if gen_result.get("model"):
+                refreshed["model"] = gen_result["model"]
+            if "latency_ms" in gen_result:
+                refreshed["latency_ms"] = gen_result["latency_ms"]
+            if gen_result.get("telemetry"):
+                refreshed["telemetry"] = gen_result["telemetry"]
+            if gen_result.get("fallback_from"):
+                refreshed["fallback_from"] = gen_result["fallback_from"]
+                if actual_provider == "dakota_deterministic_engine":
+                    refreshed["is_live"] = False
+        return refreshed
+
+    def process_query(self, query_req: IntelligenceQuery) -> IntelligenceAnswer:
+        """Execute complete synchronous query answering with citation binding."""
+        query_text = sanitize_untrusted_text(query_req.query)
+        cid = query_req.conversation_id or str(uuid.uuid4())
+        active_ctx = query_req.active_context or {}
+
+        # 1. Multi-source Grounded Retrieval
+        entities = self.retriever.extract_entities(query=query_text, context=active_ctx)
+        is_conceptual = bool(entities.get("is_conceptual"))
+        evidence_items = (
+            []
+            if is_conceptual
+            else self.retriever.retrieve(
+                query=query_text,
+                context=active_ctx,
+                max_evidence=12,
+            )
+        )
+
+        # 2. Build Evidence Block / Conceptual Prompt
+        history = get_conversation_history(cid, limit=6)
+        prompt, sys_prompt = self._build_prompt_and_system(
+            query_text=query_text,
+            evidence_items=evidence_items,
+            history=history,
+            is_conceptual=is_conceptual,
+        )
 
         # 3. Provider Generation
         provider = get_ai_provider()
@@ -93,16 +159,17 @@ Point out data limitations where applicable.
         try:
             gen_result = provider.generate_response(
                 prompt=prompt,
-                system_instruction=SYSTEM_PROMPT,
+                system_instruction=sys_prompt,
                 temperature=0.2,
             )
             raw_text = gen_result.get("text", "")
+            prov_status = self._merge_provider_status(provider, prov_status, gen_result)
         except Exception as exc:
             logger.warning("Provider generation error (%s); falling back to grounded deterministic engine", exc)
             fallback = DeterministicReasoningEngine(reason=f"Live provider fallback: {exc}")
             gen_result = fallback.generate_response(
                 prompt=prompt,
-                system_instruction=SYSTEM_PROMPT,
+                system_instruction=sys_prompt,
                 temperature=0.2,
             )
             raw_text = gen_result.get("text", "")
@@ -112,18 +179,17 @@ Point out data limitations where applicable.
         citations = self._bind_citations(raw_text, evidence_items)
         findings = self._extract_findings(evidence_items)
         contradictions = self._detect_contradictions(evidence_items)
-        timeline = self._build_timeline(evidence_items)
         followups = self._generate_followups(query_text, evidence_items)
-        limitations = self._derive_limitations(evidence_items, prov_status)
+        limitations = self._derive_limitations(evidence_items, prov_status, is_conceptual=is_conceptual)
 
         # Executive summary is first 2 paragraphs
         paras = [p.strip() for p in raw_text.split("\n\n") if p.strip()]
-        summary = paras[0] if paras else "Analysis completed on retrieved Dakota evidence."
+        summary = paras[0] if paras else "Analysis completed."
 
         # Confidence calculation
         confidence_score = 0.95 if any(e.type in (EvidenceType.MARKET, EvidenceType.REGULATORY) for e in evidence_items) else 0.80
         if not evidence_items:
-            confidence_score = 0.50
+            confidence_score = 0.85 if is_conceptual else 0.50
 
         answer = IntelligenceAnswer(
             query=query_text,
@@ -134,9 +200,17 @@ Point out data limitations where applicable.
             evidence_items=evidence_items,
             citations=citations,
             contradictions=contradictions,
-            timeline=timeline,
+            timeline=self._build_timeline(evidence_items),
             confidence_score=confidence_score,
-            confidence_rationale="High confidence based on direct SQLite equity data and RSS news feeds." if confidence_score > 0.85 else "Standard confidence; based on unverified social feeds or limited evidence.",
+            confidence_rationale=(
+                "Answered general financial concept directly using active AI reasoning without inventing Dakota records."
+                if (not evidence_items and is_conceptual)
+                else (
+                    "High confidence based on direct SQLite equity data and RSS news feeds."
+                    if confidence_score > 0.85
+                    else "Standard confidence; based on unverified social feeds or limited evidence."
+                )
+            ),
             unknowns_and_limitations=limitations,
             suggested_followups=followups,
             next_investigative_steps=[
@@ -173,34 +247,25 @@ Point out data limitations where applicable.
         cid = query_req.conversation_id or str(uuid.uuid4())
         active_ctx = query_req.active_context or {}
 
-        evidence_items = self.retriever.retrieve(
-            query=query_text,
-            context=active_ctx,
-            max_evidence=12,
+        entities = self.retriever.extract_entities(query=query_text, context=active_ctx)
+        is_conceptual = bool(entities.get("is_conceptual"))
+        evidence_items = (
+            []
+            if is_conceptual
+            else self.retriever.retrieve(
+                query=query_text,
+                context=active_ctx,
+                max_evidence=12,
+            )
         )
 
-        ev_dicts = [item.model_dump() for item in evidence_items]
-        evidence_block = format_evidence_block(ev_dicts) if ev_dicts else "No verified evidence items were retrieved."
-
         history = get_conversation_history(cid, limit=4)
-        history_str = ""
-        if history:
-            history_lines = ["\nPRIOR CONVERSATION CONTEXT:"]
-            for m in history:
-                history_lines.append(f"{m['role'].upper()}: {sanitize_untrusted_text(m['content'])[:300]}")
-            history_str = "\n".join(history_lines) + "\n"
-
-        prompt = f"""{evidence_block}
-
-{history_str}
-USER QUESTION: {query_text}
-
-INSTRUCTIONS:
-Provide a rigorous, professional intelligence briefing addressing the question above.
-Cite every specific point with its evidence identifier (e.g. [E1], [E2]).
-Highlight any contradictions between promotional hype and fundamentals.
-Point out data limitations where applicable.
-"""
+        prompt, sys_prompt = self._build_prompt_and_system(
+            query_text=query_text,
+            evidence_items=evidence_items,
+            history=history,
+            is_conceptual=is_conceptual,
+        )
 
         provider = get_ai_provider()
         full_text_chunks: list[str] = []
@@ -215,25 +280,37 @@ Point out data limitations where applicable.
         }
         yield f"data: {json.dumps(initial_event)}\n\n"
 
+        final_provider_status = initial_event["provider"]
         try:
-            for chunk in provider.stream_response(prompt=prompt, system_instruction=SYSTEM_PROMPT):
+            for chunk in provider.stream_response(prompt=prompt, system_instruction=sys_prompt):
                 full_text_chunks.append(chunk)
                 chunk_event = {"type": "content_chunk", "chunk": chunk}
                 yield f"data: {json.dumps(chunk_event)}\n\n"
+            final_provider_status = self._merge_provider_status(provider, final_provider_status)
         except Exception as exc:
             logger.warning("Provider stream error (%s); streaming from deterministic engine fallback", exc)
             fallback = DeterministicReasoningEngine(reason=f"Live stream fallback: {exc}")
-            for chunk in fallback.stream_response(prompt=prompt, system_instruction=SYSTEM_PROMPT):
+            for chunk in fallback.stream_response(prompt=prompt, system_instruction=sys_prompt):
                 full_text_chunks.append(chunk)
                 chunk_event = {"type": "content_chunk", "chunk": chunk}
                 yield f"data: {json.dumps(chunk_event)}\n\n"
+            final_provider_status = fallback.get_status()
+
+        last_telem = None
+        try:
+            from src.intelligence.jev.telemetry import jev_telemetry
+            rec = jev_telemetry.get_last_record()
+            if rec is not None:
+                last_telem = rec.model_dump()
+        except Exception:
+            last_telem = None
 
         complete_text = "".join(full_text_chunks)
         citations = self._bind_citations(complete_text, evidence_items)
         findings = self._extract_findings(evidence_items)
         contradictions = self._detect_contradictions(evidence_items)
         followups = self._generate_followups(query_text, evidence_items)
-        limitations = self._derive_limitations(evidence_items, provider.get_status())
+        limitations = self._derive_limitations(evidence_items, final_provider_status, is_conceptual=is_conceptual)
 
         final_event = {
             "type": "done",
@@ -243,6 +320,8 @@ Point out data limitations where applicable.
             "contradictions": contradictions,
             "followups": followups,
             "limitations": limitations,
+            "provider": final_provider_status,
+            "telemetry": last_telem,
         }
         yield f"data: {json.dumps(final_event)}\n\n"
 
@@ -366,8 +445,19 @@ Point out data limitations where applicable.
             "What important evidence has changed recently?",
         ]
 
-    def _derive_limitations(self, evidence_items: list[EvidenceItem], prov_status: dict[str, Any]) -> list[str]:
+    def _derive_limitations(
+        self,
+        evidence_items: list[EvidenceItem],
+        prov_status: dict[str, Any],
+        is_conceptual: bool = False,
+    ) -> list[str]:
         limitations: list[str] = []
+        if not evidence_items and is_conceptual:
+            if not prov_status.get("is_live"):
+                limitations.append("AI reasoning executed via Dakota's native deterministic forensic engine.")
+            else:
+                limitations.append("General financial explanation generated directly without ticker-specific database lookup.")
+            return limitations
         if not any(e.type == EvidenceType.NEWS for e in evidence_items):
             limitations.append("News RSS returned limited headlines for this specific symbol.")
         if not any(e.type == EvidenceType.SOCIAL for e in evidence_items):
