@@ -180,9 +180,78 @@ def get_jev_inference_history(limit: int = Query(default=10, ge=1, le=50)) -> Di
     }
 
 
+def _build_real_telemetry_sample(clean_ticker: str, claim: str | None) -> Dict[str, Any]:
+    """Hydrate JEV sample payload strictly from verified real market, technical, and risk data."""
+    latest_px: float | None = None
+    change_pct: float | None = None
+    volume: int | None = None
+    delivery_pct: float | None = None
+    trend_vs_ema20 = "unavailable"
+    market_source = "market_data_unavailable"
+
+    try:
+        import pandas as pd
+        from src.ingest.market_data import load_ohlcv
+        from src.market.technical_analyzer import analyze_technicals
+
+        df = load_ohlcv(clean_ticker, start="2023-01-01", allow_synthetic=False, include_live_session=False)
+        if df is not None and not df.empty:
+            closes = df["close"].dropna()
+            if not closes.empty:
+                latest_px = round(float(closes.iloc[-1]), 2)
+                if len(closes) >= 2 and float(closes.iloc[-2]) > 0:
+                    change_pct = round(((float(closes.iloc[-1]) - float(closes.iloc[-2])) / float(closes.iloc[-2])) * 100.0, 2)
+            if "volume" in df.columns and pd.notna(df["volume"].iloc[-1]):
+                volume = int(df["volume"].iloc[-1])
+            if "delivery_pct" in df.columns and pd.notna(df["delivery_pct"].iloc[-1]):
+                delivery_pct = round(float(df["delivery_pct"].iloc[-1]), 2)
+            if "source" in df.columns and pd.notna(df["source"].iloc[0]):
+                market_source = str(df["source"].iloc[0])
+            tech = analyze_technicals(df, clean_ticker)
+            if tech.get("status") == "ok":
+                v_str = str(tech.get("verdict", "")).upper()
+                trend_vs_ema20 = "bullish" if "BUY" in v_str else ("bearish" if "SELL" in v_str else "neutral")
+    except Exception:
+        pass
+
+    risk_score: float | None = None
+    risk_band = "Unavailable"
+    try:
+        from src.engine.risk_engine import assess
+        r = assess(clean_ticker)
+        risk_score = r.get("score")
+        risk_band = r.get("band", "Unavailable")
+    except Exception:
+        pass
+
+    events = []
+    try:
+        from src.surveillance.evidence import evidence_registry
+        events = evidence_registry.get_events_for_ticker(clean_ticker)
+    except Exception:
+        pass
+
+    return {
+        "ticker": clean_ticker,
+        "as_of": datetime.now(timezone.utc).isoformat(),
+        "latest_price": latest_px,
+        "change_pct": change_pct,
+        "volume": volume,
+        "delivery_pct": delivery_pct,
+        "market_source": market_source,
+        "technicals": {"trend_vs_ema20": trend_vs_ema20},
+        "risk_score": risk_score,
+        "risk_band": risk_band,
+        "is_surveillance": bool(events),
+        "news_headlines": [e.summary for e in events] if events else [],
+        "social_signals": [claim] if claim else [],
+        "evidence_ids": [e.event_id for e in events] if events else [],
+    }
+
+
 @router.post("/classify", response_model=Dict[str, Any])
 def classify_financial_context(payload: ClassifyRequest) -> Dict[str, Any]:
-    """Execute logit-based JEV classification on financial claim and telemetry."""
+    """Execute logit-based JEV classification on financial claim and real telemetry."""
     try:
         clean_ticker = validate_ticker(payload.ticker)
     except ValueError as exc:
@@ -191,22 +260,7 @@ def classify_financial_context(payload: ClassifyRequest) -> Dict[str, Any]:
     adapter = get_active_adapter()
     info = adapter.get_model_info()
 
-    # Build or use provided sample
-    sample_data = payload.sample or {
-        "ticker": clean_ticker,
-        "as_of": "2026-10-08T18:00:00Z",
-        "latest_price": 1263.40,
-        "change_pct": 1.07,
-        "volume": 896613,
-        "delivery_pct": 41.2,
-        "technicals": {"trend_vs_ema20": "flat"},
-        "risk_score": 10.0,
-        "risk_band": "Low",
-        "is_surveillance": False,
-        "news_headlines": ["Routine Regulation 74(5) compliance certificate filed on BSE"],
-        "social_signals": [payload.claim],
-        "evidence_ids": [f"E_MKT_{clean_ticker}", "E_FILING_BSE", "E_SOC_TG"],
-    }
+    sample_data = payload.sample or _build_real_telemetry_sample(clean_ticker, payload.claim)
 
     vram_before = None
     cuda_avail = False
@@ -300,21 +354,7 @@ def analyze_financial_context(payload: ClassifyRequest) -> Dict[str, Any]:
 
     adapter = get_active_adapter()
 
-    sample_data = payload.sample or {
-        "ticker": clean_ticker,
-        "as_of": "2026-10-08T18:00:00Z",
-        "latest_price": 1263.40,
-        "change_pct": 1.07,
-        "volume": 896613,
-        "delivery_pct": 41.2,
-        "technicals": {"trend_vs_ema20": "flat"},
-        "risk_score": 10.0,
-        "risk_band": "Low",
-        "is_surveillance": False,
-        "news_headlines": ["Routine Regulation 74(5) compliance certificate filed on BSE"],
-        "social_signals": [payload.claim],
-        "evidence_ids": [f"E_MKT_{clean_ticker}", "E_FILING_BSE", "E_SOC_TG"],
-    }
+    sample_data = payload.sample or _build_real_telemetry_sample(clean_ticker, payload.claim)
 
     try:
         prediction = _TASK.classify(adapter, sample_data)

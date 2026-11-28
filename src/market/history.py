@@ -12,7 +12,10 @@ from typing import Any
 import pandas as pd
 
 
+from src.market.provenance import parse_mixed_dates
+
 PRICE_REQUIRED = {"open", "high", "low", "close", "volume"}
+NSE_EQUITY_SERIES = {"EQ", "SM", "BE", "ST", "BZ", ""}
 
 
 def _norm(value: Any) -> str:
@@ -28,7 +31,20 @@ def _find_col(df: pd.DataFrame, *names: str) -> str | None:
 
 
 def _parse_date(series: pd.Series) -> pd.Series:
-    return pd.to_datetime(series, errors="coerce", dayfirst=True).dt.normalize()
+    return parse_mixed_dates(series)
+
+
+def _filter_valid_ohlcv(df: pd.DataFrame) -> pd.DataFrame:
+    """Filter malformed negative/zero prices and structural OHLC inversions."""
+    if df.empty:
+        return df
+    out = df.dropna(subset=["date", "close"]).copy()
+    out = out[out["close"] > 0]
+    if "high" in out.columns and "low" in out.columns:
+        out = out[(out["high"].isna()) | (out["low"].isna()) | (out["high"] + 1e-4 >= out["low"])]
+    if "volume" in out.columns:
+        out = out[out["volume"].isna() | (out["volume"] >= 0)]
+    return out
 
 
 def _parse_number(series: pd.Series) -> pd.Series:
@@ -62,6 +78,7 @@ def _load_nse(ticker: str, root: Path) -> pd.DataFrame:
             continue
         date_col = _find_col(raw, "TradDt", "Trade Date")
         symbol_col = _find_col(raw, "TckrSymb", "SYMBOL")
+        series_col = _find_col(raw, "SctySrs", "SERIES")
         open_col = _find_col(raw, "OpnPric", "OPEN")
         high_col = _find_col(raw, "HghPric", "HIGH")
         low_col = _find_col(raw, "LwPric", "LOW")
@@ -70,7 +87,11 @@ def _load_nse(ticker: str, root: Path) -> pd.DataFrame:
         prev_col = _find_col(raw, "PrvsClsgPric", "PREV_CLOSE", "PREVIOUS CLOSE")
 
         if symbol_col and open_col and high_col and low_col and close_col and vol_col:
-            match = raw[raw[symbol_col].astype(str).str.upper().str.strip() == ticker.upper().strip()].copy()
+            sym_mask = raw[symbol_col].astype(str).str.upper().str.strip() == ticker.upper().strip()
+            if series_col:
+                srs = raw[series_col].astype(str).str.upper().str.strip()
+                sym_mask = sym_mask & srs.isin(NSE_EQUITY_SERIES)
+            match = raw[sym_mask].copy()
             if not match.empty:
                 item = pd.DataFrame({
                     "date": _parse_date(match[date_col]) if date_col else pd.Series(pd.NaT, index=match.index),
@@ -86,11 +107,15 @@ def _load_nse(ticker: str, root: Path) -> pd.DataFrame:
                 continue
 
         deliv_symbol = _find_col(raw, "SYMBOL")
+        deliv_series = _find_col(raw, "SERIES", "SctySrs")
         deliv_date = _find_col(raw, "DATE", "TradDt")
         qty_col = _find_col(raw, "DELIV_QTY", "DELIVERY QTY")
         pct_col = _find_col(raw, "DELIV_PER", "DELV. PER.", "DELIVERY PERCENTAGE")
         if deliv_symbol and (qty_col or pct_col):
-            match = raw[raw[deliv_symbol].astype(str).str.upper().str.strip() == ticker.upper().strip()].copy()
+            d_mask = raw[deliv_symbol].astype(str).str.upper().str.strip() == ticker.upper().strip()
+            if deliv_series:
+                d_mask = d_mask & raw[deliv_series].astype(str).str.upper().str.strip().isin(NSE_EQUITY_SERIES)
+            match = raw[d_mask].copy()
             if not match.empty:
                 deliveries.append(pd.DataFrame({
                     "date": _parse_date(match[deliv_date]) if deliv_date else pd.Series(pd.NaT, index=match.index),
@@ -102,7 +127,7 @@ def _load_nse(ticker: str, root: Path) -> pd.DataFrame:
         return pd.DataFrame()
 
     out = pd.concat(rows, ignore_index=True)
-    out = out.dropna(subset=["date", "close"]).drop_duplicates(subset=["date"], keep="last")
+    out = _filter_valid_ohlcv(out).drop_duplicates(subset=["date"], keep="last")
     if deliveries:
         d = pd.concat(deliveries, ignore_index=True).dropna(subset=["date"]).drop_duplicates(subset=["date"], keep="last")
         out = out.merge(d, on="date", how="left")
@@ -171,7 +196,7 @@ def _load_bse(ticker: str, root: Path) -> pd.DataFrame:
         return pd.DataFrame()
 
     out = pd.concat(rows, ignore_index=True)
-    out = out.dropna(subset=["date", "close"]).drop_duplicates(subset=["date"], keep="last")
+    out = _filter_valid_ohlcv(out).drop_duplicates(subset=["date"], keep="last")
     if deliveries:
         d = pd.concat(deliveries, ignore_index=True).dropna(subset=["date"]).drop_duplicates(subset=["date"], keep="last")
         out = out.merge(d, on="date", how="left")

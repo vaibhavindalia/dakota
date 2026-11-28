@@ -76,10 +76,12 @@ def get_holding_quote(
     Guarantees that a quote lookup failure never crashes the portfolio valuation.
     """
     clean_ticker = str(ticker).upper().strip()
+    clean_exchange = str(exchange or "NSE").upper().strip() or "NSE"
+    cache_key = f"{clean_exchange}:{clean_ticker}"
     now_ts = now_fn() if now_fn else time.time()
 
     with _QUOTE_CACHE_LOCK:
-        cached = _QUOTE_CACHE.get(clean_ticker)
+        cached = _QUOTE_CACHE.get(cache_key)
         if cached and not force_refresh:
             age = now_ts - cached["cached_at"]
             if age < QUOTE_CACHE_TTL_SECONDS:
@@ -87,19 +89,30 @@ def get_holding_quote(
 
     try:
         from src.ingest.market_data import load_ohlcv
+        from src.market.provenance import make_provenance, utc_now_iso
 
-        # Load daily historical series (uses yfinance or cached parquet)
-        df = load_ohlcv(clean_ticker, start="2023-01-01", allow_synthetic=True, force_refresh=force_refresh)
+        # Load real daily historical series only (never fabricate prices in production)
+        df = load_ohlcv(clean_ticker, start="2023-01-01", allow_synthetic=False, force_refresh=force_refresh)
         if df is None or df.empty:
             quote_data = {
                 "ticker": clean_ticker,
+                "exchange": clean_exchange,
                 "current_price": None,
-                "change": 0.0,
-                "change_pct": 0.0,
+                "change": None,
+                "change_pct": None,
                 "last_traded_at": None,
                 "quote_status": "unavailable",
+                "data_status": "unavailable",
                 "source": "empty_series",
+                "is_synthetic": False,
                 "currency": "INR",
+                "provenance": make_provenance(
+                    status="unavailable",
+                    source="empty_series",
+                    is_synthetic=False,
+                    data_quality="unavailable",
+                    error="No historical rows returned",
+                ),
             }
         else:
             df = df.sort_values("date").reset_index(drop=True)
@@ -107,13 +120,23 @@ def get_holding_quote(
             if close_series.empty:
                 quote_data = {
                     "ticker": clean_ticker,
+                    "exchange": clean_exchange,
                     "current_price": None,
-                    "change": 0.0,
-                    "change_pct": 0.0,
+                    "change": None,
+                    "change_pct": None,
                     "last_traded_at": None,
                     "quote_status": "unavailable",
+                    "data_status": "unavailable",
                     "source": "no_valid_close",
+                    "is_synthetic": False,
                     "currency": "INR",
+                    "provenance": make_provenance(
+                        status="unavailable",
+                        source="no_valid_close",
+                        is_synthetic=False,
+                        data_quality="invalid",
+                        error="Close price column contains no valid numeric values",
+                    ),
                 }
             else:
                 last_price = round(float(close_series.iloc[-1]), 2)
@@ -129,39 +152,61 @@ def get_holding_quote(
                 cache_stat = get_daily_cache_status(clean_ticker)
                 freshness_status = cache_stat.get("status", "cached")
                 meta_info = cache_stat.get("meta", {})
-                retrieved_at = meta_info.get("retrieved_at")
+                retrieved_at = meta_info.get("retrieved_at") or utc_now_iso()
                 last_sync = meta_info.get("last_successful_sync") or retrieved_at
+                provider_name = meta_info.get("provider", "yfinance")
 
                 quote_data = {
                     "ticker": clean_ticker,
+                    "exchange": clean_exchange,
                     "current_price": last_price,
                     "change": change,
                     "change_pct": change_pct,
                     "last_traded_at": last_dt_str,
                     "quote_status": freshness_status,
                     "data_status": freshness_status,
-                    "provider": meta_info.get("provider", "yfinance"),
+                    "provider": provider_name,
                     "retrieved_at": retrieved_at,
                     "market_event_timestamp": last_dt_str,
                     "last_successful_sync": last_sync,
                     "source": src,
+                    "is_synthetic": False,
                     "currency": "INR",
+                    "provenance": make_provenance(
+                        status="stale" if freshness_status == "stale" else "available",
+                        source=src or provider_name,
+                        timestamp=last_dt_str,
+                        fetched_at=retrieved_at,
+                        is_synthetic=False,
+                        data_quality="validated",
+                    ),
                 }
     except Exception as exc:
+        from src.market.provenance import make_provenance
         logger.warning("Quote retrieval exception for %s: %s", clean_ticker, exc)
         quote_data = {
             "ticker": clean_ticker,
+            "exchange": clean_exchange,
             "current_price": None,
-            "change": 0.0,
-            "change_pct": 0.0,
+            "change": None,
+            "change_pct": None,
             "last_traded_at": None,
             "quote_status": "unavailable",
+            "data_status": "unavailable",
+            "is_synthetic": False,
             "last_error": str(exc),
             "currency": "INR",
+            "provenance": make_provenance(
+                status="unavailable",
+                source="market_data_unavailable",
+                is_synthetic=False,
+                data_quality="unavailable",
+                error=str(exc),
+            ),
         }
 
     with _QUOTE_CACHE_LOCK:
-        _QUOTE_CACHE[clean_ticker] = {
+        _QUOTE_CACHE[cache_key] = {
             "cached_at": now_ts,
             "data": quote_data,
         }
@@ -328,6 +373,7 @@ def calculate_portfolio_summary(holdings_metrics: list[dict[str, Any]]) -> dict[
     missing_buy_price_count = sum(1 for h in holdings_metrics if not h.get("has_actual_cost"))
     verified_buy_price_count = sum(1 for h in holdings_metrics if h.get("has_actual_cost"))
     is_partial_valuation = unpriced_count > 0
+    has_estimated_positions = missing_buy_price_count > 0
 
     as_of = datetime.now(timezone.utc).isoformat()
 
@@ -342,6 +388,7 @@ def calculate_portfolio_summary(holdings_metrics: list[dict[str, Any]]) -> dict[
         "missing_buy_price_count": missing_buy_price_count,
         "verified_buy_price_count": verified_buy_price_count,
         "is_partial_valuation": is_partial_valuation,
+        "has_estimated_positions": has_estimated_positions,
         "as_of": as_of,
         "currency": "INR",
         # Legacy compatibility aliases:
@@ -389,14 +436,16 @@ def enrich_and_value_portfolio(
             bse_code=bse_code,
         )
 
-        # Incorporate price change and market freshness info from quote
-        metrics["change"] = quote.get("change", 0.0)
-        metrics["change_pct"] = quote.get("change_pct", 0.0)
+        # Incorporate price change and market freshness/provenance info from quote
+        metrics["change"] = quote.get("change")
+        metrics["change_pct"] = quote.get("change_pct")
         metrics["data_status"] = quote.get("data_status", quote_status)
         metrics["provider"] = quote.get("provider", "yfinance")
         metrics["retrieved_at"] = quote.get("retrieved_at")
         metrics["market_event_timestamp"] = quote.get("market_event_timestamp")
         metrics["last_successful_sync"] = quote.get("last_successful_sync")
+        metrics["is_synthetic"] = bool(quote.get("is_synthetic", False))
+        metrics["provenance"] = quote.get("provenance")
 
         # Risk assessment
         if risk_assessor:

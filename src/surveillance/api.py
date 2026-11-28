@@ -125,26 +125,56 @@ def execute_stock_jav_probe(
             claim_text = f"Routine operational market disclosures and exchange filings for {sym}."
             claim_source = "MARKET_DISCLOSURE"
 
-    # 2. Build structured evidence sample preserving point-in-time invariants
-    latest_px = 1000.0
-    vol = 100000
-    if qn_pred and hasattr(qn_pred, "contributing_factors"):
-        vol = 500000 if qn_pred.contributing_factors.get("abnormal_volume", 0) > 0.5 else 100000
+    # 2. Build real structured evidence sample preserving point-in-time invariants
+    latest_px: float | None = None
+    change_pct: float | None = None
+    vol: int | None = None
+    delivery_pct: float | None = None
+    trend_vs_ema20 = "unavailable"
+    market_source = "market_data_unavailable"
+
+    try:
+        from src.ingest.market_data import load_ohlcv
+        from src.market.technical_analyzer import analyze_technicals
+
+        ohlcv_df = load_ohlcv(sym, start="2023-01-01", allow_synthetic=False, include_live_session=False)
+        if as_of_date and ohlcv_df is not None and not ohlcv_df.empty and "date" in ohlcv_df.columns:
+            cutoff = pd.Timestamp(as_of_date)
+            ohlcv_df = ohlcv_df[pd.to_datetime(ohlcv_df["date"]) <= cutoff].reset_index(drop=True)
+        if ohlcv_df is not None and not ohlcv_df.empty:
+            closes = ohlcv_df["close"].dropna()
+            if not closes.empty:
+                latest_px = round(float(closes.iloc[-1]), 2)
+                if len(closes) >= 2 and float(closes.iloc[-2]) > 0:
+                    change_pct = round(((float(closes.iloc[-1]) - float(closes.iloc[-2])) / float(closes.iloc[-2])) * 100.0, 2)
+            if "volume" in ohlcv_df.columns and pd.notna(ohlcv_df["volume"].iloc[-1]):
+                vol = int(ohlcv_df["volume"].iloc[-1])
+            if "delivery_pct" in ohlcv_df.columns and pd.notna(ohlcv_df["delivery_pct"].iloc[-1]):
+                delivery_pct = round(float(ohlcv_df["delivery_pct"].iloc[-1]), 2)
+            if "source" in ohlcv_df.columns and pd.notna(ohlcv_df["source"].iloc[0]):
+                market_source = str(ohlcv_df["source"].iloc[0])
+            tech = analyze_technicals(ohlcv_df, sym)
+            if tech.get("status") == "ok":
+                verdict_str = str(tech.get("verdict", "")).upper()
+                trend_vs_ema20 = "bullish" if "BUY" in verdict_str else ("bearish" if "SELL" in verdict_str else "neutral")
+    except Exception as exc:
+        logger.debug("Real market telemetry hydration skipped for JAV probe (%s): %s", sym, exc)
 
     sample_data = {
         "ticker": sym,
         "as_of": as_of_date or datetime.now(timezone.utc).isoformat(),
         "latest_price": latest_px,
-        "change_pct": 0.0,
+        "change_pct": change_pct,
         "volume": vol,
-        "delivery_pct": 35.0,
-        "technicals": {"trend_vs_ema20": "flat"},
+        "delivery_pct": delivery_pct,
+        "market_source": market_source,
+        "technicals": {"trend_vs_ema20": trend_vs_ema20},
         "risk_score": core_risk.get("score") if core_risk else None,
-        "risk_band": core_risk.get("band") if core_risk else "Low",
+        "risk_band": core_risk.get("band") if core_risk else "Unavailable",
         "is_surveillance": bool(events),
-        "news_headlines": [e.summary for e in events] if events else ["Routine compliance certificate filed on BSE"],
+        "news_headlines": [e.summary for e in events] if events else [],
         "social_signals": [claim_text],
-        "evidence_ids": [e.event_id for e in events] if events else [f"E_MKT_{sym}"],
+        "evidence_ids": [e.event_id for e in events] if events else [],
     }
 
     # 3. Capture GPU VRAM baseline
@@ -358,10 +388,9 @@ def analyze_stock_surveillance(
     sym = normalize_symbol(clean_ticker)
     eq = surveillance_universe.get_equity(sym)
     if not eq:
-        # Check if known symbol in general market
-        from src.market.universe_manager import get_stock_profile
-        profile = get_stock_profile(sym)
-        if not profile:
+        from src.market.universe_manager import get_or_assess_stock
+        profile = get_or_assess_stock(sym)
+        if not profile or profile.get("status") == "not_found":
             raise HTTPException(status_code=404, detail=f"Stock '{clean_ticker}' not found in universe")
 
     # 1. Run QN quantitative model inference (tabular features on CPU, fast ~5ms)
@@ -439,7 +468,9 @@ def analyze_stock_surveillance(
             "band": core_risk.get("band") if core_risk else "Unavailable",
             "contributions": core_risk.get("contributions") if core_risk else {},
             "reasons": core_risk.get("reasons") if core_risk else [],
+            "provenance": core_risk.get("provenance") if core_risk else None,
         },
+        "provenance": core_risk.get("provenance") if core_risk else None,
         "registered_evidence": [ev.to_dict() for ev in events],
         "jav_probe": jav_summary if include_jav else None,
         "jav_intelligence": jav_summary,
@@ -464,8 +495,9 @@ def run_stock_jav_probe_endpoint(
     sym = normalize_symbol(clean_ticker)
     eq = surveillance_universe.get_equity(sym)
     if not eq:
-        from src.market.universe_manager import get_stock_profile
-        if not get_stock_profile(sym):
+        from src.market.universe_manager import get_or_assess_stock
+        profile = get_or_assess_stock(sym)
+        if not profile or profile.get("status") == "not_found":
             raise HTTPException(status_code=404, detail=f"Stock '{clean_ticker}' not found in universe")
     claim = payload.claim if payload else None
     as_of = payload.as_of_date if payload else None

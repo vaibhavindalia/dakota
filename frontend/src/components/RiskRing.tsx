@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { API } from "@/lib/api";
 
 export type RiskRingProps = {
   score: number;
@@ -79,22 +80,40 @@ export default function RiskRing({
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const [expansionRateCount, setExpansionRateCount] = useState(0);
   const [trustFeedback, setTrustFeedback] = useState<"helpful" | "unclear" | null>(null);
+  const [trustError, setTrustError] = useState<string | null>(null);
+  const [trustSubmitting, setTrustSubmitting] = useState(false);
   const [activeTooltip, setActiveTooltip] = useState<string | null>(null);
 
   const activeWeights = weights || DEFAULT_WEIGHTS;
   const activeLabels = contribution_labels || DEFAULT_LABELS;
 
-  // Use passed contributions or estimate proportional fallback
-  const resolvedContributions: Record<string, number> =
-    contributions && Object.keys(contributions).length > 0
-      ? contributions
-      : {
-          coordination: Math.round(score * 0.25 * 10) / 10,
-          promoter: Math.round(score * 0.25 * 10) / 10,
-          market_footprint: Math.round(score * 0.2 * 10) / 10,
-          financial_integrity: Math.round(score * 0.15 * 10) / 10,
-          structure: Math.round(score * 0.15 * 10) / 10,
-        };
+  const hasVerifiedBreakdown = Boolean(contributions && Object.keys(contributions).length > 0);
+  const resolvedContributions: Record<string, number> = hasVerifiedBreakdown ? contributions! : {};
+
+  async function submitTrustFeedback(choice: "helpful" | "unclear") {
+    setTrustSubmitting(true);
+    setTrustError(null);
+    try {
+      const res = await fetch(`${API}/api/intelligence/feedback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          answer_id: `risk_${ticker || "unknown"}`,
+          query: `Risk breakdown clarity for ${ticker || "stock"} (score ${score})`,
+          feedback_type: choice,
+          notes: `score=${score}`,
+        }),
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      setTrustFeedback(choice);
+    } catch {
+      setTrustError("Could not submit feedback while backend is offline.");
+    } finally {
+      setTrustSubmitting(false);
+    }
+  }
 
   const isHigh = score >= 70;
   const isElevated = score >= 40 && score < 70;
@@ -291,52 +310,58 @@ export default function RiskRing({
               Pillar Weight & Component Breakdown
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {Object.entries(DEFAULT_WEIGHTS).map(([key, weight]) => {
-                const pts = resolvedContributions[key] ?? 0.0;
-                const ratioPct = Math.min(100, Math.round((pts / (weight || 1)) * 100));
-                const styling = GROUP_COLORS[key] || GROUP_COLORS.coordination;
-                const label = activeLabels[key] || DEFAULT_LABELS[key] || key;
+            {!hasVerifiedBreakdown ? (
+              <div className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] p-4 text-xs text-amber-200/80">
+                Detailed per-pillar contribution breakdown is unavailable for this cached assessment. Trigger a fresh assessment to compute exact component scores.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {Object.entries(DEFAULT_WEIGHTS).map(([key, weight]) => {
+                  const pts = resolvedContributions[key] ?? 0.0;
+                  const ratioPct = Math.min(100, Math.round((pts / (weight || 1)) * 100));
+                  const styling = GROUP_COLORS[key] || GROUP_COLORS.coordination;
+                  const label = activeLabels[key] || DEFAULT_LABELS[key] || key;
 
-                return (
-                  <div
-                    key={key}
-                    className={`rounded-2xl border p-4 transition ${
-                      pts > 0 ? "border-white/10 bg-white/[0.02]" : "border-white/5 bg-black/40 opacity-70"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-white truncate">{label}</div>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <span className="rounded bg-white/5 border border-white/10 px-1.5 py-0.2 text-[10px] font-mono text-zinc-400">
-                            Model Weight: {weight}%
+                  return (
+                    <div
+                      key={key}
+                      className={`rounded-2xl border p-4 transition ${
+                        pts > 0 ? "border-white/10 bg-white/[0.02]" : "border-white/5 bg-black/40 opacity-70"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-white truncate">{label}</div>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            <span className="rounded bg-white/5 border border-white/10 px-1.5 py-0.2 text-[10px] font-mono text-zinc-400">
+                              Model Weight: {weight}%
+                            </span>
+                            <span className="text-[11px] text-zinc-500">
+                              {pts === 0 ? "Clean / No Signals" : `${ratioPct}% of max weight`}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="text-right shrink-0">
+                          <span className={`text-sm font-extrabold font-mono ${pts > 0 ? styling.text : "text-zinc-500"}`}>
+                            {pts.toFixed(1)}
                           </span>
-                          <span className="text-[11px] text-zinc-500">
-                            {pts === 0 ? "Clean / No Signals" : `${ratioPct}% of max weight`}
-                          </span>
+                          <span className="text-xs text-zinc-500"> / {weight} pts</span>
                         </div>
                       </div>
 
-                      <div className="text-right shrink-0">
-                        <span className={`text-sm font-extrabold font-mono ${pts > 0 ? styling.text : "text-zinc-500"}`}>
-                          {pts.toFixed(1)}
-                        </span>
-                        <span className="text-xs text-zinc-500"> / {weight} pts</span>
+                      {/* Horizontal Component Progress Bar */}
+                      <div className="mt-2.5 h-2 w-full rounded-full bg-zinc-800 overflow-hidden">
+                        <div
+                          style={{ width: `${ratioPct}%` }}
+                          className={`h-full rounded-full transition-all duration-500 ${styling.bar}`}
+                        />
                       </div>
                     </div>
-
-                    {/* Horizontal Component Progress Bar */}
-                    <div className="mt-2.5 h-2 w-full rounded-full bg-zinc-800 overflow-hidden">
-                      <div
-                        style={{ width: `${ratioPct}%` }}
-                        className={`h-full rounded-full transition-all duration-500 ${styling.bar}`}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* 3. REASONS & REGULATORY OVERRIDE ARGUMENTS */}
@@ -357,36 +382,41 @@ export default function RiskRing({
             </div>
           )}
 
-          {/* 4. TRUST & ARGUMENT VERIFICATION SURVEY (Addresses trust metric) */}
+          {/* 4. ASSESSMENT CLARITY FEEDBACK */}
           <div className="rounded-2xl border border-sky-500/20 bg-sky-950/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <div>
               <div className="font-semibold text-sky-200">
-                Self-Reported Trust & Argument Validity
+                Explanation Clarity Feedback
               </div>
               <div className="text-[11px] text-sky-300/70">
-                Does this contribution breakdown help explain why the stock received a {score} score?
+                Does this contribution breakdown clearly explain the {score} score?
               </div>
+              {trustError && (
+                <div className="mt-1 text-[11px] text-amber-300">{trustError}</div>
+              )}
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
               {trustFeedback === null ? (
                 <>
                   <button
-                    onClick={() => setTrustFeedback("helpful")}
-                    className="rounded-lg border border-emerald-400/40 bg-emerald-500/20 px-3 py-1 font-semibold text-emerald-300 hover:bg-emerald-500/30 transition"
+                    disabled={trustSubmitting}
+                    onClick={() => submitTrustFeedback("helpful")}
+                    className="rounded-lg border border-emerald-400/40 bg-emerald-500/20 px-3 py-1 font-semibold text-emerald-300 hover:bg-emerald-500/30 disabled:opacity-50 transition"
                   >
                     👍 Clear & Trustworthy
                   </button>
                   <button
-                    onClick={() => setTrustFeedback("unclear")}
-                    className="rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1 font-semibold text-zinc-300 hover:bg-zinc-700 transition"
+                    disabled={trustSubmitting}
+                    onClick={() => submitTrustFeedback("unclear")}
+                    className="rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1 font-semibold text-zinc-300 hover:bg-zinc-700 disabled:opacity-50 transition"
                   >
                     🤔 Need more data
                   </button>
                 </>
               ) : (
                 <span className="font-semibold text-emerald-300 flex items-center gap-1.5">
-                  <span>✓</span> Feedback logged • Trust recorded
+                  <span>✓</span> Feedback saved ({trustFeedback})
                 </span>
               )}
             </div>

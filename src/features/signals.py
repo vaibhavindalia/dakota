@@ -136,12 +136,16 @@ def promoter_signals(ticker: str, as_of: pd.Timestamp) -> SignalResult:
         live_sh = load_live_shareholding(ticker)
         if not live_sh.empty:
             lrow = live_sh.iloc[-1]
-            delta_val = lrow.get("promoter_delta_pp")
-            dumping = str(lrow.get("promoter_dumping_flag", "False")) == "True"
-            if dumping or (delta_val is not None and float(delta_val) <= -5.0):
-                r.add(15, "Promoter sold " + str(abs(float(delta_val))) + "pp of holding last quarter (live data: promoter dumping alert)")
-            elif delta_val is not None and float(delta_val) <= -2.0:
-                r.add(7, "Promoter reduced holding by " + str(abs(float(delta_val))) + "pp (live data)")
+            delta_val = pd.to_numeric(lrow.get("promoter_delta_pp"), errors="coerce")
+            dumping = str(lrow.get("promoter_dumping_flag", "False")).strip().lower() == "true"
+            if pd.notna(delta_val):
+                d_float = float(delta_val)
+                if dumping or d_float <= -5.0:
+                    r.add(15, f"Promoter sold {abs(d_float):.2f}pp of holding last quarter (live data: promoter dumping alert)")
+                elif d_float <= -2.0:
+                    r.add(7, f"Promoter reduced holding by {abs(d_float):.2f}pp (live data)")
+            elif dumping and pd.notna(lrow.get("promoter_pct")):
+                r.add(15, "Promoter dumping flag present on verified shareholding record")
     except Exception:
         pass
 
@@ -173,8 +177,13 @@ def market_footprint_signals(ticker: str, as_of: pd.Timestamp) -> SignalResult:
     """Market footprint (20): volume/delivery spike vs 20-day avg, circuit
     hits, price vs issue price, volatility & technical overbought momentum."""
     r = SignalResult(0, 20)
-    df = market_data.load_ohlcv(ticker)
-    df = df[df.date <= as_of]
+    try:
+        df = market_data.load_ohlcv(ticker, allow_synthetic=False)
+    except Exception:
+        return r
+    if df is None or df.empty or "date" not in df.columns:
+        return r
+    df = df[pd.to_datetime(df.date) <= as_of]
     if len(df) < 25:
         return r
 
@@ -273,16 +282,34 @@ def financial_integrity_signals(ticker: str, as_of: pd.Timestamp) -> SignalResul
 
     # Check live fundamentals (from free daily fetch via yfinance / Screener.in)
     try:
+        from src.ingest.free_data_fetcher import is_financial_sector
         live_fund = load_live_fundamentals(ticker)
         if not live_fund.empty:
             lf = live_fund.iloc[-1]
-            if str(lf.get("zero_revenue_flag", "False")) == "True":
-                r.add(5, "Company has near-zero revenue but significant market cap (shell company risk)")
-            if str(lf.get("high_debt_flag", "False")) == "True":
+            rev_val = pd.to_numeric(lf.get("revenue_cr"), errors="coerce")
+            debt_val = pd.to_numeric(lf.get("total_debt_cr"), errors="coerce")
+            mc_val = pd.to_numeric(lf.get("market_cap_cr"), errors="coerce")
+            is_fin = is_financial_sector(ticker, lf.get("sector"), lf.get("industry"))
+            if (
+                str(lf.get("zero_revenue_flag", "False")).strip().lower() == "true"
+                and pd.notna(rev_val)
+                and float(rev_val) < 1.0
+                and pd.notna(mc_val)
+                and float(mc_val) > 10.0
+            ):
+                r.add(5, "Company has reported revenue < Rs. 1 cr with significant market cap (shell company risk)")
+            if (
+                not is_fin
+                and str(lf.get("high_debt_flag", "False")).strip().lower() == "true"
+                and pd.notna(rev_val)
+                and pd.notna(debt_val)
+                and float(rev_val) > 0.5
+            ):
                 r.add(4, "Debt is more than 3x annual revenue (high leverage red flag)")
-            if str(lf.get("price_pump_flag", "False")) == "True":
-                pct = lf.get("price_52w_change_pct", "?")
-                r.add(6, "Stock price rose " + str(pct) + "pct in 52 weeks with weak fundamentals (pump pattern)")
+            if str(lf.get("price_pump_flag", "False")).strip().lower() == "true":
+                pct = lf.get("price_52w_change_pct")
+                if pd.notna(pct):
+                    r.add(6, f"Stock price rose {pct}pct in 52 weeks with weak fundamentals (pump pattern)")
     except Exception:
         pass
 

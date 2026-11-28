@@ -10,6 +10,8 @@ from typing import Any
 
 import pandas as pd
 
+from src.market.provenance import parse_mixed_dates
+
 
 def _norm(value: Any) -> str:
     return "".join(ch.lower() for ch in str(value) if ch.isalnum())
@@ -44,7 +46,7 @@ def load_local_index(index_name: str = "NIFTY 50", data_root: str | Path = "data
         if match.empty:
             continue
         rows.append(pd.DataFrame({
-            "date": pd.to_datetime(match[date_col], errors="coerce", dayfirst=True).dt.normalize(),
+            "date": parse_mixed_dates(match[date_col]),
             "close": pd.to_numeric(match[close_col], errors="coerce"),
         }))
 

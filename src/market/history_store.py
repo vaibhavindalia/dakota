@@ -20,6 +20,8 @@ from typing import Iterable
 
 import pandas as pd
 
+from src.market.provenance import atomic_write_text, parse_mixed_dates
+
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_RAW_ROOT = ROOT / "data" / "raw"
 DEFAULT_OUTPUT = ROOT / "data" / "market_history.csv"
@@ -70,31 +72,8 @@ def _first_existing(df: pd.DataFrame, names: Iterable[str]) -> str | None:
 
 
 def _parse_mixed_dates(series: pd.Series) -> pd.Series:
-    """Parse both ISO (YYYY-MM-DD) and day-first display dates safely."""
-    raw = series.astype(str).str.strip()
-    out = pd.Series(pd.NaT, index=series.index, dtype="datetime64[ns]")
-
-    iso_mask = raw.str.match(
-        r"^\d{4}[-/]\d{1,2}[-/]\d{1,2}(?:\s.*)?$",
-        na=False,
-    )
-
-    if iso_mask.any():
-        out.loc[iso_mask] = pd.to_datetime(
-            raw.loc[iso_mask],
-            errors="coerce",
-            dayfirst=False,
-        )
-
-    non_iso = ~iso_mask
-    if non_iso.any():
-        out.loc[non_iso] = pd.to_datetime(
-            raw.loc[non_iso],
-            errors="coerce",
-            dayfirst=True,
-        )
-
-    return out.dt.normalize()
+    """Delegate mixed ISO and day-first date parsing to canonical provenance helper."""
+    return parse_mixed_dates(series)
 
 
 def _date_from_columns(df: pd.DataFrame, names: Iterable[str]) -> pd.Series:
@@ -472,8 +451,11 @@ def build_market_history(
     history["ticker"] = history["ticker"].astype(str).str.strip().str.upper()
     history["trade_date"] = pd.to_datetime(history["trade_date"]).dt.normalize()
 
-    history = history[history["close"].notna()].copy()
-    history = history[history["volume"].fillna(0) >= 0].copy()
+    history = history[history["close"].notna() & (history["close"] > 0)].copy()
+    history = history[history["volume"].isna() | (history["volume"] >= 0)].copy()
+    history = history[
+        history["high"].isna() | history["low"].isna() | (history["high"] + 1e-4 >= history["low"])
+    ].copy()
 
     history = history[CANONICAL_COLUMNS].drop_duplicates(
         subset=["exchange", "ticker", "trade_date"],
@@ -484,8 +466,7 @@ def build_market_history(
     ).reset_index(drop=True)
 
     output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    history.to_csv(output_path, index=False)
+    atomic_write_text(output_path, history.to_csv(index=False), encoding="utf-8")
 
     return history
 

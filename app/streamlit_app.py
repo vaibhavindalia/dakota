@@ -68,15 +68,23 @@ with tab_screen:
         st.bar_chart(pd.Series(v["contributions"]).rename(index=GROUP_LABELS))
         for r in v["reasons"]:
             st.write("•", r)
-        with st.expander("Price & volume (cached/synthetic until live data is wired)"):
-            df = load_ohlcv(ticker).set_index("date")
-            st.line_chart(df[["close"]])
-            st.bar_chart(df[["volume"]].tail(60))
+        with st.expander("Price & volume (verified exchange cache / live feed only)"):
+            try:
+                df = load_ohlcv(ticker, allow_synthetic=False).set_index("date")
+                prov = getattr(df, "attrs", {}).get("provenance", {})
+                st.caption(
+                    f"Source: {prov.get('source', 'cache')} | Status: {prov.get('status', 'cached')} | "
+                    f"As of: {prov.get('timestamp', 'N/A')}"
+                )
+                st.line_chart(df[["close"]])
+                st.bar_chart(df[["volume"]].tail(60))
+            except Exception as exc:
+                st.warning(f"Real market data unavailable for {ticker}: {exc}")
 
 # --------------------------------------------------------------- Campaign map
 with tab_map:
     st.subheader("Campaign Map")
-    st.warning("Replayed synthetic data — demonstration only. "
+    st.warning("SYNTHETIC REPLAY DEMO ONLY — Not real market data. "
                "Dakota never scrapes private groups.", icon="⚠️")
     feed = similarity.make_replay_feed()
     clusters = similarity.campaign_clusters(feed)

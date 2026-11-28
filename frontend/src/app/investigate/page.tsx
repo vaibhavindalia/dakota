@@ -41,6 +41,7 @@ type Risk = {
   raw_score?: number;
   available_score_points?: number;
   components?: Record<string, number>;
+  contributions?: Record<string, number>;
   reasons?: string[];
   method?: string;
   disclaimer?: string;
@@ -176,8 +177,7 @@ function SmallStat({ label, value }: { label: string; value: string }) {
 }
 
 function ProviderPill({ provider }: { provider: SourceStatus }) {
-  const isInstagram = provider.key?.toLowerCase() === "instagram" || provider.label?.toLowerCase() === "instagram";
-  const displayStatus = isInstagram ? "testing_phases" : provider.status;
+  const displayStatus = provider.status || "unavailable";
 
   return (
     <div className={`rounded-xl border px-3 py-2 ${statusTone(displayStatus)}`}>
@@ -211,31 +211,31 @@ function getProviders(item: LiveItem | null): SourceStatus[] {
     {
       key: "news",
       label: "News",
-      status: news.status || "unknown",
+      status: news.status || "unavailable",
       detail: news.article_count != null ? `${news.article_count} articles` : "Coverage unavailable",
     },
     {
       key: "reddit",
       label: "Reddit",
-      status: reddit.status || "unknown",
+      status: reddit.status || "unavailable",
       detail: reddit.result_count != null ? `${reddit.result_count} results` : "Coverage unavailable",
     },
     {
       key: "x",
       label: "X",
-      status: x.status || "unknown",
+      status: x.status || "unavailable",
       detail: x.result_count != null ? `${x.result_count} posts` : "Provider not connected",
     },
     {
       key: "instagram",
       label: "Instagram",
-      status: "testing_phases",
-      detail: instagram.result_count != null ? `${instagram.result_count} media` : "Active in testing phase",
+      status: instagram.status || "unavailable",
+      detail: instagram.result_count != null ? `${instagram.result_count} media` : (instagram.error || "Connector unavailable"),
     },
     {
       key: "stocktwits",
       label: "StockTwits",
-      status: stocktwits.status || "unknown",
+      status: stocktwits.status || "unavailable",
       detail: stocktwits.result_count != null ? `${stocktwits.result_count} results` : "Provider not connected",
     },
   ];
@@ -290,11 +290,10 @@ function FeedCard({ item, onOpen }: { item: LiveItem; onOpen: (item: LiveItem) =
 
 function ProviderDetail({ label, provider }: { label: string; provider?: Provider }) {
   const p = provider || {};
-  const isInstagram = label.toLowerCase() === "instagram";
-  const status = isInstagram ? "testing_phases" : (p.status || "unknown");
+  const status = p.status || "unavailable";
   const count = p.result_count ?? (Array.isArray(p.results) ? p.results.length : undefined);
   const observations = p.observations || [];
-  const error = isInstagram ? null : p.error;
+  const error = p.error;
 
   return (
     <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
@@ -308,15 +307,6 @@ function ProviderDetail({ label, provider }: { label: string; provider?: Provide
         {count != null ? `${count} result${count === 1 ? "" : "s"}` : "No result count available"}
       </div>
       {error ? <div className="mt-3 rounded-lg bg-red-400/[0.06] p-3 text-xs text-red-100/70">{error}</div> : null}
-      {isInstagram && (
-        <div className="mt-3 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.06] p-3 text-xs text-emerald-200/90 flex items-center gap-2">
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-          </span>
-          <span>Instagram hashtag discovery adapter is active in testing phase.</span>
-        </div>
-      )}
       {observations.slice(0, 2).map((obs, index) => (
         <div key={`${obs.signal || "obs"}-${index}`} className="mt-3 text-xs text-white/50">• {obs.text}</div>
       ))}
@@ -496,13 +486,16 @@ function ManualSummary({ manual }: { manual: ManualResult }) {
 
       <JevForensicPanel jev={manual?.jev || manual?.investigation?.jev || manual?.investigations?.[0]?.jev} />
 
-      {risk.components ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {Object.entries(risk.components).map(([key, value]) => (
-            <SmallStat key={key} label={human(key)} value={fmt(value, 1)} />
-          ))}
-        </div>
-      ) : null}
+      {(() => {
+        const compMap = risk.components || risk.contributions;
+        return compMap && Object.keys(compMap).length > 0 ? (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {Object.entries(compMap).map(([key, value]) => (
+              <SmallStat key={key} label={human(key)} value={fmt(value, 1)} />
+            ))}
+          </div>
+        ) : null;
+      })()}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <ProviderDetail label="News" provider={evidence.news} />
@@ -590,11 +583,16 @@ function DetailPanel({ item, onClose }: { item: LiveItem; onClose: () => void })
           </div>
         ) : null}
 
-        {risk?.components ? (
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {Object.entries(risk.components).map(([key, value]) => <SmallStat key={key} label={human(key)} value={fmt(value, 1)} />)}
-          </div>
-        ) : null}
+        {(() => {
+          const detailComps = risk?.components || risk?.contributions;
+          return detailComps && Object.keys(detailComps).length > 0 ? (
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {Object.entries(detailComps).map(([key, value]) => (
+                <SmallStat key={key} label={human(key)} value={fmt(value, 1)} />
+              ))}
+            </div>
+          ) : null;
+        })()}
 
         {risk?.reasons?.length ? (
           <div className="mt-6">

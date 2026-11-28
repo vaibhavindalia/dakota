@@ -137,6 +137,27 @@ def audit_stock_data(ticker: str) -> StockDataAuditRow:
             defect_notes="Parquet file contains 0 rows or lacks close price column.",
         )
 
+    if "synthetic" in df.columns and df["synthetic"].fillna(False).astype(bool).any():
+        return StockDataAuditRow(
+            ticker=clean_t,
+            target_ticker=target_t,
+            exchange=exchange,
+            company_name=name,
+            role=role,
+            segment=segment,
+            surveillance_flag=surv_flag,
+            is_usable=False,
+            provenance="SYNTHETIC_TEST_DATA",
+            row_count=len(df),
+            min_date=None,
+            max_date=None,
+            missing_sessions_count=0,
+            invalid_ohlc_count=0,
+            nonpositive_volume_count=0,
+            suspicious_jumps_count=0,
+            defect_notes="Rejected synthetic rows from production audit cache.",
+        )
+
     # Resolve date column
     date_col = None
     for c in ["trade_date", "date", "Date"]:

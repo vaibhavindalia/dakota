@@ -46,82 +46,112 @@ def evaluate_investment_stance(
     reasons = list(risk_data.get("reasons", []))
 
     # 2. Technical Trend Assessment
+    tech_available = True
     if technical_data is None:
         try:
             from src.ingest.market_data import load_ohlcv
             if df is None:
-                df = load_ohlcv(ticker, start="2023-01-01")
+                df = load_ohlcv(ticker, start="2023-01-01", allow_synthetic=False)
             technical_data = analyze_technicals(df, ticker)
+            if technical_data.get("status") in ("insufficient_data", "unavailable"):
+                tech_available = False
         except Exception as exc:
-            logger.debug("Technical analysis fallback for %s: %s", ticker, exc)
+            logger.warning("Technical data unavailable for %s: %s", ticker, exc)
+            tech_available = False
             technical_data = {
-                "verdict": "NEUTRAL",
-                "score": 0,
+                "status": "unavailable",
+                "verdict": "UNAVAILABLE",
+                "score": None,
                 "counts": {"buy": 0, "neutral": 0, "sell": 0},
-                "moving_averages": {"verdict": "NEUTRAL", "indicators": []},
-                "oscillators": {"verdict": "NEUTRAL", "indicators": []},
+                "moving_averages": {"verdict": "UNAVAILABLE", "indicators": []},
+                "oscillators": {"verdict": "UNAVAILABLE", "indicators": []},
             }
 
-    tech_verdict = str(technical_data.get("verdict", "NEUTRAL")).upper()
-    tech_score = int(technical_data.get("score", 0) or 0)
+    tech_verdict = str(technical_data.get("verdict", "UNAVAILABLE")).upper()
+    tech_score_raw = technical_data.get("score")
+    tech_score = int(tech_score_raw) if tech_score_raw is not None else None
     ma_indicators = technical_data.get("moving_averages", {}).get("indicators", [])
 
-    # Extract key technical signals
-    above_200_sma = True  # default optimistic if not yet calculated
-    above_50_ema = True
-    golden_cross = False
-    supertrend_bullish = True
-    cur_price = None
+    # Extract key technical signals — default None (unknown) rather than optimistic True
+    above_200_sma: bool | None = None
+    above_50_ema: bool | None = None
+    golden_cross: bool | None = None
+    supertrend_bullish: bool | None = None
 
-    for ind in ma_indicators:
-        name = ind.get("name", "")
-        act = ind.get("action", "")
-        if "SMA 200" in name:
-            above_200_sma = act == "BUY"
-        elif "EMA 50" in name:
-            above_50_ema = act == "BUY"
-        elif "Golden" in name:
-            golden_cross = act == "BUY"
-        elif "Supertrend" in name:
-            supertrend_bullish = act == "BUY"
+    if tech_available and ma_indicators:
+        for ind in ma_indicators:
+            name = ind.get("name", "")
+            act = ind.get("action", "")
+            if "SMA 200" in name:
+                above_200_sma = act == "BUY"
+            elif "EMA 50" in name:
+                above_50_ema = act == "BUY"
+            elif "Golden" in name:
+                golden_cross = act == "BUY"
+            elif "Supertrend" in name:
+                supertrend_bullish = act == "BUY"
 
-    # 3. Fundamental Health Assessment
+    # 3. Fundamental Health Assessment (preserve None when missing, exempt financial sector leverage)
+    def _opt_float(val: Any) -> float | None:
+        if val is None or pd.isna(val):
+            return None
+        try:
+            return float(val)
+        except (TypeError, ValueError):
+            return None
+
     fund_data: dict[str, Any] = {}
+    fund_prov: dict[str, Any] = {"status": "unavailable", "data_quality": "unavailable"}
     try:
-        from src.ingest.free_data_fetcher import load_live_fundamentals
+        from src.ingest.free_data_fetcher import is_financial_sector, load_live_fundamentals
         lf = load_live_fundamentals(ticker)
         if not lf.empty:
             fund_data = lf.iloc[-1].to_dict()
+            fund_prov = getattr(lf, "attrs", {}).get("provenance") or fund_prov
     except Exception:
-        pass
+        def is_financial_sector(t: str = "", s: str | None = None, i: str | None = None) -> bool:
+            return False
 
-    pe = fund_data.get("pe_ratio")
-    rev_cr = float(fund_data.get("revenue_cr", 0.0) or 0.0)
-    debt_cr = float(fund_data.get("total_debt_cr", 0.0) or 0.0)
-    profit_cr = float(fund_data.get("profit_cr", 0.0) or 0.0)
-    insider_pct = fund_data.get("insider_pct")
-    high_debt = bool(fund_data.get("high_debt_flag", False))
-    zero_rev = bool(fund_data.get("zero_revenue_flag", False))
+    pe = _opt_float(fund_data.get("pe_ratio"))
+    rev_cr = _opt_float(fund_data.get("revenue_cr"))
+    debt_cr = _opt_float(fund_data.get("total_debt_cr"))
+    profit_cr = _opt_float(fund_data.get("profit_cr"))
+    insider_pct = _opt_float(fund_data.get("insider_pct"))
+    sector = str(fund_data.get("sector") or "")
+    industry = str(fund_data.get("industry") or "")
+    is_fin = is_financial_sector(ticker, sector, industry)
+    high_debt = (
+        not is_fin
+        and str(fund_data.get("high_debt_flag", "")).lower() == "true"
+        and rev_cr is not None
+        and debt_cr is not None
+    )
+    zero_rev = (
+        str(fund_data.get("zero_revenue_flag", "")).lower() == "true"
+        and rev_cr is not None
+    )
 
-    if high_debt or (rev_cr > 10.0 and debt_cr > 2.5 * rev_cr):
+    if not fund_data or (rev_cr is None and profit_cr is None):
+        fund_status = "UNAVAILABLE"
+        fund_summary = "Verified financial statement data unavailable"
+    elif high_debt or (not is_fin and rev_cr is not None and rev_cr > 10.0 and debt_cr is not None and debt_cr > 2.5 * rev_cr):
         fund_status = "LEVERAGED"
         fund_summary = f"High leverage alert: Debt (Rs. {debt_cr:.0f} cr) exceeds 2.5x annual revenue"
-    elif profit_cr < -5.0 and rev_cr > 5.0:
+    elif profit_cr is not None and profit_cr < -5.0 and (rev_cr or 0.0) > 5.0:
         fund_status = "UNPROFITABLE"
         fund_summary = f"Negative net income (Loss of Rs. {abs(profit_cr):.0f} cr in latest reporting)"
-    elif zero_rev and not fund_data.get("notes", "").startswith("Screener"):
+    elif zero_rev and not str(fund_data.get("notes", "")).startswith("Screener"):
         fund_status = "SHELL_RISK"
-        fund_summary = "Near-zero reported revenue — potential shell or dormant operations"
-    elif profit_cr > 0.0:
+        fund_summary = "Reported revenue below Rs. 1 cr — potential shell or dormant operations"
+    elif profit_cr is not None and profit_cr > 0.0:
         fund_status = "HEALTHY"
-        pe_str = f"P/E {pe:.1f}" if pe else "Sound valuation"
+        pe_str = f"P/E {pe:.1f}" if pe is not None else "Valuation verified"
         fund_summary = f"Profitable operations (Rs. {profit_cr:.0f} cr net income, {pe_str})"
     else:
-        fund_status = "MODERATE"
-        fund_summary = "Stable institutional baseline with normal operating parameters"
+        fund_status = "INCOMPLETE"
+        fund_summary = "Partial financial metrics returned; complete income statement unavailable"
 
     # 4. Pillar Status Determination
-    # Forensic Pillar
     if score >= 70.0:
         forensic_status = "FAIL"
         forensic_summary = "High risk indicators: SEBI order, insider dumping, or coordinated tip scam"
@@ -133,7 +163,10 @@ def evaluate_investment_stance(
         forensic_summary = "Clean forensics: No SEBI sanctions, promoter dumping, or operator coordination"
 
     # Technical Pillar
-    if tech_verdict in ("STRONG BUY", "BUY"):
+    if not tech_available or tech_verdict == "UNAVAILABLE":
+        technical_status = "UNAVAILABLE"
+        tech_summary = "Historical OHLCV unavailable — technical indicators could not be computed"
+    elif tech_verdict in ("STRONG BUY", "BUY"):
         technical_status = "BULLISH"
         tech_summary = "Upward trend structure: Trading above key moving averages with bullish momentum"
     elif tech_verdict in ("SELL", "STRONG SELL"):
@@ -162,7 +195,7 @@ def evaluate_investment_stance(
             "Caution advised. Placed under exchange surveillance (GSM/ASM/T2T) or facing coordinated tip spikes. "
             "High risk of sudden liquidity freeze or circuit-lock traps."
         )
-    elif technical_status == "BULLISH" and fund_status in ("HEALTHY", "MODERATE"):
+    elif technical_status == "BULLISH" and fund_status == "HEALTHY":
         stance_key = "FAVORABLE_SETUP"
         stance_badge = "Favorable Setup"
         theme = "emerald"
@@ -179,6 +212,15 @@ def evaluate_investment_stance(
         guidance = (
             "Legitimate company with clean forensic safety, but market price is in an active correction or downtrend. "
             "Do not catch a falling knife — wait for price to reclaim its 50 EMA and Supertrend before entering."
+        )
+    elif technical_status == "UNAVAILABLE":
+        stance_key = "CONSOLIDATING_WATCHLIST"
+        stance_badge = "Insufficient Market Data"
+        theme = "sky"
+        title = "Watchlist — Market History Unavailable"
+        guidance = (
+            "No forensic red flags triggered, but historical market data is unavailable to verify price trend or liquidity. "
+            "Verify live exchange listing and financial filings before deploying capital."
         )
     else:
         stance_key = "CONSOLIDATING_WATCHLIST"
@@ -201,19 +243,27 @@ def evaluate_investment_stance(
         {
             "id": "trend_200_sma",
             "label": "Major Trend Alignment",
-            "passed": above_200_sma,
-            "detail": "Price holds above 200-day SMA" if above_200_sma else "Price is below 200-day SMA (Bear zone)",
+            "passed": bool(above_200_sma) if above_200_sma is not None else False,
+            "detail": (
+                "Market price history unavailable"
+                if above_200_sma is None
+                else ("Price holds above 200-day SMA" if above_200_sma else "Price is below 200-day SMA (Bear zone)")
+            ),
         },
         {
             "id": "supertrend",
             "label": "Supertrend (10, 3) Stance",
-            "passed": supertrend_bullish,
-            "detail": "Bullish trailing trendline" if supertrend_bullish else "Bearish trailing resistance",
+            "passed": bool(supertrend_bullish) if supertrend_bullish is not None else False,
+            "detail": (
+                "Supertrend indicator unavailable"
+                if supertrend_bullish is None
+                else ("Bullish trailing trendline" if supertrend_bullish else "Bearish trailing resistance")
+            ),
         },
         {
             "id": "balance_sheet",
             "label": "Solvent Balance Sheet",
-            "passed": fund_status != "LEVERAGED" and fund_status != "SHELL_RISK",
+            "passed": fund_status == "HEALTHY",
             "detail": fund_summary,
         },
         {
@@ -231,6 +281,7 @@ def evaluate_investment_stance(
         "theme": theme,
         "title": title,
         "actionable_guidance": guidance,
+        "fundamentals_provenance": fund_prov,
         "pillars": {
             "forensic": {
                 "name": "Forensic Safety (Dakota Shield)",

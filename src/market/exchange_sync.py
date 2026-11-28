@@ -1,14 +1,17 @@
-"""Real exchange-data sync helpers.
+"""Real exchange-data sync helpers with path-anchored storage and bounded calls.
 
-The project already uses the unofficial but current `nse` and `bse` Python
-clients to download public exchange reports into data/raw. Keep calls throttled,
-cache files, and reuse them instead of repeatedly downloading the same date.
+Uses the `nse` and `bse` Python clients to download public exchange reports into
+BASE_DIR/data/raw regardless of process working directory.
 """
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
+
+BASE_DIR = Path(__file__).resolve().parents[2]
+DEFAULT_NSE_ROOT = BASE_DIR / "data" / "raw" / "nse"
+DEFAULT_BSE_ROOT = BASE_DIR / "data" / "raw" / "bse"
 
 
 def _call_method(obj: Any, candidates: list[str], trade_date: datetime) -> Any:
@@ -28,9 +31,9 @@ def _call_method(obj: Any, candidates: list[str], trade_date: datetime) -> Any:
     return None
 
 
-def sync_nse(trade_date: date, root: str | Path = "data/raw/nse") -> dict[str, Any]:
-    root = Path(root)
-    root.mkdir(parents=True, exist_ok=True)
+def sync_nse(trade_date: date, root: str | Path | None = None) -> dict[str, Any]:
+    root_path = Path(root) if root is not None else DEFAULT_NSE_ROOT
+    root_path.mkdir(parents=True, exist_ok=True)
     try:
         from nse import NSE  # type: ignore
     except Exception as exc:
@@ -38,7 +41,7 @@ def sync_nse(trade_date: date, root: str | Path = "data/raw/nse") -> dict[str, A
 
     try:
         dt = datetime.combine(trade_date, datetime.min.time())
-        with NSE(download_folder=root, server=False) as client:
+        with NSE(download_folder=root_path, server=False) as client:
             results = {}
             results["bhavcopy"] = _call_method(client, ["equityBhavcopy", "equity_bhavcopy"], dt)
             results["delivery"] = _call_method(client, ["deliveryBhavcopy", "delivery_bhavcopy"], dt)
@@ -54,9 +57,9 @@ def sync_nse(trade_date: date, root: str | Path = "data/raw/nse") -> dict[str, A
         return {"status": "error", "exchange": "NSE", "trade_date": trade_date.isoformat(), "error": str(exc)}
 
 
-def sync_bse(trade_date: date, root: str | Path = "data/raw/bse") -> dict[str, Any]:
-    root = Path(root)
-    root.mkdir(parents=True, exist_ok=True)
+def sync_bse(trade_date: date, root: str | Path | None = None) -> dict[str, Any]:
+    root_path = Path(root) if root is not None else DEFAULT_BSE_ROOT
+    root_path.mkdir(parents=True, exist_ok=True)
     try:
         from bse import BSE  # type: ignore
     except Exception as exc:
@@ -64,7 +67,7 @@ def sync_bse(trade_date: date, root: str | Path = "data/raw/bse") -> dict[str, A
 
     try:
         dt = datetime.combine(trade_date, datetime.min.time())
-        with BSE(download_folder=root) as client:
+        with BSE(download_folder=root_path) as client:
             result = _call_method(client, ["equityBhavcopy", "equity_bhavcopy", "bhavcopy"], dt)
         return {
             "status": "connected" if result is not None else "no_data_returned",

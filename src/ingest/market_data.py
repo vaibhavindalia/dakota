@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import threading
 import time
 from datetime import date, datetime, timezone, timedelta
 from pathlib import Path
@@ -22,9 +23,20 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from src.market.provenance import (
+    atomic_write_parquet,
+    atomic_write_text,
+    make_provenance,
+    utc_now_iso,
+    validate_ohlcv_dataframe,
+)
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_DAILY_CACHE_TTL_MARKET_HOURS = 300
+NEGATIVE_FETCH_CACHE_TTL_SECONDS = 120.0
+_FAILED_FETCH_CACHE: dict[str, tuple[float, str]] = {}
+_FAILED_FETCH_LOCK = threading.Lock()
 
 CACHE_DIR = Path(__file__).resolve().parents[2] / "data" / "cache"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -142,7 +154,38 @@ def resolve_exchange_symbols(ticker: str) -> list[str]:
     return candidates
 
 
-def fetch_ohlcv(ticker: str, start: date, end: date) -> pd.DataFrame:
+def _sanitize_ohlcv_df(df: pd.DataFrame, date_col: str = "date") -> pd.DataFrame:
+    """Drop empty trailing rows and ensure canonical date ordering and OHLCV types."""
+    out = df.copy()
+    if date_col in out.columns:
+        out[date_col] = pd.to_datetime(out[date_col], errors="coerce")
+        if getattr(out[date_col].dt, "tz", None) is not None:
+            out[date_col] = out[date_col].dt.tz_localize(None)
+        out = out.dropna(subset=[date_col])
+    for col in ("open", "high", "low", "close", "volume"):
+        if col in out.columns:
+            out[col] = pd.to_numeric(out[col], errors="coerce")
+    if "close" in out.columns:
+        out = out.dropna(subset=["open", "high", "low", "close"])
+    if date_col in out.columns:
+        out = out.drop_duplicates(subset=[date_col], keep="last").sort_values(date_col).reset_index(drop=True)
+    return out
+
+
+def _slice_date_range(df: pd.DataFrame, start: date | str, end: date | str | None) -> pd.DataFrame:
+    if df is None or df.empty or "date" not in df.columns:
+        return df
+    out = df.copy()
+    out["date"] = pd.to_datetime(out["date"], errors="coerce")
+    start_ts = pd.Timestamp(start)
+    out = out[out["date"] >= start_ts]
+    if end is not None:
+        end_ts = pd.Timestamp(end)
+        out = out[out["date"] <= end_ts]
+    return out.sort_values("date").reset_index(drop=True)
+
+
+def fetch_ohlcv(ticker: str, start: date, end: date, *, force_refresh: bool = False) -> pd.DataFrame:
     """Live fetch via yfinance. Resolves correct exchange suffix (.NS, -SM.NS, .BO).
 
     Returns columns: date, open, high, low, close, volume, delivery_pct.
@@ -150,7 +193,15 @@ def fetch_ohlcv(ticker: str, start: date, end: date) -> pd.DataFrame:
     """
     import yfinance as yf
 
-    symbols = resolve_exchange_symbols(ticker)
+    clean = ticker.upper().strip()
+    now_ts = time.time()
+    if not force_refresh:
+        with _FAILED_FETCH_LOCK:
+            cached_fail = _FAILED_FETCH_CACHE.get(clean)
+            if cached_fail and (now_ts - cached_fail[0]) < NEGATIVE_FETCH_CACHE_TTL_SECONDS:
+                raise RuntimeError(cached_fail[1])
+
+    symbols = resolve_exchange_symbols(clean)
     last_err: Exception | None = None
 
     for symbol in symbols:
@@ -160,12 +211,13 @@ def fetch_ohlcv(ticker: str, start: date, end: date) -> pd.DataFrame:
                 start=str(start),
                 end=str(end + pd.Timedelta(days=1)),
                 auto_adjust=True,
+                timeout=8,
             )
             if hist.empty:
                 continue
 
             df = pd.DataFrame({
-                "date": hist.index.tz_localize(None),
+                "date": hist.index.tz_localize(None) if getattr(hist.index, "tz", None) is not None else hist.index,
                 "open": hist["Open"].values,
                 "high": hist["High"].values,
                 "low": hist["Low"].values,
@@ -173,110 +225,194 @@ def fetch_ohlcv(ticker: str, start: date, end: date) -> pd.DataFrame:
                 "volume": hist["Volume"].values,
                 "delivery_pct": np.nan,
             })
+            df = _sanitize_ohlcv_df(df, "date")
+            valid, issues = validate_ohlcv_dataframe(df, allow_synthetic=False, strict_ohlc=True)
+            if not valid:
+                last_err = RuntimeError(f"Invalid OHLCV from {symbol}: {'; '.join(issues)}")
+                continue
             df["synthetic"] = False
             df["source"] = f"yfinance:{symbol}"
+            df.attrs["provenance"] = make_provenance(
+                status="available",
+                source=f"yfinance:{symbol}",
+                timestamp=str(df["date"].max())[:19] if not df.empty else None,
+                is_synthetic=False,
+                data_quality="validated",
+            )
+            with _FAILED_FETCH_LOCK:
+                _FAILED_FETCH_CACHE.pop(clean, None)
             logger.info("Fetched %d rows for %s from yfinance (%s)", len(df), ticker, symbol)
             return df
         except Exception as exc:
             last_err = exc
             continue
 
-    raise RuntimeError(
+    err_msg = (
         f"yfinance could not fetch OHLCV for {ticker} "
         f"(tried {', '.join(symbols)}): {last_err}"
     )
+    with _FAILED_FETCH_LOCK:
+        _FAILED_FETCH_CACHE[clean] = (now_ts, err_msg)
+    raise RuntimeError(err_msg)
 
 
 def load_ohlcv(
     ticker: str,
     start: date | str = "2023-01-01",
     end: date | str | None = None,
-    allow_synthetic: bool = True,
+    allow_synthetic: bool = False,
     force_refresh: bool = False,
     include_live_session: bool = True,
 ) -> pd.DataFrame:
-    """Load OHLCV for a ticker: cache -> live -> synthetic (tests only).
+    """Load validated real OHLCV for a ticker: cache -> live fetch.
 
-    If cached data exists AND is real (synthetic=False), and force_refresh is False, use it.
-    If cached data is synthetic (old demo cache), discard it and fetch live.
-    If live fetch fails, fall back to synthetic ONLY when allow_synthetic=True.
+    Synthetic generation NEVER executes unless ``allow_synthetic=True`` is
+    explicitly passed by an offline test or replay harness.
     """
     clean_ticker = ticker.upper().strip()
     cache = _cache_path(clean_ticker)
     meta_file = _meta_path(clean_ticker)
-
-    # Use cache only if it contains real data and force_refresh is not requested
-    if cache.exists() and not force_refresh:
+    cached_meta: dict[str, Any] = {}
+    if meta_file.exists():
         try:
-            df = pd.read_parquet(cache)
-            if "synthetic" in df.columns and not df["synthetic"].any():
-                df["date"] = pd.to_datetime(df["date"])
-                if include_live_session:
-                    df = merge_live_intraday_session(df, clean_ticker)
-                return df.sort_values("date").reset_index(drop=True)
-            # Cache contains synthetic data — discard it, fetch real
-            logger.info("Discarding synthetic cache for %s, fetching real data", clean_ticker)
+            cached_meta = json.loads(meta_file.read_text(encoding="utf-8"))
         except Exception:
-            pass
+            cached_meta = {}
+
+    def _read_validated_cache() -> pd.DataFrame | None:
+        if not cache.exists():
+            return None
+        try:
+            cdf = pd.read_parquet(cache)
+            # Never serve synthetic cache unless caller explicitly opted in
+            is_syn_flag = (
+                "synthetic" in cdf.columns and cdf["synthetic"].fillna(False).astype(bool).any()
+            ) or bool(cached_meta.get("is_synthetic", False))
+            if is_syn_flag and not allow_synthetic:
+                logger.warning("Rejected synthetic cache rows for %s (allow_synthetic=False)", clean_ticker)
+                return None
+            if "synthetic" not in cdf.columns:
+                cdf["synthetic"] = False
+            cdf = _sanitize_ohlcv_df(cdf, "date")
+            valid, issues = validate_ohlcv_dataframe(cdf, allow_synthetic=allow_synthetic, strict_ohlc=True)
+            if not valid:
+                logger.warning("Rejected invalid Parquet cache for %s: %s", clean_ticker, "; ".join(issues))
+                return None
+            return cdf
+        except Exception as exc:
+            logger.warning("Failed reading Parquet cache for %s: %s", clean_ticker, exc)
+            return None
+
+    # Use cache only if it passes schema + OHLCV + synthetic-isolation validation
+    if cache.exists() and not force_refresh:
+        df = _read_validated_cache()
+        if df is not None:
+            if include_live_session and end is None and not df["synthetic"].fillna(False).astype(bool).any():
+                df = merge_live_intraday_session(df, clean_ticker)
+            sliced = _slice_date_range(df, start, end)
+            src = (
+                str(sliced["source"].iloc[0])
+                if "source" in sliced.columns and not sliced.empty
+                else cached_meta.get("source", "parquet_cache")
+            )
+            ts_str = str(sliced["date"].max())[:19] if not sliced.empty else None
+            sliced.attrs["provenance"] = make_provenance(
+                status=cached_meta.get("status", "available"),
+                source=src,
+                timestamp=ts_str,
+                fetched_at=cached_meta.get("retrieved_at"),
+                is_synthetic=False,
+                data_quality="validated",
+            )
+            return sliced
 
     # Try live fetch
     try:
-        df = fetch_ohlcv(clean_ticker, pd.Timestamp(start).date(),
-                         pd.Timestamp(end).date() if end else date.today())
+        df = fetch_ohlcv(
+            clean_ticker,
+            pd.Timestamp(start).date(),
+            pd.Timestamp(end).date() if end else date.today(),
+            force_refresh=force_refresh,
+        )
         if df is None or df.empty or "date" not in df.columns:
             raise RuntimeError(f"Malformed or empty OHLCV dataframe returned for {clean_ticker}")
-        df.to_parquet(cache)
+        atomic_write_parquet(df, cache)
+        now_iso = utc_now_iso()
+        is_open, _, _ = is_indian_market_open()
+        freshness_status = "live" if is_open else "cached"
+        last_date_str = str(df["date"].max())[:10] if not df.empty and "date" in df else None
+        src_val = str(df["source"].iloc[0]) if "source" in df.columns and not df.empty else "yfinance"
+        meta = {
+            "ticker": clean_ticker,
+            "exchange": "BSE" if src_val.endswith(".BO") else "NSE",
+            "retrieved_at": now_iso,
+            "fetched_at": now_iso,
+            "market_event_timestamp": last_date_str,
+            "status": freshness_status,
+            "source": src_val,
+            "provider": "yfinance",
+            "is_synthetic": False,
+            "data_quality": "validated",
+            "last_successful_sync": now_iso,
+            "last_error": None,
+        }
         try:
-            is_open, _, _ = is_indian_market_open()
-            freshness_status = "live" if is_open else "cached"
-            last_date_str = str(df["date"].max())[:10] if not df.empty and "date" in df else None
-            meta = {
-                "ticker": clean_ticker,
-                "exchange": "NSE",
-                "retrieved_at": datetime.now(timezone.utc).isoformat(),
-                "market_event_timestamp": last_date_str,
-                "status": freshness_status,
-                "source": "yfinance",
-                "last_successful_sync": datetime.now(timezone.utc).isoformat(),
-            }
-            meta_file.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+            atomic_write_text(meta_file, json.dumps(meta, indent=2), encoding="utf-8")
         except Exception:
             pass
     except Exception as exc:
         logger.warning("Live fetch failed for %s: %s", clean_ticker, exc)
-        # Re-check cache (even synthetic) before generating new synthetic
-        if cache.exists():
+        # Re-check cache ONLY if it contains validated NON-SYNTHETIC data (unless allow_synthetic=True)
+        fallback_df = _read_validated_cache()
+        if fallback_df is not None:
             try:
-                if meta_file.exists():
-                    try:
-                        m_obj = json.loads(meta_file.read_text(encoding="utf-8"))
-                    except Exception:
-                        m_obj = {}
-                else:
-                    m_obj = {"ticker": clean_ticker}
+                m_obj = dict(cached_meta) if cached_meta else {"ticker": clean_ticker}
                 m_obj["status"] = "stale"
                 m_obj["last_error"] = str(exc)
-                meta_file.write_text(json.dumps(m_obj), encoding="utf-8")
+                atomic_write_text(meta_file, json.dumps(m_obj, indent=2), encoding="utf-8")
             except Exception:
                 pass
+            if include_live_session and end is None:
+                fallback_df = merge_live_intraday_session(fallback_df, clean_ticker)
+            sliced = _slice_date_range(fallback_df, start, end)
+            ts_str = str(sliced["date"].max())[:19] if not sliced.empty else None
+            sliced.attrs["provenance"] = make_provenance(
+                status="stale",
+                source=cached_meta.get("source", "parquet_cache"),
+                timestamp=ts_str,
+                fetched_at=cached_meta.get("retrieved_at"),
+                is_synthetic=False,
+                data_quality="validated",
+                error=str(exc),
+            )
+            return sliced
 
-            try:
-                df = pd.read_parquet(cache)
-                df["date"] = pd.to_datetime(df["date"])
-                if include_live_session:
-                    df = merge_live_intraday_session(df, clean_ticker)
-                return df.sort_values("date").reset_index(drop=True)
-            except Exception:
-                pass
         if not allow_synthetic:
             raise
-        logger.warning("Falling back to synthetic OHLCV for %s (tests/offline only)", clean_ticker)
+
+        logger.warning("Generating synthetic OHLCV for %s (EXPLICIT allow_synthetic=True test/replay only)", clean_ticker)
         df = make_synthetic_ohlcv(clean_ticker, start, end)
 
     df["date"] = pd.to_datetime(df["date"])
-    if include_live_session and not df.empty and ("synthetic" not in df.columns or not df["synthetic"].any()):
+    is_syn = bool("synthetic" in df.columns and df["synthetic"].fillna(False).astype(bool).any())
+    if include_live_session and end is None and not df.empty and not is_syn:
         df = merge_live_intraday_session(df, clean_ticker)
-    return df.sort_values("date").reset_index(drop=True)
+    sliced = _slice_date_range(df, start, end)
+    src = (
+        str(sliced["source"].iloc[0])
+        if "source" in sliced.columns and not sliced.empty
+        else ("synthetic_ohlcv" if is_syn else "yfinance")
+    )
+    ts_str = str(sliced["date"].max())[:19] if not sliced.empty else None
+    sliced.attrs["provenance"] = make_provenance(
+        status="partial" if is_syn else "available",
+        source=src,
+        timestamp=ts_str,
+        fetched_at=utc_now_iso(),
+        is_synthetic=is_syn,
+        data_quality="synthetic_only" if is_syn else "validated",
+    )
+    return sliced
 
 
 def make_synthetic_ohlcv(ticker: str, start: date | str = "2023-01-01",
@@ -499,25 +635,14 @@ def fetch_intraday_ohlcv(ticker: str, interval: str = "5m") -> tuple[pd.DataFram
                 "synthetic": False,
             })
             
-            last_dt = hist[dt_col].iloc[-1]
+            df = _sanitize_ohlcv_df(df, "datetime")
+            valid_intra, intra_issues = validate_ohlcv_dataframe(df, allow_synthetic=False, strict_ohlc=True)
+            if not valid_intra:
+                last_err = RuntimeError(f"Invalid intraday OHLCV from {sym}: {'; '.join(intra_issues)}")
+                continue
 
-            # If market session is closed and last candle ends before official 15:30 close, append official 15:30 closing bar
-            if not is_open and last_dt.hour == 15 and last_dt.minute < 30 and interval_clean not in ("1h", "60m"):
-                final_close_dt = last_dt.replace(minute=30, second=0)
-                final_close_price = float(getattr(t.fast_info, "last_price", 0) or df["close"].iloc[-1])
-                close_row = pd.DataFrame([{
-                    "datetime": final_close_dt,
-                    "date": "15:30",
-                    "timestamp": final_close_dt.strftime("%Y-%m-%d %H:%M:%S"),
-                    "open": float(df["close"].iloc[-1]),
-                    "high": max(float(df["close"].iloc[-1]), final_close_price),
-                    "low": min(float(df["close"].iloc[-1]), final_close_price),
-                    "close": final_close_price,
-                    "volume": int(df["volume"].iloc[-1] // 2),
-                    "synthetic": False,
-                }])
-                df = pd.concat([df, close_row], ignore_index=True)
-                last_dt = final_close_dt
+            last_dt = pd.to_datetime(df["datetime"].iloc[-1])
+            now_iso = utc_now_iso()
 
             last_traded_at = (
                 last_dt.strftime("Today at %I:%M %p IST")
@@ -535,16 +660,28 @@ def fetch_intraday_ohlcv(ticker: str, interval: str = "5m") -> tuple[pd.DataFram
                 "symbol": sym,
                 "source": f"yfinance:{sym}",
                 "is_market_open": is_open,
+                "is_synthetic": False,
+                "data_quality": "validated",
                 "session_status": session_status,
                 "last_traded_at": last_traded_at,
                 "session_date": last_dt.strftime("%A, %b %d, %Y"),
                 "previous_close": prev_close,
-                "day_open": float(hist["Open"].iloc[0]),
+                "day_open": float(df["open"].iloc[0]),
                 "day_high": day_high,
                 "day_low": day_low,
                 "day_volume": day_volume,
                 "interval": interval,
                 "points_count": len(df),
+                "fetched_at": now_iso,
+                "retrieved_at": now_iso,
+                "provenance": make_provenance(
+                    status="available",
+                    source=f"yfinance:{sym}",
+                    timestamp=last_dt.isoformat(),
+                    fetched_at=now_iso,
+                    is_synthetic=False,
+                    data_quality="validated",
+                ),
             }
             
             _INTRADAY_CACHE[cache_key] = (now_ts, df, meta)
@@ -564,6 +701,8 @@ def merge_live_intraday_session(df_daily: pd.DataFrame, ticker: str) -> pd.DataF
     try:
         df_intraday, intra_meta = fetch_intraday_ohlcv(ticker)
         if df_intraday is None or df_intraday.empty:
+            return df_daily
+        if "synthetic" in df_intraday.columns and df_intraday["synthetic"].fillna(False).astype(bool).any():
             return df_daily
 
         if "datetime" in df_intraday.columns:
@@ -588,18 +727,19 @@ def merge_live_intraday_session(df_daily: pd.DataFrame, ticker: str) -> pd.DataF
             new_row = pd.DataFrame([{
                 "date": session_date,
                 "open": day_open,
-                "high": day_high,
-                "low": day_low,
+                "high": max(day_high, day_open, day_close),
+                "low": min(day_low, day_open, day_close),
                 "close": day_close,
-                "volume": day_volume,
+                "volume": max(0, day_volume),
                 "delivery_pct": np.nan,
                 "synthetic": False,
+                "source": intra_meta.get("source", "yfinance_intraday"),
             }])
             df_res = pd.concat([df_res, new_row], ignore_index=True)
         elif session_date == last_daily_date:
             idx = df_res.index[-1]
-            df_res.at[idx, "high"] = max(float(df_res.at[idx, "high"]), day_high)
-            df_res.at[idx, "low"] = min(float(df_res.at[idx, "low"]), day_low)
+            df_res.at[idx, "high"] = max(float(df_res.at[idx, "high"]), day_high, day_close)
+            df_res.at[idx, "low"] = min(float(df_res.at[idx, "low"]), day_low, day_close)
             df_res.at[idx, "close"] = day_close
             df_res.at[idx, "volume"] = max(int(df_res.at[idx, "volume"]), day_volume)
 
@@ -616,8 +756,8 @@ def make_synthetic_intraday(
     last_traded_at: str | None = None,
     interval: str = "5m",
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
-    """Generates clean realistic session candles anchoring to real recorded close when exchange halts trading."""
-    is_open, default_status, _ = is_indian_market_open()
+    """Explicit test/offline replay intraday generator — NEVER call in production paths."""
+    logger.warning("Generating SYNTHETIC intraday OHLCV for %s (non-production test/replay only)", ticker)
     rng = np.random.default_rng(abs(hash(ticker)) % (2**32))
     
     freq_map = {
@@ -638,7 +778,8 @@ def make_synthetic_intraday(
         "1hour": "60min",
     }
     freq = freq_map.get(interval.lower().strip(), "5min")
-    times = pd.date_range("2026-10-09 09:15", "2026-10-09 15:30", freq=freq)
+    session_day = date.today().isoformat()
+    times = pd.date_range(f"{session_day} 09:15", f"{session_day} 15:30", freq=freq)
     n = len(times)
     
     drift = rng.normal(0, 0.003, n).cumsum()
@@ -660,31 +801,47 @@ def make_synthetic_intraday(
         "low": np.round(low_vals, 2),
         "close": np.round(close_vals, 2),
         "volume": vol_vals,
-        "synthetic": False,
+        "synthetic": True,
+        "source": "synthetic_replay",
     })
     
-    final_status = session_status or (
-        "🟢 LIVE MARKET SESSION" if is_open else "Market Closed • Friday Session (Reopens Mon 09:15 AM IST)"
-    )
-    final_traded_at = last_traded_at or "Oct 09, 2026 at 03:30 PM IST (Market Close)"
+    final_status = session_status or "Synthetic Replay (Test/Demo Only — Not Live Market Data)"
+    final_traded_at = last_traded_at or None
+    now_iso = utc_now_iso()
     
     meta = {
         "ticker": ticker.upper(),
-        "symbol": f"{ticker.upper()}",
-        "source": "exchange_history",
-        "is_market_open": is_open,
+        "symbol": ticker.upper(),
+        "source": "synthetic_replay",
+        "is_market_open": False,
+        "is_synthetic": True,
+        "data_quality": "synthetic_only",
         "session_status": final_status,
         "last_traded_at": final_traded_at,
-        "session_date": "Friday, Oct 09, 2026",
+        "session_date": session_day,
         "previous_close": round(base_price, 2),
         "interval": interval,
         "points_count": n,
+        "fetched_at": now_iso,
+        "retrieved_at": now_iso,
+        "provenance": make_provenance(
+            status="partial",
+            source="synthetic_replay",
+            timestamp=session_day,
+            fetched_at=now_iso,
+            is_synthetic=True,
+            data_quality="synthetic_only",
+        ),
     }
     return df, meta
 
 
-def load_intraday_ohlcv(ticker: str, interval: str = "5m", allow_synthetic: bool = True) -> tuple[pd.DataFrame, dict[str, Any]]:
-    """Loads intraday OHLCV for a ticker, using live yfinance with automatic handling for suspended stocks."""
+def load_intraday_ohlcv(
+    ticker: str,
+    interval: str = "5m",
+    allow_synthetic: bool = False,
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Load real intraday OHLCV via yfinance; raises on unavailability unless allow_synthetic=True."""
     ticker_clean = ticker.upper().strip()
     try:
         return fetch_intraday_ohlcv(ticker_clean, interval=interval)
@@ -694,7 +851,7 @@ def load_intraday_ohlcv(ticker: str, interval: str = "5m", allow_synthetic: bool
             raise
         
         base_price = 150.0
-        last_recorded_date = "Oct 09, 2026 at 03:30 PM IST (Market Close)"
+        last_recorded_date = None
         is_sebi_suspended = ticker_clean in ["CLOUD", "VARANIUM", "TRAFIKSOL"]
         is_merger_suspended = ticker_clean in ["JBCHEPHARM"]
         
@@ -702,21 +859,23 @@ def load_intraday_ohlcv(ticker: str, interval: str = "5m", allow_synthetic: bool
             cache = _cache_path(ticker_clean)
             if cache.exists():
                 daily_df = pd.read_parquet(cache)
-                if not daily_df.empty and "close" in daily_df:
+                if not daily_df.empty and "close" in daily_df and (
+                    "synthetic" not in daily_df.columns or not daily_df["synthetic"].fillna(False).astype(bool).any()
+                ):
                     base_price = float(daily_df["close"].dropna().iloc[-1])
                     if "date" in daily_df:
                         last_d = pd.to_datetime(daily_df["date"]).max()
-                        last_recorded_date = last_d.strftime("%b %d, %Y at 03:30 PM IST (Market Close)")
+                        last_recorded_date = last_d.strftime("%b %d, %Y at 03:30 PM IST (Daily Close)")
         except Exception:
             pass
             
         status = (
-            "Trading Suspended by Exchange (SEBI Regulatory Order)"
+            "Synthetic Replay (SEBI Regulatory Order — Non-Production Test Data)"
             if is_sebi_suspended
             else (
-                "Trading Suspended by Exchange (Scheme of Amalgamation)"
+                "Synthetic Replay (Scheme of Amalgamation — Non-Production Test Data)"
                 if is_merger_suspended
-                else "Market Closed • Friday Session Close (Reopens Mon 09:15 AM IST)"
+                else "Synthetic Replay (Test/Demo Only — Not Live Market Data)"
             )
         )
         

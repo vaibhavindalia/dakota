@@ -37,16 +37,18 @@ function NavbarInner() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [timeStr, setTimeStr] = useState("");
-  const [marketStatus, setMarketStatus] = useState("NSE/BSE CLOSED");
+  const [localSessionStatus, setLocalSessionStatus] = useState("NSE/BSE CLOSED");
+  const [apiMarketStatus, setApiMarketStatus] = useState<string | null>(null);
+  const [lastSyncTs, setLastSyncTs] = useState<string | null>(null);
 
-  // Real-time IST Clock & Market Status
+  // Real-time IST Clock (kept separate so it never overwrites API session status)
   useEffect(() => {
     function updateClock() {
       const now = new Date();
       // IST is UTC+5:30
       const utc = now.getTime() + now.getTimezoneOffset() * 60000;
       const istDate = new Date(utc + 3600000 * 5.5);
-      
+
       const hours = istDate.getHours();
       const minutes = istDate.getMinutes();
       const day = istDate.getDay();
@@ -55,7 +57,7 @@ function NavbarInner() {
       const totalMinutes = hours * 60 + minutes;
       const isOpen = isWeekday && totalMinutes >= 9 * 60 + 15 && totalMinutes <= 15 * 60 + 30;
 
-      setMarketStatus(isOpen ? "LIVE TRADING SESSION" : "MARKET CLOSED (OFF-SESSION)");
+      setLocalSessionStatus(isOpen ? "LIVE TRADING SESSION" : "MARKET CLOSED (OFF-SESSION)");
 
       setTimeStr(
         istDate.toLocaleTimeString("en-IN", {
@@ -90,7 +92,10 @@ function NavbarInner() {
             setIndices(data.indices);
           }
           if (data?.session_status) {
-            setMarketStatus(data.session_status);
+            setApiMarketStatus(data.session_status);
+          }
+          if (data?.last_sync_timestamp) {
+            setLastSyncTs(data.last_sync_timestamp);
           }
         }
 
@@ -99,7 +104,7 @@ function NavbarInner() {
           setUnreadAlerts(d?.summary?.active_alerts ?? 0);
         }
       } catch {
-        // Fallback to local clock status
+        // Keep unavailable indicator when backend/feed is offline
       }
     }
     loadIndicesAndAlerts();
@@ -107,6 +112,7 @@ function NavbarInner() {
     return () => clearInterval(interval);
   }, []);
 
+  const marketStatus = apiMarketStatus || localSessionStatus;
   const nifty = indices["NIFTY 50"];
   const sensex = indices["SENSEX"];
   const vix = indices["INDIA VIX"];
@@ -140,51 +146,83 @@ function NavbarInner() {
               </div>
 
               <div className="flex items-center gap-4">
-                <span className="text-slate-400">
+                <span className="text-slate-400" title={nifty?.status ? `Status: ${nifty.status}` : "Index feed unavailable"}>
                   NIFTY 50:{" "}
-                  <span className={(nifty?.change_pct ?? 0) >= 0 ? "text-emerald-400 font-semibold" : "text-rose-400 font-semibold"}>
-                    {nifty?.last_price != null ? nifty.last_price.toLocaleString("en-IN") : "25,014.10"}
-                  </span>{" "}
-                  <span className={`text-[10px] ${(nifty?.change_pct ?? 0) >= 0 ? "text-emerald-500/80" : "text-rose-500/80"}`}>
-                    {nifty?.change_pct != null ? `${nifty.change_pct >= 0 ? "+" : ""}${nifty.change_pct}%` : "+0.22%"}
-                  </span>
+                  {nifty?.last_price != null ? (
+                    <>
+                      <span className={(nifty?.change_pct ?? 0) >= 0 ? "text-emerald-400 font-semibold" : "text-rose-400 font-semibold"}>
+                        {nifty.last_price.toLocaleString("en-IN")}
+                      </span>{" "}
+                      {nifty?.change_pct != null && (
+                        <span className={`text-[10px] ${(nifty.change_pct ?? 0) >= 0 ? "text-emerald-500/80" : "text-rose-500/80"}`}>
+                          {nifty.change_pct >= 0 ? "+" : ""}{nifty.change_pct}%
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="text-slate-500">Unavailable</span>
+                  )}
                 </span>
-                <span className="text-slate-400">
+                <span className="text-slate-400" title={sensex?.status ? `Status: ${sensex.status}` : "Index feed unavailable"}>
                   SENSEX:{" "}
-                  <span className={(sensex?.change_pct ?? 0) >= 0 ? "text-emerald-400 font-semibold" : "text-rose-400 font-semibold"}>
-                    {sensex?.last_price != null ? sensex.last_price.toLocaleString("en-IN") : "81,688.45"}
-                  </span>{" "}
-                  <span className={`text-[10px] ${(sensex?.change_pct ?? 0) >= 0 ? "text-emerald-500/80" : "text-rose-500/80"}`}>
-                    {sensex?.change_pct != null ? `${sensex.change_pct >= 0 ? "+" : ""}${sensex.change_pct}%` : "+0.18%"}
-                  </span>
+                  {sensex?.last_price != null ? (
+                    <>
+                      <span className={(sensex?.change_pct ?? 0) >= 0 ? "text-emerald-400 font-semibold" : "text-rose-400 font-semibold"}>
+                        {sensex.last_price.toLocaleString("en-IN")}
+                      </span>{" "}
+                      {sensex?.change_pct != null && (
+                        <span className={`text-[10px] ${(sensex.change_pct ?? 0) >= 0 ? "text-emerald-500/80" : "text-rose-500/80"}`}>
+                          {sensex.change_pct >= 0 ? "+" : ""}{sensex.change_pct}%
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="text-slate-500">Unavailable</span>
+                  )}
                 </span>
-                <span className="text-slate-400">
+                <span className="text-slate-400" title={vix?.status ? `Status: ${vix.status}` : "Index feed unavailable"}>
                   INDIA VIX:{" "}
-                  <span className="text-cyan-400 font-semibold">
-                    {vix?.last_price != null ? vix.last_price.toFixed(2) : "13.12"}
-                  </span>{" "}
-                  <span className="text-cyan-500/80 text-[10px]">
-                    {vix?.change_pct != null ? `${vix.change_pct >= 0 ? "+" : ""}${vix.change_pct}%` : "-2.45%"}
-                  </span>
+                  {vix?.last_price != null ? (
+                    <>
+                      <span className="text-cyan-400 font-semibold">
+                        {vix.last_price.toFixed(2)}
+                      </span>{" "}
+                      {vix?.change_pct != null && (
+                        <span className="text-cyan-500/80 text-[10px]">
+                          {vix.change_pct >= 0 ? "+" : ""}{vix.change_pct}%
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="text-slate-500">Unavailable</span>
+                  )}
                 </span>
-                <span className="hidden lg:inline text-slate-400">
+                <span className="hidden lg:inline text-slate-400" title={bankNifty?.status ? `Status: ${bankNifty.status}` : "Index feed unavailable"}>
                   BANK NIFTY:{" "}
-                  <span className={(bankNifty?.change_pct ?? 0) >= 0 ? "text-emerald-400 font-semibold" : "text-rose-400 font-semibold"}>
-                    {bankNifty?.last_price != null ? bankNifty.last_price.toLocaleString("en-IN") : "51,280.00"}
-                  </span>{" "}
-                  <span className={`text-[10px] ${(bankNifty?.change_pct ?? 0) >= 0 ? "text-emerald-500/80" : "text-rose-500/80"}`}>
-                    {bankNifty?.change_pct != null ? `${bankNifty.change_pct >= 0 ? "+" : ""}${bankNifty.change_pct}%` : "+0.35%"}
-                  </span>
+                  {bankNifty?.last_price != null ? (
+                    <>
+                      <span className={(bankNifty?.change_pct ?? 0) >= 0 ? "text-emerald-400 font-semibold" : "text-rose-400 font-semibold"}>
+                        {bankNifty.last_price.toLocaleString("en-IN")}
+                      </span>{" "}
+                      {bankNifty?.change_pct != null && (
+                        <span className={`text-[10px] ${(bankNifty.change_pct ?? 0) >= 0 ? "text-emerald-500/80" : "text-rose-500/80"}`}>
+                          {bankNifty.change_pct >= 0 ? "+" : ""}{bankNifty.change_pct}%
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="text-slate-500">Unavailable</span>
+                  )}
                 </span>
               </div>
             </div>
 
             <div className="flex items-center gap-3 shrink-0">
-              <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-slate-300">
+              <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-slate-300" title={lastSyncTs ? `Last sync: ${lastSyncTs}` : undefined}>
                 {marketStatus}
               </span>
               <span className="text-slate-400 font-medium">
-                {timeStr || "09:15:00 IST"}
+                {timeStr || "--:--:-- IST"}
               </span>
             </div>
           </div>

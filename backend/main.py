@@ -310,11 +310,21 @@ def research_event_dataset_status() -> dict[str, Any]:
 def connector_status() -> dict[str, Any]:
     from src.market.auto_sync import market_sync_worker
     from src.alerts.engine import alert_engine
+    from src.market.provenance import make_provenance, utc_now_iso
+    ms_status = market_sync_worker.get_status()
     return {
         "status": "ok",
         "connectors": public_status(),
-        "market_sync": market_sync_worker.get_status(),
+        "market_sync": ms_status,
         "alerts": alert_engine.get_status(),
+        "provenance": make_provenance(
+            status="available",
+            source="dakota_connectors_registry",
+            timestamp=ms_status.get("last_sync_timestamp"),
+            fetched_at=utc_now_iso(),
+            is_synthetic=False,
+            data_quality="validated",
+        ),
         "notes": {
             "nse_bse": "Automatic bounded polling worker active for live/intraday quotes and indices; daily Bhavcopy via /api/market/sync.",
             "telegram": "Preserved behind TELEGRAM_ENABLED master flag (disabled by default).",
@@ -351,15 +361,26 @@ async def market_sync_trigger(background: bool = True) -> dict[str, Any]:
 @app.get("/api/market/indices", dependencies=[Depends(require_api_auth)])
 def market_indices() -> dict[str, Any]:
     from src.market.auto_sync import market_sync_worker
+    from src.market.provenance import make_provenance, utc_now_iso
     indices = market_sync_worker.get_indices()
     status = market_sync_worker.get_status()
+    last_sync = status.get("last_sync_timestamp")
+    has_any = any(isinstance(v, dict) and v.get("last_price") is not None for v in (indices or {}).values())
     return {
         "status": "ok",
         "indices": indices,
         "market_open": status.get("is_market_open", False),
         "session_status": status.get("session_status", ""),
         "market_time_ist": status.get("market_time_ist", ""),
-        "last_sync_timestamp": status.get("last_sync_timestamp"),
+        "last_sync_timestamp": last_sync,
+        "provenance": make_provenance(
+            status="available" if has_any else "unavailable",
+            source="yfinance:indices",
+            timestamp=last_sync,
+            fetched_at=utc_now_iso(),
+            is_synthetic=False,
+            data_quality="validated" if has_any else "unavailable",
+        ),
     }
 
 
@@ -619,14 +640,24 @@ def tip_check(request: TipRequest) -> dict[str, Any]:
 
 @app.post("/api/investigate", dependencies=[Depends(require_api_auth)])
 def investigate(request: TipRequest) -> dict[str, Any]:
+    from src.market.provenance import make_provenance, utc_now_iso
     try:
         classification = classify_message(request.tip)
-        return investigate_message(
+        res = investigate_message(
             request.tip,
             classification,
             data_root=str(RAW_DATA_ROOT),
             source_label=request.source,
         )
+        if isinstance(res, dict) and "provenance" not in res:
+            res["provenance"] = make_provenance(
+                status="available",
+                source=request.source or "investigate_pipeline",
+                fetched_at=utc_now_iso(),
+                is_synthetic=False,
+                data_quality="validated",
+            )
+        return res
     except Exception as exc:
         raise HTTPException(
             status_code=500,
@@ -1168,11 +1199,24 @@ def stock_detail(
     except Exception:
         pass
 
+    from src.market.provenance import make_provenance, utc_now_iso
+    df_fresh = data.get("data_freshness", "cached")
+    mkt_ts = data.get("market_data_as_of")
+    prov = make_provenance(
+        status="stale" if df_fresh == "stale" else ("unavailable" if df_fresh == "unavailable" else "available"),
+        source=data.get("data_source") or "yfinance",
+        timestamp=mkt_ts,
+        fetched_at=data.get("calculated_at") or utc_now_iso(),
+        is_synthetic=False,
+        data_quality="validated" if df_fresh != "unavailable" else "incomplete",
+    )
+
     return {
         "ticker": ticker_clean,
         "meta": meta,
         "risk": risk,
         "decision": decision,
+        "provenance": prov,
         **data,
     }
 
@@ -1274,13 +1318,15 @@ def sync_stock_batch(limit: int = 10) -> dict[str, Any]:
 
 @app.get("/api/stocks/{ticker}/chart", dependencies=[Depends(require_api_auth)])
 def stock_chart(ticker: str, period: str = "3m", interval: str = "5m") -> dict[str, Any]:
+    from src.market.provenance import make_provenance, utc_now_iso
     ticker = _clean_ticker(ticker)
     is_intraday = period.lower() in ("1d", "today", "live")
+    fallback_reason: str | None = None
 
     if is_intraday:
         try:
             from src.ingest.market_data import load_intraday_ohlcv, load_ohlcv
-            df, meta = load_intraday_ohlcv(ticker, interval=interval, allow_synthetic=True)
+            df, meta = load_intraday_ohlcv(ticker, interval=interval, allow_synthetic=False)
             if df is not None and not df.empty:
                 df = df.sort_values("datetime").reset_index(drop=True)
                 # Compute indicator overlays for intraday chart
@@ -1342,10 +1388,10 @@ def stock_chart(ticker: str, period: str = "3m", interval: str = "5m") -> dict[s
                 first_pt = points[0] if points else None
                 prev_close = meta.get("previous_close")
                 if not prev_close or prev_close <= 0:
-                    prev_close = first_pt["open"] if first_pt else (latest["close"] if latest else 1.0)
+                    prev_close = first_pt["open"] if first_pt else (latest["close"] if latest else None)
 
-                change = round(latest["close"] - prev_close, 2) if latest else 0.0
-                change_pct = round((change / prev_close) * 100, 2) if prev_close else 0.0
+                change = round(latest["close"] - prev_close, 2) if (latest and prev_close) else None
+                change_pct = round((change / prev_close) * 100, 2) if (change is not None and prev_close) else None
 
                 day_high = round(float(meta.get("day_high") or df["high"].max()), 2) if not df.empty else None
                 day_low = round(float(meta.get("day_low") or df["low"].min()), 2) if not df.empty else None
@@ -1354,7 +1400,7 @@ def stock_chart(ticker: str, period: str = "3m", interval: str = "5m") -> dict[s
 
                 high_52w, low_52w, avg_vol = None, None, 0
                 try:
-                    daily_df = load_ohlcv(ticker, start="2023-01-01")
+                    daily_df = load_ohlcv(ticker, start="2023-01-01", allow_synthetic=False, include_live_session=False)
                     if daily_df is not None and not daily_df.empty:
                         year_df = daily_df.tail(252)
                         high_52w = round(float(year_df["high"].max()), 2) if "high" in year_df else None
@@ -1374,16 +1420,27 @@ def stock_chart(ticker: str, period: str = "3m", interval: str = "5m") -> dict[s
                     "supertrend_dir": latest.get("supertrend_dir") if latest else 1,
                 }
 
+                ret_at = meta.get("fetched_at") or meta.get("retrieved_at") or utc_now_iso()
+                prov = make_provenance(
+                    status="available",
+                    source=meta.get("source") or "yfinance",
+                    timestamp=meta.get("last_traded_at"),
+                    fetched_at=ret_at,
+                    is_synthetic=False,
+                    data_quality="validated",
+                )
                 return {
                     "ticker": ticker,
                     "period": "1d",
                     "interval": interval,
                     "is_intraday": True,
+                    "is_synthetic": False,
+                    "status": "available",
                     "is_market_open": meta.get("is_market_open", False),
                     "session_status": meta.get("session_status", ""),
                     "market_time_ist": meta.get("market_time_ist", ""),
-                    "last_traded_at": meta.get("last_traded_at", "Oct 09, 2026 at 03:30 PM IST"),
-                    "session_date": meta.get("session_date", "Friday, Oct 09, 2026"),
+                    "last_traded_at": meta.get("last_traded_at"),
+                    "session_date": meta.get("session_date"),
                     "latest_price": latest["close"] if latest else None,
                     "prev_close": round(prev_close, 2) if prev_close else None,
                     "day_open": day_open,
@@ -1398,26 +1455,19 @@ def stock_chart(ticker: str, period: str = "3m", interval: str = "5m") -> dict[s
                     "overlays_latest": overlays_latest,
                     "points": points,
                     "data_freshness": "live" if meta.get("is_market_open") else "cached",
-                    "retrieved_at": meta.get("retrieved_at") or datetime.now(timezone.utc).isoformat(),
+                    "retrieved_at": ret_at,
                     "provider": meta.get("source") or "yfinance",
+                    "provenance": prov,
                 }
         except Exception as exc:
-            logger.error("Error generating intraday chart for %s: %s", ticker, exc)
+            logger.warning("Intraday chart unavailable for %s (%s); falling back to real daily sessions", ticker, exc)
+            fallback_reason = str(exc)
 
     try:
-        from src.ingest.market_data import load_ohlcv
-        df = load_ohlcv(ticker, start="2023-01-01")
+        from src.ingest.market_data import get_daily_cache_status, load_ohlcv
+        df = load_ohlcv(ticker, start="2023-01-01", allow_synthetic=False, include_live_session=False)
         if df is None or df.empty:
-            return {
-                "ticker": ticker,
-                "points": [],
-                "latest_price": None,
-                "change": 0.0,
-                "change_pct": 0.0,
-                "high_52w": None,
-                "low_52w": None,
-                "volume": 0,
-            }
+            raise RuntimeError(f"No historical sessions available for {ticker}")
 
         df = df.sort_values("date").reset_index(drop=True)
         # Compute indicator overlays for chart on full history
@@ -1437,7 +1487,7 @@ def stock_chart(ticker: str, period: str = "3m", interval: str = "5m") -> dict[s
         df["supertrend"] = st_vals
         df["supertrend_dir"] = st_dirs
 
-        period_days = {"1m": 30, "3m": 90, "6m": 180, "1y": 365, "all": len(df)}
+        period_days = {"1m": 30, "3m": 90, "6m": 180, "1y": 365, "all": len(df), "1d": 30}
         limit = period_days.get(period.lower(), 90)
         sliced = df.tail(limit)
 
@@ -1480,8 +1530,8 @@ def stock_chart(ticker: str, period: str = "3m", interval: str = "5m") -> dict[s
 
         latest = points[-1] if points else None
         prev = points[-2] if len(points) >= 2 else latest
-        change = round(latest["close"] - prev["close"], 2) if latest and prev else 0.0
-        change_pct = round((change / prev["close"]) * 100, 2) if prev and prev["close"] else 0.0
+        change = round(latest["close"] - prev["close"], 2) if latest and prev else None
+        change_pct = round((change / prev["close"]) * 100, 2) if (change is not None and prev and prev["close"]) else None
 
         year_df = df.tail(252)
         high_52w = round(float(year_df["high"].max()), 2) if not year_df.empty and "high" in year_df else None
@@ -1499,19 +1549,35 @@ def stock_chart(ticker: str, period: str = "3m", interval: str = "5m") -> dict[s
             "supertrend_dir": latest.get("supertrend_dir") if latest else 1,
         }
 
-        from src.ingest.market_data import get_daily_cache_status
         cache_stat = get_daily_cache_status(ticker)
         freshness_status = cache_stat.get("status", "cached")
         meta_info = cache_stat.get("meta", {})
-        retrieved_at = meta_info.get("retrieved_at")
+        retrieved_at = meta_info.get("retrieved_at") or utc_now_iso()
+        prov = getattr(df, "attrs", {}).get("provenance") or make_provenance(
+            status="stale" if freshness_status == "stale" else "available",
+            source=meta_info.get("source", "yfinance"),
+            timestamp=latest["date"] if latest else None,
+            fetched_at=retrieved_at,
+            is_synthetic=False,
+            data_quality="validated",
+            error=fallback_reason,
+        )
 
+        session_note = (
+            "Intraday feed unavailable — showing latest verified daily sessions"
+            if is_intraday
+            else "Historical Daily Sessions"
+        )
         return {
             "ticker": ticker,
             "period": period,
             "is_intraday": False,
-            "session_status": "Historical Daily Sessions",
-            "last_traded_at": f"{latest['date']} at 03:30 PM IST" if latest else "",
-            "session_date": latest["date"] if latest else "",
+            "is_synthetic": False,
+            "status": "available",
+            "fallback_reason": "intraday_unavailable" if is_intraday else None,
+            "session_status": session_note,
+            "last_traded_at": f"{latest['date']} (Daily Close)" if latest else None,
+            "session_date": latest["date"] if latest else None,
             "latest_price": latest["close"] if latest else None,
             "change": change,
             "change_pct": change_pct,
@@ -1523,29 +1589,84 @@ def stock_chart(ticker: str, period: str = "3m", interval: str = "5m") -> dict[s
             "data_freshness": freshness_status,
             "retrieved_at": retrieved_at,
             "provider": meta_info.get("provider", "yfinance"),
+            "provenance": prov,
         }
     except Exception as exc:
-        raise HTTPException(
-            status_code=500,
-            detail=safe_error_detail(exc, "Chart data unavailable", context="stock_chart"),
-        ) from exc
+        logger.warning("No real OHLCV chart data available for %s: %s", ticker, exc)
+        return {
+            "ticker": ticker,
+            "period": period,
+            "is_intraday": False,
+            "is_synthetic": False,
+            "status": "unavailable",
+            "session_status": "Market Data Unavailable (Delisted / Suspended / Provider Offline)",
+            "last_traded_at": None,
+            "session_date": None,
+            "points": [],
+            "latest_price": None,
+            "change": None,
+            "change_pct": None,
+            "high_52w": None,
+            "low_52w": None,
+            "avg_volume": None,
+            "data_freshness": "unavailable",
+            "retrieved_at": utc_now_iso(),
+            "provider": None,
+            "error": "Historical and intraday market data are currently unavailable for this symbol.",
+            "provenance": make_provenance(
+                status="unavailable",
+                source="market_data_unavailable",
+                is_synthetic=False,
+                data_quality="unavailable",
+                error=str(exc),
+            ),
+        }
 
 
 @app.get("/api/stocks/{ticker}/technicals", dependencies=[Depends(require_api_auth)])
 def stock_technicals(ticker: str, tip_markers: int = 0) -> dict[str, Any]:
+    from src.market.provenance import make_provenance, utc_now_iso
     ticker = _clean_ticker(ticker)
     try:
         from src.ingest.market_data import load_ohlcv
         from src.market.technical_analyzer import analyze_technicals, evaluate_tip_divergence
-        df = load_ohlcv(ticker, start="2023-01-01")
+        df = load_ohlcv(ticker, start="2023-01-01", allow_synthetic=False)
         analysis = analyze_technicals(df, ticker)
         divergence = evaluate_tip_divergence(ticker, analysis, tip_markers=tip_markers)
-        return {**analysis, "divergence": divergence}
+        prov = getattr(df, "attrs", {}).get("provenance") or make_provenance(
+            status="available",
+            source="market_data",
+            timestamp=str(df["date"].max())[:19] if not df.empty and "date" in df.columns else None,
+            is_synthetic=False,
+            data_quality="validated",
+        )
+        return {**analysis, "divergence": divergence, "provenance": prov}
     except Exception as exc:
-        raise HTTPException(
-            status_code=500,
-            detail=safe_error_detail(exc, "Technical analysis failed", context="stock_technicals"),
-        ) from exc
+        logger.warning("Technical analysis unavailable for %s: %s", ticker, exc)
+        return {
+            "ticker": ticker,
+            "status": "unavailable",
+            "verdict": "UNAVAILABLE",
+            "score": None,
+            "counts": {"buy": 0, "neutral": 0, "sell": 0, "total": 0},
+            "moving_averages": {"verdict": "UNAVAILABLE", "counts": {"buy": 0, "neutral": 0, "sell": 0}, "indicators": []},
+            "oscillators": {"verdict": "UNAVAILABLE", "counts": {"buy": 0, "neutral": 0, "sell": 0}, "indicators": []},
+            "summary_text": "Market history unavailable for technical computation.",
+            "divergence": {
+                "divergence_risk": "UNKNOWN",
+                "technical_verdict": "UNAVAILABLE",
+                "technical_score": None,
+                "rationale": "Historical price series unavailable.",
+            },
+            "provenance": make_provenance(
+                status="unavailable",
+                source="market_data_unavailable",
+                fetched_at=utc_now_iso(),
+                is_synthetic=False,
+                data_quality="unavailable",
+                error=str(exc),
+            ),
+        }
 
 
 @app.get("/api/portfolio", dependencies=[Depends(require_api_auth)])
@@ -1628,14 +1749,22 @@ def add_holding(request: HoldingRequest) -> dict[str, Any]:
 
 
 @app.delete("/api/portfolio/holdings/{ticker}", dependencies=[Depends(require_admin_auth)])
-def delete_holding(ticker: str) -> dict[str, Any]:
+def delete_holding(ticker: str, exchange: str | None = None) -> dict[str, Any]:
     clean_ticker = _clean_ticker(ticker)
+    clean_ex = _clean_exchange(exchange) if exchange else None
     items = _load_portfolio()
-    new_items = [item for item in items if str(item.get("ticker", "")).upper() != clean_ticker]
+    new_items = [
+        item
+        for item in items
+        if not (
+            str(item.get("ticker", "")).upper() == clean_ticker
+            and (clean_ex is None or str(item.get("exchange", "NSE")).upper() == clean_ex)
+        )
+    ]
     if len(new_items) == len(items):
         raise HTTPException(status_code=404, detail="Holding not found")
     _save_portfolio(new_items)
-    return {"deleted": clean_ticker, "count": len(new_items)}
+    return {"deleted": clean_ticker, "exchange": clean_ex, "count": len(new_items)}
 
 
 # ==============================================================================

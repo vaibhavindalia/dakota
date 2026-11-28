@@ -53,23 +53,39 @@ type ChartResponse = {
   ticker: string;
   period: string;
   interval?: string;
+  status?: string;
   is_intraday?: boolean;
+  is_synthetic?: boolean;
   is_market_open?: boolean;
+  fallback_reason?: string | null;
   session_status?: string;
   market_time_ist?: string;
-  last_traded_at?: string;
-  session_date?: string;
+  last_traded_at?: string | null;
+  session_date?: string | null;
   latest_price: number | null;
   prev_close?: number | null;
   day_open?: number | null;
   day_high?: number | null;
   day_low?: number | null;
   day_volume?: number | null;
-  change: number;
-  change_pct: number;
+  change: number | null;
+  change_pct: number | null;
   high_52w: number | null;
   low_52w: number | null;
-  avg_volume: number;
+  avg_volume: number | null;
+  data_freshness?: string;
+  retrieved_at?: string;
+  provider?: string | null;
+  error?: string;
+  provenance?: {
+    status?: string;
+    source?: string | null;
+    timestamp?: string | null;
+    fetched_at?: string | null;
+    is_synthetic?: boolean;
+    data_quality?: string;
+    error?: string | null;
+  };
   overlays_latest?: OverlaysLatest;
   points: ChartPoint[];
 };
@@ -302,7 +318,7 @@ export default function StockChart({
             >
               {formatPrice(data?.latest_price)}
             </span>
-            {data?.latest_price != null && (
+            {data?.latest_price != null && data.change != null && data.change_pct != null && (
               <span
                 className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-sm font-semibold ${isUp ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"
                   }`}
@@ -312,10 +328,21 @@ export default function StockChart({
                 {data.change_pct.toFixed(2)}%)
               </span>
             )}
-            <span className="text-xs text-white/40">
-              {data?.is_intraday ? "NSE Real-time Intraday" : "Real Exchange History"}
+            <span className="text-xs text-white/50">
+              {data?.status === "unavailable"
+                ? "Market Data Unavailable"
+                : data?.is_intraday
+                ? `Intraday (${data.provider || "yfinance"})`
+                : `Historical (${data?.provider || "yfinance"}${data?.data_freshness ? ` • ${data.data_freshness}` : ""})`}
             </span>
           </div>
+          {(data?.retrieved_at || data?.provenance?.source) && (
+            <div className="mt-1 text-[11px] font-mono text-white/35">
+              Source: {data?.provenance?.source || data?.provider || "yfinance"}
+              {data?.retrieved_at ? ` • Updated: ${data.retrieved_at.slice(0, 19).replace("T", " ")} UTC` : ""}
+              {data?.fallback_reason ? " • Intraday fallback to daily close" : ""}
+            </div>
+          )}
         </div>
 
         {/* Timeframe selector, Indicators toggle & Actions */}
@@ -629,8 +656,19 @@ export default function StockChart({
         )}
 
         {error && (
-          <div className="flex h-full w-full items-center justify-center rounded-xl bg-rose-500/[0.05] text-sm text-rose-400">
+          <div className="flex h-full w-full items-center justify-center rounded-xl border border-rose-500/20 bg-rose-500/[0.05] p-6 text-center text-sm text-rose-400">
             {error}
+          </div>
+        )}
+
+        {!loading && !error && (!data || data.points.length === 0 || data.status === "unavailable") && (
+          <div className="flex h-full w-full flex-col items-center justify-center rounded-xl border border-amber-500/20 bg-amber-500/[0.04] p-6 text-center">
+            <div className="text-sm font-semibold text-amber-300">
+              {data?.session_status || `Market Data Unavailable for ${ticker}`}
+            </div>
+            <div className="mt-1.5 max-w-md text-xs text-white/50">
+              {data?.error || data?.provenance?.error || "No verified exchange price bars exist for this symbol or date range. Synthetic chart candles are disabled in production."}
+            </div>
           </div>
         )}
 

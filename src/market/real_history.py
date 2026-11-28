@@ -26,9 +26,12 @@ from typing import Any
 
 import pandas as pd
 
+from src.market.provenance import atomic_write_text, parse_mixed_dates
+
 ROOT = Path(__file__).resolve().parents[2]
 REAL_DIR = ROOT / "data" / "real"
 REAL_DIR.mkdir(parents=True, exist_ok=True)
+NSE_EQUITY_SERIES = {"EQ", "SM", "BE", "ST", "BZ", ""}
 
 
 @dataclass
@@ -89,8 +92,11 @@ def _numeric(df: pd.DataFrame, column: str | None) -> pd.Series:
 
 def _normalise_nse_day(df: pd.DataFrame, ticker: str, trade_date: date) -> pd.DataFrame:
     symbol_col = _pick(df, "SYMBOL", "TckrSymb")
+    series_col = _pick(df, "SERIES", "SctySrs")
     if symbol_col is not None:
-        mask = df[symbol_col].astype(str).str.upper().eq(ticker.upper())
+        mask = df[symbol_col].astype(str).str.upper().str.strip().eq(ticker.upper().strip())
+        if series_col is not None:
+            mask = mask & df[series_col].astype(str).str.upper().str.strip().isin(NSE_EQUITY_SERIES)
         df = df.loc[mask].copy()
 
     if df.empty:
@@ -104,7 +110,6 @@ def _normalise_nse_day(df: pd.DataFrame, ticker: str, trade_date: date) -> pd.Da
     volume_col = _pick(df, "TTL_TRD_QNTY", "TtlTradgVol")
     delivery_qty_col = _pick(df, "DELIV_QTY")
     delivery_pct_col = _pick(df, "DELIV_PER")
-    series_col = _pick(df, "SERIES", "SctySrs")
     isin_col = _pick(df, "ISIN")
 
     out = pd.DataFrame({
@@ -122,6 +127,7 @@ def _normalise_nse_day(df: pd.DataFrame, ticker: str, trade_date: date) -> pd.Da
         "delivery_quantity": _numeric(df, delivery_qty_col),
         "delivery_pct": _numeric(df, delivery_pct_col),
     })
+    out = out[out["close"].notna() & (out["close"] > 0)].copy()
     return out.reset_index(drop=True)
 
 
@@ -209,10 +215,10 @@ def _normalise_bse_history(df: pd.DataFrame, ticker: str) -> pd.DataFrame:
     if df is None or df.empty:
         return pd.DataFrame()
 
-    date_col = _pick(df, "DATE", "TRADE_DATE", "TRADDT", "TRADDT")
+    date_col = _pick(df, "DATE", "TRADE_DATE", "TRADDT")
     open_col = _pick(df, "OPEN", "OPEN_PRICE", "OPNPRC", "OpnPric")
     high_col = _pick(df, "HIGH", "HIGH_PRICE", "HGHPRC", "HghPric")
-    low_col = _pick(df, "LOW", "LOW_PRICE", "LTP", "LwPric")
+    low_col = _pick(df, "LOW", "LOW_PRICE", "LOWPRC", "LwPric")
     close_col = _pick(df, "CLOSE", "CLOSE_PRICE", "CLS_PRC", "ClsPric")
     prev_col = _pick(df, "PREV_CLOSE", "PREVCLOSE", "PrvsClsgPric")
     volume_col = _pick(df, "VOLUME", "TTL_TRD_QNTY", "TtlTradgVol")
@@ -225,7 +231,7 @@ def _normalise_bse_history(df: pd.DataFrame, ticker: str) -> pd.DataFrame:
     out = pd.DataFrame({
         "exchange": "BSE",
         "ticker": ticker.upper(),
-        "trade_date": pd.to_datetime(df[date_col], errors="coerce").dt.normalize(),
+        "trade_date": parse_mixed_dates(df[date_col]),
         "series": "",
         "isin": "",
         "open": _numeric(df, open_col),
@@ -238,9 +244,10 @@ def _normalise_bse_history(df: pd.DataFrame, ticker: str) -> pd.DataFrame:
         "delivery_pct": float("nan"),
     })
 
+    out = out.dropna(subset=["trade_date", "close"])
+    out = out[out["close"] > 0]
     return (
-        out.dropna(subset=["trade_date", "close"])
-        .drop_duplicates(subset=["exchange", "ticker", "trade_date"])
+        out.drop_duplicates(subset=["exchange", "ticker", "trade_date"], keep="last")
         .sort_values("trade_date")
         .reset_index(drop=True)
     )
@@ -284,7 +291,7 @@ def fetch_bse_history(
             "BSE returned no matching daily rows.",
         )
 
-    out.to_csv(path, index=False)
+    atomic_write_text(path, out.to_csv(index=False), encoding="utf-8")
 
     return FetchResult(
         "BSE",
@@ -330,14 +337,12 @@ def fetch_nifty50_history(
 
     out = raw.copy()
     out.columns = [str(c).strip().lower().replace(" ", "_") for c in out.columns]
-    out["trade_date"] = pd.to_datetime(
-        out.get("date", out.columns[0]),
-        errors="coerce",
-    ).dt.normalize()
+    date_series = out["date"] if "date" in out.columns else out.iloc[:, 0]
+    out["trade_date"] = parse_mixed_dates(date_series)
 
     path = REAL_DIR / "nifty50_daily.csv"
-    out = out.dropna(subset=["trade_date"]).sort_values("trade_date")
-    out.to_csv(path, index=False)
+    out = out.dropna(subset=["trade_date"]).drop_duplicates(subset=["trade_date"], keep="last").sort_values("trade_date")
+    atomic_write_text(path, out.to_csv(index=False), encoding="utf-8")
 
     return {
         "status": "ok",

@@ -122,12 +122,14 @@ def assess(ticker: str, as_of: str | date | pd.Timestamp | None = None,
 
     from datetime import datetime, timezone
     from src.ingest.market_data import get_daily_cache_status
+    from src.market.provenance import make_provenance
 
     cache_status = get_daily_cache_status(ticker)
     now_iso = datetime.now(timezone.utc).isoformat()
     meta_info = cache_status.get("meta") or {}
-    data_freshness = cache_status.get("status", "cached")
-    market_data_as_of = meta_info.get("retrieved_at") or meta_info.get("last_trading_date") or str(as_of.date())
+    data_freshness = cache_status.get("status", "unavailable")
+    market_data_as_of = meta_info.get("retrieved_at") or meta_info.get("last_trading_date") or meta_info.get("market_event_timestamp")
+    data_source = meta_info.get("source") or ("yfinance" if cache_status.get("exists") else "unavailable")
 
     score = round(min(score, 100.0), 1)
     res = {
@@ -144,7 +146,16 @@ def assess(ticker: str, as_of: str | date | pd.Timestamp | None = None,
         "calculated_at": now_iso,
         "market_data_as_of": market_data_as_of,
         "data_freshness": data_freshness,
-        "data_source": meta_info.get("source", "yfinance"),
+        "data_source": data_source,
+        "is_synthetic": False,
+        "provenance": make_provenance(
+            status="available" if cache_status.get("exists") else "partial",
+            source=data_source,
+            timestamp=market_data_as_of,
+            fetched_at=now_iso,
+            is_synthetic=False,
+            data_quality="validated" if cache_status.get("exists") else "incomplete",
+        ),
         "disclaimer": "Dakota shows risk indicators from public signals — it is not "
                       "an accusation of fraud and not investment advice.",
     }

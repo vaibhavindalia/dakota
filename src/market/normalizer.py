@@ -171,16 +171,28 @@ def find_nse_row(
             "NSE dataset does not contain a ticker column."
         )
 
+    series_column = find_column(
+        df,
+        [
+            "SctySrs",
+            "SERIES",
+            "Series",
+        ],
+    )
     normalized = (
         df[symbol_column]
         .astype(str)
         .str.strip()
         .str.upper()
     )
+    mask = normalized == ticker
+    if series_column is not None:
+        srs = df[series_column].astype(str).str.strip().str.upper()
+        eq_mask = mask & srs.isin(["EQ", "SM", "BE", "ST", "BZ", ""])
+        if eq_mask.any():
+            mask = eq_mask
 
-    matches = df[
-        normalized == ticker
-    ]
+    matches = df[mask]
 
     if matches.empty:
         raise ValueError(
@@ -562,20 +574,26 @@ def find_bse_row(
         and ticker
         and name_column
     ):
-
+        import re as _re
+        clean_target = _re.escape(ticker.strip().upper())
         normalized_name = (
             bhavcopy[name_column]
             .astype(str)
             .str.strip()
             .str.upper()
         )
-
-        matches = bhavcopy[
-            normalized_name.str.contains(
-                ticker.strip().upper(),
-                na=False,
-            )
-        ]
+        # Prefer exact security-name equality first, then strict token boundary match (no substring collisions)
+        exact_matches = bhavcopy[normalized_name == ticker.strip().upper()]
+        if not exact_matches.empty:
+            matches = exact_matches
+        else:
+            matches = bhavcopy[
+                normalized_name.str.contains(
+                    rf"(?<![A-Z0-9]){clean_target}(?![A-Z0-9])",
+                    regex=True,
+                    na=False,
+                )
+            ]
 
     if matches.empty:
         raise ValueError(

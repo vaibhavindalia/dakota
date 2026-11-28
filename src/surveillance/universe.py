@@ -46,41 +46,36 @@ class EquityIdentity:
         return asdict(self)
 
 
+_CANONICAL_ALIASES: dict[str, str] = {
+    "VARANIUM": "CLOUD",
+    "ADDSHOP": "ASRL",
+    "FAMILYPUMP": "AFCOM",
+    "BRIGHTCOM": "BCG",
+    "SADHNA": "SADHNANIQ",
+    "SADHNABROAD": "SADHNANIQ",
+    "ALOKTEXT": "ALOKINDS",
+    "RUCHISOYA": "PATANJALI",
+    "TATA MOTORS": "TATAMOTORS",
+    "TATA POWER": "TATAPOWER",
+    "TATA STEEL": "TATASTEEL",
+    "L&T": "LT",
+    "M_M": "M&M",
+}
+
+
 def normalize_symbol(ticker: str) -> str:
-    """Normalize Indian ticker symbol removing extraneous exchange suffixes and whitespace."""
-    t = ticker.upper().strip()
-    for sfx in [".NS", ".BO", "-SM.NS", "-ST.NS", ".NSE", ".BSE"]:
+    """Idempotently normalize an Indian ticker symbol to its canonical cache/exchange form."""
+    t = str(ticker or "").upper().strip()
+    for sfx in (".NS", ".BO", "-SM.NS", "-ST.NS", "-BE.NS", ".NSE", ".BSE"):
         if t.endswith(sfx):
             t = t[:-len(sfx)]
             break
-    # Map known symbol changes or historical aliases
-    alias_map = {
-        "VARANIUM": "CLOUD",
-        "ADDSHOP": "ASRL",
-        "BCG": "BRIGHTCOM",
-        "BRIGHTCOM": "BCG",
-        "SADHNA": "SADHNABROAD",
-        "SADHNABROAD": "SADHNANIQ",
-        "SADHNANIQ": "SADHNABROAD",
-        "ALOKTEXT": "ALOKINDS",
-        "ALOKINDS": "ALOKTEXT",
-        "RUCHISOYA": "PATANJALI",
-        "PATANJALI": "RUCHISOYA",
-        "TATA MOTORS": "TATAMOTORS",
-        "TATA POWER": "TATAPOWER",
-        "TATA STEEL": "TATASTEEL",
-        "L&T": "LT",
-        "M&M": "M_M",
-        "M_M": "M&M",
-    }
-    return alias_map.get(t, t)
+    return _CANONICAL_ALIASES.get(t, t)
 
 
 def get_yahoo_ticker(ticker: str, exchange: str = "NSE") -> str:
     """Format ticker symbol for Yahoo Finance retrieval."""
     clean = normalize_symbol(ticker)
-    if clean == "M_M":
-        clean = "M&M"
     if exchange.upper() == "BSE":
         return f"{clean}.BO"
     return f"{clean}.NS"

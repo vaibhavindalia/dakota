@@ -22,7 +22,7 @@ from sklearn.preprocessing import RobustScaler
 
 from .evidence import EvidenceRegistry, ManipulationLabel, evidence_registry
 from .features import FEATURE_COLUMNS, compute_window_features
-from .universe import SurveillanceUniverse, surveillance_universe
+from .universe import SurveillanceUniverse, normalize_symbol, surveillance_universe
 
 logger = logging.getLogger(__name__)
 
@@ -50,10 +50,14 @@ class ObservationWindow:
 
 
 CACHE_ALIAS_MAP: Dict[str, str] = {
+    "VARANIUM": "CLOUD",
+    "ADDSHOP": "ASRL",
+    "FAMILYPUMP": "AFCOM",
     "BRIGHTCOM": "BCG",
     "ALOKTEXT": "ALOKINDS",
     "RUCHISOYA": "PATANJALI",
     "M_M": "M&M",
+    "SADHNA": "SADHNANIQ",
     "SADHNABROAD": "SADHNANIQ",
 }
 
@@ -63,18 +67,26 @@ def load_ticker_ohlcv(ticker: str, allow_synthetic: bool = False) -> pd.DataFram
     
     Strict Synthetic-Data Firewall:
     - Never silently substitutes synthetic series into real-world evaluation datasets.
-    - If allow_synthetic is False and no cache file exists, returns an empty DataFrame
-      with provenance 'UNAVAILABLE_DELISTED'.
-    - If allow_synthetic is True, generates deterministic test series with provenance
-      'SYNTHETIC_TEST_DATA'.
+    - Rejects cached Parquets containing synthetic=True rows when allow_synthetic=False.
     """
-    clean_t = ticker.upper().strip()
-    target_ticker = CACHE_ALIAS_MAP.get(clean_t, clean_t)
+    clean_t = str(ticker).upper().strip()
+    target_ticker = normalize_symbol(clean_t)
     p_path = CACHE_DIR / f"ohlcv_{target_ticker}.parquet"
+    if not p_path.exists():
+        alt_target = CACHE_ALIAS_MAP.get(clean_t, clean_t)
+        if alt_target != target_ticker:
+            p_path = CACHE_DIR / f"ohlcv_{alt_target}.parquet"
 
     if p_path.exists():
         try:
             df = pd.read_parquet(p_path)
+            if (
+                not allow_synthetic
+                and "synthetic" in df.columns
+                and df["synthetic"].fillna(False).astype(bool).any()
+            ):
+                logger.warning("Rejected synthetic rows in dataset_builder for %s", ticker)
+                df = pd.DataFrame()
             if not df.empty and "close" in df.columns:
                 if "trade_date" not in df.columns:
                     if "date" in df.columns:
