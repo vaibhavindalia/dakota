@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -17,6 +18,7 @@ DB_PATH = BASE_DIR / "data" / "dakota.db"
 
 logger = logging.getLogger(__name__)
 _SCHEMA_ENSURED = False
+_ENSURED_DB_PATH: Path | None = None
 _KNOWN_UNIVERSE_SYMBOLS: set[str] | None = None
 
 
@@ -62,7 +64,7 @@ def _is_known_equity_symbol(ticker: str) -> bool:
 
 def _get_connection() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    if not _SCHEMA_ENSURED:
+    if not _SCHEMA_ENSURED or _ENSURED_DB_PATH != DB_PATH:
         _ensure_schema()
     conn = sqlite3.connect(str(DB_PATH), timeout=10.0)
     conn.row_factory = sqlite3.Row
@@ -70,10 +72,11 @@ def _get_connection() -> sqlite3.Connection:
 
 
 def _ensure_schema() -> None:
-    """Ensure SQLite database, stock_assessments columns, and stock_risk_history exist idempotently."""
-    global _SCHEMA_ENSURED
+    """Ensure SQLite database, stock_assessments columns, watchlist, and stock_risk_history exist idempotently."""
+    global _SCHEMA_ENSURED, _ENSURED_DB_PATH
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     _SCHEMA_ENSURED = True
+    _ENSURED_DB_PATH = DB_PATH
     conn = sqlite3.connect(str(DB_PATH), timeout=10.0)
     conn.row_factory = sqlite3.Row
     try:
@@ -140,17 +143,84 @@ def _ensure_schema() -> None:
             change_reason TEXT
         );
         """)
+        cur.execute("""
+        CREATE TABLE IF NOT EXISTS watchlist (
+            ticker TEXT PRIMARY KEY,
+            notes TEXT DEFAULT '',
+            target_price REAL,
+            alert_above REAL,
+            alert_below REAL,
+            baseline_price REAL,
+            above_triggered INTEGER NOT NULL DEFAULT 0,
+            below_triggered INTEGER NOT NULL DEFAULT 0,
+            above_last_triggered_at TEXT,
+            below_last_triggered_at TEXT,
+            cooldown_seconds INTEGER NOT NULL DEFAULT 300,
+            added_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        """)
+        wl_cols = {
+            row["name"]
+            for row in cur.execute("PRAGMA table_info(watchlist)").fetchall()
+        }
+        wl_migrations = [
+            ("baseline_price", "REAL"),
+            ("above_triggered", "INTEGER NOT NULL DEFAULT 0"),
+            ("below_triggered", "INTEGER NOT NULL DEFAULT 0"),
+            ("above_last_triggered_at", "TEXT"),
+            ("below_last_triggered_at", "TEXT"),
+            ("cooldown_seconds", "INTEGER NOT NULL DEFAULT 300"),
+        ]
+        for col_name, col_type in wl_migrations:
+            if col_name not in wl_cols:
+                cur.execute(f"ALTER TABLE watchlist ADD COLUMN {col_name} {col_type};")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_segment ON stock_assessments(segment);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_band ON stock_assessments(band);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_status ON stock_assessments(status);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_score ON stock_assessments(score DESC);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_risk_history_ticker ON stock_risk_history(ticker, id DESC);")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_watchlist_added ON watchlist(added_at DESC);")
         conn.commit()
     except Exception:
         _SCHEMA_ENSURED = False
+        _ENSURED_DB_PATH = None
         raise
     finally:
         conn.close()
+
+
+_SORT_CLAUSES: dict[str, str] = {
+    "score_desc": "ORDER BY s.score DESC NULLS LAST, s.ticker ASC",
+    "score_asc": "ORDER BY s.score ASC NULLS LAST, s.ticker ASC",
+    "price_desc": "ORDER BY s.latest_price DESC NULLS LAST, s.ticker ASC",
+    "price_asc": "ORDER BY s.latest_price ASC NULLS LAST, s.ticker ASC",
+    "change_desc": "ORDER BY s.change_pct DESC NULLS LAST, s.ticker ASC",
+    "change_asc": "ORDER BY s.change_pct ASC NULLS LAST, s.ticker ASC",
+    "volume_desc": "ORDER BY s.volume DESC NULLS LAST, s.ticker ASC",
+    "volume_asc": "ORDER BY s.volume ASC NULLS LAST, s.ticker ASC",
+    "ticker_asc": "ORDER BY s.ticker ASC",
+    "ticker_desc": "ORDER BY s.ticker DESC",
+    "updated_desc": "ORDER BY s.updated_at DESC NULLS LAST, s.ticker ASC",
+}
+
+
+def _validate_range(
+    min_val: float | None,
+    max_val: float | None,
+    label: str,
+    *,
+    allow_zero: bool = True,
+) -> None:
+    """Validate optional numeric filter bounds."""
+    for bound_name, val in ((f"min_{label}", min_val), (f"max_{label}", max_val)):
+        if val is not None:
+            if not math.isfinite(val):
+                raise ValueError(f"{bound_name} must be a finite number")
+            if val < 0 or (not allow_zero and val == 0):
+                raise ValueError(f"{bound_name} must be non-negative")
+    if min_val is not None and max_val is not None and min_val > max_val:
+        raise ValueError(f"min_{label} ({min_val}) cannot exceed max_{label} ({max_val})")
 
 
 def query_stocks(
@@ -160,8 +230,19 @@ def query_stocks(
     page: int = 1,
     limit: int = 50,
     sort_by: str = "score_desc",
+    *,
+    exchange: str = "",
+    min_score: float | None = None,
+    max_score: float | None = None,
+    min_price: float | None = None,
+    max_price: float | None = None,
+    only_priced: bool = False,
+    watchlist_only: bool = False,
 ) -> dict[str, Any]:
-    """Query stocks with instant search, segment filtering, and pagination."""
+    """Query stocks with multi-factor screening, watchlist enrichment, sorting, and pagination."""
+    _validate_range(min_score, max_score, "score")
+    _validate_range(min_price, max_price, "price")
+
     page = max(1, page)
     limit = max(1, min(limit, 200))
     offset = (page - 1) * limit
@@ -174,56 +255,98 @@ def query_stocks(
 
     if search:
         search_term = f"%{search.strip().upper()}%"
-        conditions.append("(ticker LIKE ? OR UPPER(name) LIKE ?)")
+        conditions.append("(s.ticker LIKE ? OR UPPER(s.name) LIKE ?)")
         params.extend([search_term, search_term])
 
     if segment:
         seg_clean = segment.strip().lower()
         if seg_clean == "surveillance":
-            conditions.append("is_surveillance = 1")
+            conditions.append("s.is_surveillance = 1")
         elif seg_clean == "sme":
-            conditions.append("segment LIKE '%sme%'")
+            conditions.append("LOWER(COALESCE(s.segment, '')) LIKE '%sme%'")
         elif seg_clean == "main":
-            conditions.append("segment = 'main' AND is_surveillance = 0")
+            conditions.append("LOWER(COALESCE(s.segment, '')) = 'main' AND s.is_surveillance = 0")
+
+    if exchange:
+        ex_clean = exchange.strip().upper()
+        if ex_clean in ("NSE", "BSE"):
+            conditions.append("UPPER(COALESCE(s.exchange, '')) = ?")
+            params.append(ex_clean)
 
     if band:
-        band_clean = band.strip()
-        if band_clean.lower() in ("high", "elevated", "low"):
-            conditions.append("band = ?")
-            params.append(band_clean.capitalize())
+        band_clean = band.strip().capitalize()
+        if band_clean in ("High", "Elevated", "Low"):
+            conditions.append("s.band = ?")
+            params.append(band_clean)
+        elif band_clean == "Pending":
+            conditions.append("(s.score IS NULL OR s.band IS NULL OR s.band = 'Pending')")
+
+    if min_score is not None:
+        conditions.append("s.score >= ?")
+        params.append(float(min_score))
+    if max_score is not None:
+        conditions.append("s.score <= ?")
+        params.append(float(max_score))
+
+    if min_price is not None:
+        conditions.append("s.latest_price >= ?")
+        params.append(float(min_price))
+    if max_price is not None:
+        conditions.append("s.latest_price <= ?")
+        params.append(float(max_price))
+
+    if only_priced:
+        conditions.append("s.latest_price IS NOT NULL")
+
+    if watchlist_only:
+        conditions.append("w.ticker IS NOT NULL")
 
     where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    sort_clause = _SORT_CLAUSES.get(sort_by, _SORT_CLAUSES["score_desc"])
 
-    # Sort clause
-    sort_clause = "ORDER BY score DESC NULLS LAST, ticker ASC"
-    if sort_by == "score_asc":
-        sort_clause = "ORDER BY score ASC NULLS LAST, ticker ASC"
-    elif sort_by == "ticker_asc":
-        sort_clause = "ORDER BY ticker ASC"
-    elif sort_by == "ticker_desc":
-        sort_clause = "ORDER BY ticker DESC"
-
-    # Count total matching
-    count_sql = f"SELECT COUNT(*) FROM stock_assessments {where_clause}"
+    count_sql = f"""
+    SELECT COUNT(*)
+    FROM stock_assessments s
+    LEFT JOIN watchlist w ON s.ticker = w.ticker
+    {where_clause}
+    """
     cur.execute(count_sql, params)
     total_matching = cur.fetchone()[0]
 
-    # Query page rows
     query_sql = f"""
-    SELECT ticker, name, exchange, segment, role, score, band, verdict,
-           latest_price, change_pct, high_52w, low_52w, volume, is_surveillance,
-           status, updated_at
-    FROM stock_assessments
+    SELECT s.ticker, s.name, s.exchange, s.segment, s.role, s.score, s.band, s.verdict,
+           s.latest_price, s.change_pct, s.high_52w, s.low_52w, s.volume, s.is_surveillance,
+           s.status, s.updated_at, s.data_freshness, s.market_data_as_of,
+           s.previous_score, s.score_change, s.change_reason,
+           w.added_at AS watchlist_added_at,
+           w.target_price AS target_price,
+           w.alert_above AS alert_above,
+           w.alert_below AS alert_below,
+           w.above_triggered AS above_triggered,
+           w.below_triggered AS below_triggered,
+           w.cooldown_seconds AS cooldown_seconds,
+           w.notes AS watchlist_notes
+    FROM stock_assessments s
+    LEFT JOIN watchlist w ON s.ticker = w.ticker
     {where_clause}
     {sort_clause}
     LIMIT ? OFFSET ?
     """
     cur.execute(query_sql, params + [limit, offset])
-    rows = [dict(r) for r in cur.fetchall()]
+    rows: list[dict[str, Any]] = []
+    for raw_row in cur.fetchall():
+        rec = dict(raw_row)
+        added_at = rec.pop("watchlist_added_at", None)
+        rec["in_watchlist"] = added_at is not None
+        rec["above_triggered"] = bool(rec.get("above_triggered"))
+        rec["below_triggered"] = bool(rec.get("below_triggered"))
+        rows.append(rec)
 
-    # Global stats
     cur.execute("SELECT COUNT(*), COUNT(score) FROM stock_assessments")
     global_total, global_assessed = cur.fetchone()
+
+    cur.execute("SELECT COUNT(*) FROM watchlist")
+    watchlist_count = cur.fetchone()[0]
 
     conn.close()
 
@@ -238,6 +361,7 @@ def query_stocks(
         "total_pages": total_pages,
         "global_total": global_total,
         "global_assessed": global_assessed,
+        "watchlist_count": watchlist_count,
     }
 
 

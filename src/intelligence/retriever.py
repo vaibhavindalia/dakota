@@ -120,6 +120,17 @@ class IntelligenceRetriever:
         is_portfolio = has_personal_ownership or (
             "portfolio" in q_lower and not is_conceptual
         )
+        is_watchlist = (
+            context.get("scope") == "watchlist"
+            or bool(context.get("watchlist"))
+            or any(
+                w in q_lower
+                for w in [
+                    "watchlist", "watch list", "tracked stock", "tracked stocks",
+                    "my target", "target price", "approaching target", "my alerts",
+                ]
+            )
+        ) and not is_conceptual
         is_campaign = any(w in q_lower for w in ["campaign", "cartel", "syndicate", "channel", "telegram group"])
         is_report = any(w in q_lower for w in ["report", "brief", "generate a report", "export"])
         is_compare = any(w in q_lower for w in ["compare", "connection", "difference", "vs", "versus"])
@@ -131,6 +142,7 @@ class IntelligenceRetriever:
             "channel": channel,
             "is_conceptual": is_conceptual,
             "is_portfolio": is_portfolio,
+            "is_watchlist": is_watchlist,
             "is_campaign": is_campaign,
             "is_report": is_report,
             "is_compare": is_compare,
@@ -478,6 +490,154 @@ class IntelligenceRetriever:
                     counter += 1
             except Exception as exc:
                 logger.debug("Portfolio retrieval error: %s", exc)
+
+        # 5b. Watchlist Intelligence Retrieval (authorized tracked equities, alerts, risk shifts, news)
+        if entities.get("is_watchlist"):
+            try:
+                from src.market.watchlist_intelligence import build_watchlist_intelligence_context
+
+                wl_ctx = build_watchlist_intelligence_context(include_news=True, max_tickers=8)
+                wl_items = wl_ctx.get("items", [])
+                if not wl_items:
+                    items.append(
+                        EvidenceItem(
+                            id=f"E{counter}",
+                            type=EvidenceType.MARKET,
+                            title="Dakota Watchlist Status — Empty Watchlist",
+                            snippet=(
+                                "The user's authorized watchlist currently contains 0 tracked equities. "
+                                "No watchlist price targets, alerts, or ticker events are available until stocks are added at /stocks."
+                            ),
+                            source_name="Dakota Watchlist Store (sqlite:dakota.db)",
+                            source_url="/stocks",
+                            confidence=1.0,
+                            verified=True,
+                            observation_type=ObservationType.DIRECTLY_OBSERVED,
+                            metadata={"watchlist_count": 0, "data_freshness": "fresh"},
+                        )
+                    )
+                    counter += 1
+                else:
+                    fresh_sum = wl_ctx.get("freshness_summary", {})
+                    approaching = [
+                        w["ticker"]
+                        for w in wl_items
+                        if (w.get("target_proximity") or {}).get("approaching")
+                    ]
+                    risk_movers = [
+                        f"{w['ticker']} ({w['score_change']:+.1f} pts)"
+                        for w in wl_items
+                        if w.get("score_change") and abs(float(w["score_change"])) >= 5.0
+                    ]
+                    overview_parts = [
+                        f"Authorized watchlist tracks {wl_ctx.get('count', len(wl_items))} equity(ies): "
+                        + ", ".join(w["ticker"] for w in wl_items) + ".",
+                        f"Freshness breakdown: {fresh_sum.get('fresh', 0)} fresh, {fresh_sum.get('cached', 0)} cached, "
+                        f"{fresh_sum.get('stale', 0)} stale, {fresh_sum.get('unavailable', 0)} unavailable.",
+                    ]
+                    if approaching:
+                        overview_parts.append("Approaching targets (<=3%): " + ", ".join(approaching) + ".")
+                    if risk_movers:
+                        overview_parts.append("Significant risk score shifts: " + ", ".join(risk_movers) + ".")
+
+                    items.append(
+                        EvidenceItem(
+                            id=f"E{counter}",
+                            type=EvidenceType.MARKET,
+                            title="Dakota Authorized Watchlist Intelligence Overview",
+                            snippet=" ".join(overview_parts),
+                            source_name="Dakota Watchlist Intelligence Engine",
+                            source_url="/stocks",
+                            published_at=wl_ctx.get("as_of"),
+                            confidence=1.0,
+                            verified=True,
+                            observation_type=ObservationType.DIRECTLY_OBSERVED,
+                            metadata={"freshness_summary": fresh_sum},
+                        )
+                    )
+                    counter += 1
+
+                    for w in wl_items[:6]:
+                        tk = w["ticker"]
+                        price_txt = f"Rs {w['latest_price']:,.2f}" if w.get("latest_price") is not None else "Unavailable"
+                        chg_txt = f" ({w['change_pct']:+.2f}%)" if w.get("change_pct") is not None else ""
+                        fresh = w.get("data_freshness", "cached")
+                        prox = w.get("target_proximity") or {}
+                        targets_parts = []
+                        if w.get("target_price") is not None:
+                            dist = prox.get("target_distance_pct")
+                            targets_parts.append(f"Target Rs {w['target_price']:,.2f}" + (f" ({dist:+.2f}% away)" if dist is not None else ""))
+                        if w.get("alert_above") is not None:
+                            targets_parts.append(f"AlertAbove Rs {w['alert_above']:,.2f}" + (" [TRIGGERED]" if w.get("above_triggered") else ""))
+                        if w.get("alert_below") is not None:
+                            targets_parts.append(f"AlertBelow Rs {w['alert_below']:,.2f}" + (" [TRIGGERED]" if w.get("below_triggered") else ""))
+                        target_str = "; ".join(targets_parts) if targets_parts else "No price targets set"
+
+                        sc = w.get("score")
+                        sc_chg = w.get("score_change")
+                        risk_str = f"Risk {sc}/100 ({w.get('band', 'Unknown')})" if sc is not None else "Risk unassessed"
+                        if sc_chg:
+                            risk_str += f", delta {float(sc_chg):+.1f} pts ({w.get('change_reason') or 'updated'})"
+
+                        news_list = w.get("news") or []
+                        if news_list:
+                            news_str = "News: " + " | ".join(n.get("headline", "") for n in news_list[:2])
+                        elif w.get("news_status") == "unavailable":
+                            news_str = "News: feed unavailable (offline or provider error)"
+                        else:
+                            news_str = "News: no recent headlines retrieved"
+
+                        items.append(
+                            EvidenceItem(
+                                id=f"E{counter}",
+                                type=EvidenceType.MARKET,
+                                title=f"Watchlist Snapshot — {tk} ({w.get('name') or tk})",
+                                snippet=(
+                                    f"Price: {price_txt}{chg_txt} [freshness: {fresh}] | "
+                                    f"{risk_str} | {target_str} | {news_str}."
+                                ),
+                                source_name=f"Dakota Watchlist & Market Cache ({fresh})",
+                                source_url=f"/stocks/{tk}",
+                                entity_id=tk,
+                                published_at=w.get("market_data_as_of") or w.get("updated_at"),
+                                confidence=0.95 if fresh != "unavailable" else 0.6,
+                                verified=True,
+                                observation_type=ObservationType.DIRECTLY_OBSERVED,
+                                metadata={"watchlist_item": w, "data_freshness": fresh},
+                            )
+                        )
+                        counter += 1
+
+                    # Add top watchlist alerts / news / regulatory events
+                    for ev in wl_ctx.get("events", [])[:4]:
+                        if counter > max_evidence:
+                            break
+                        ev_type_map = {
+                            "news": EvidenceType.NEWS,
+                            "regulatory_event": EvidenceType.REGULATORY,
+                            "risk_change": EvidenceType.REGULATORY,
+                            "price_alert": EvidenceType.MARKET,
+                            "price_move": EvidenceType.MARKET,
+                        }
+                        items.append(
+                            EvidenceItem(
+                                id=f"E{counter}",
+                                type=ev_type_map.get(ev.get("event_type", ""), EvidenceType.MARKET),
+                                title=ev.get("title") or f"Watchlist Event — {ev.get('ticker')}",
+                                snippet=f"[{ev.get('event_type')}] {ev.get('summary')} (Freshness: {ev.get('data_freshness')})",
+                                source_name=str(ev.get("source") or "Dakota Watchlist Event"),
+                                source_url=f"/stocks/{ev.get('ticker')}",
+                                entity_id=ev.get("ticker"),
+                                published_at=ev.get("timestamp"),
+                                confidence=0.9,
+                                verified=True,
+                                observation_type=ObservationType.DIRECTLY_OBSERVED,
+                                metadata={"event": ev, "data_freshness": ev.get("data_freshness")},
+                            )
+                        )
+                        counter += 1
+            except Exception as exc:
+                logger.debug("Watchlist retrieval error: %s", exc)
 
         # 6. Fallback if no specific entity was found: Query stock screener for broad match
         if not items and not entities.get("is_conceptual") and len(query.strip()) >= 2:

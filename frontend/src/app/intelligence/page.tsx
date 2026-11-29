@@ -145,11 +145,11 @@ type SearchResult = {
 };
 
 const SAMPLE_PROMPTS = [
+  "Summarize the most important news and risk changes affecting my watchlist.",
+  "Which stocks on my watchlist are approaching my target prices?",
   "Summarize the key news and forensic risks affecting VARANIUM.",
   "Why did this stock's risk score change?",
   "Find connections between promotional tips and recent market moves.",
-  "Investigate CLOUD using all available news and intake evidence.",
-  "Compare latest information with previous findings.",
   "Generate a comprehensive intelligence brief for RELIANCE.",
 ];
 
@@ -252,9 +252,14 @@ export default function IntelligencePage() {
   // Load system status & conversations on mount + support ?tab=copilot
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const tabParam = new URLSearchParams(window.location.search).get("tab");
+      const search = new URLSearchParams(window.location.search);
+      const tabParam = search.get("tab");
       if (tabParam === "copilot" || tabParam === "research" || tabParam === "search" || tabParam === "report") {
         setActiveTab(tabParam);
+      }
+      const qParam = search.get("q");
+      if (qParam && qParam.trim()) {
+        setInputQuery(qParam.trim());
       }
     }
     fetchSystemStatus();

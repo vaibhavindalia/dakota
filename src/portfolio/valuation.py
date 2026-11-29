@@ -460,8 +460,16 @@ def enrich_and_value_portfolio(
 
     summary = calculate_portfolio_summary(enriched)
 
+    analytics = None
+    try:
+        from src.portfolio.analytics import run_portfolio_analytics
+        analytics = run_portfolio_analytics(enriched, summary)
+    except Exception as exc:
+        logger.warning("Portfolio analytics calculation failed: %s", exc)
+
     return {
         "holdings": enriched,
         "summary": summary,
+        "analytics": analytics,
         **summary,  # Spread summary at top-level for backwards compatibility
     }

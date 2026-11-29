@@ -24,7 +24,10 @@ import {
   DollarSign,
   PieChart,
   SlidersHorizontal,
-  X
+  X,
+  Activity,
+  Zap,
+  BarChart3
 } from "lucide-react";
 
 type Risk = {
@@ -63,6 +66,80 @@ type Holding = {
   change_pct?: number;
   currency?: string;
   risk?: Risk | null;
+  weight_pct?: number;
+  sector?: string;
+  industry?: string;
+  is_priced?: boolean;
+};
+
+type ConcentrationMetrics = {
+  top1_weight_pct: number;
+  top3_weight_pct: number;
+  top5_weight_pct: number;
+  hhi: number;
+  concentration_tier: string;
+  diversification_score: number;
+  effective_n: number;
+};
+
+type SectorAllocation = {
+  sector: string;
+  market_value: number;
+  weight_pct: number;
+  positions_count: number;
+  tickers: string[];
+};
+
+type CapitalRisk = {
+  weighted_risk_score: number | null;
+  capital_at_risk_high: number;
+  capital_at_risk_high_pct: number;
+  capital_at_risk_elevated: number;
+  capital_at_risk_elevated_pct: number;
+  total_capital_at_risk: number;
+  total_capital_at_risk_pct: number;
+  risk_tier: string;
+};
+
+type VarMetrics = {
+  daily_volatility_pct: number | null;
+  annualized_volatility_pct: number | null;
+  var_95_1day_inr: number | null;
+  var_95_1day_pct: number | null;
+  var_95_30day_inr: number | null;
+  var_95_30day_pct: number | null;
+  status: string;
+};
+
+type StressScenario = {
+  scenario_id: string;
+  name: string;
+  description: string;
+  shocked_market_value: number;
+  loss_inr: number;
+  drawdown_pct: number;
+  severity: "LOW" | "MODERATE" | "HIGH" | "SEVERE";
+  affected_positions: number;
+};
+
+type DiagnosticInsight = {
+  type: "positive" | "info" | "warning" | "danger";
+  category: string;
+  title: string;
+  message: string;
+  suggestion: string;
+};
+
+type PortfolioAnalytics = {
+  holdings_enriched: Holding[];
+  concentration: ConcentrationMetrics;
+  sector_allocation: SectorAllocation[];
+  capital_risk: CapitalRisk;
+  var_metrics: VarMetrics;
+  stress_scenarios: StressScenario[];
+  diagnostics: DiagnosticInsight[];
+  total_market_value: number;
+  as_of?: string;
 };
 
 type PortfolioSummary = {
@@ -85,9 +162,10 @@ type PortfolioSummary = {
 type PortfolioResponse = PortfolioSummary & {
   holdings: Holding[];
   summary?: PortfolioSummary;
+  analytics?: PortfolioAnalytics | null;
 };
 
-type ActiveTab = "holdings" | "manage" | "radar";
+type ActiveTab = "holdings" | "manage" | "radar" | "analytics";
 
 export default function PortfolioPage() {
   const [portfolio, setPortfolio] = useState<PortfolioResponse | null>(null);
@@ -105,6 +183,7 @@ export default function PortfolioPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+  const [customShockPct, setCustomShockPct] = useState(-5);
 
   async function loadPortfolio(forceRefresh = false) {
     if (forceRefresh) setRefreshing(true);
@@ -267,6 +346,24 @@ export default function PortfolioPage() {
     if (band === "Elevated") return "border-amber-500/40 bg-amber-500/15 text-amber-300";
     if (band === "Low") return "border-emerald-500/40 bg-emerald-500/15 text-emerald-300";
     return "border-white/10 bg-white/[0.04] text-slate-400";
+  }
+
+  function riskTierClass(tier?: string) {
+    if (tier === "CRITICAL_EXPOSURE") return "border-rose-500/40 bg-rose-500/15 text-rose-300";
+    if (tier === "ELEVATED_RISK") return "border-amber-500/40 bg-amber-500/15 text-amber-300";
+    if (tier === "CONTROLLED_RISK") return "border-emerald-500/40 bg-emerald-500/15 text-emerald-300";
+    return "border-white/10 bg-white/[0.04] text-slate-400";
+  }
+
+  function severityBadgeClass(sev?: string) {
+    if (sev === "SEVERE") return "border-rose-500/40 bg-rose-500/20 text-rose-300";
+    if (sev === "HIGH") return "border-amber-500/40 bg-amber-500/20 text-amber-300";
+    if (sev === "MODERATE") return "border-yellow-500/40 bg-yellow-500/20 text-yellow-300";
+    return "border-emerald-500/40 bg-emerald-500/20 text-emerald-300";
+  }
+
+  function roundTwo(val: number): number {
+    return Math.round(val * 100) / 100;
   }
 
   // Summary figures from backend
@@ -496,6 +593,21 @@ export default function PortfolioPage() {
                   {highRiskPositions} High Risk
                 </span>
               )}
+            </button>
+
+            <button
+              onClick={() => setActiveTab("analytics")}
+              className={`flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition font-mono ${
+                activeTab === "analytics"
+                  ? "border-cyan-400 text-cyan-300 bg-white/[0.02]"
+                  : "border-transparent text-slate-400 hover:text-slate-200 hover:border-white/20"
+              }`}
+            >
+              <PieChart className="w-4 h-4" />
+              <span>Tab 4: Analytics &amp; Stress Testing</span>
+              <span className="rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 px-2 py-0.5 text-[10px]">
+                Institutional
+              </span>
             </button>
           </nav>
         </div>
@@ -1091,6 +1203,467 @@ export default function PortfolioPage() {
                   <span>Open Portfolio Watcher</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ========================================================================= */}
+        {/* TAB 4: INSTITUTIONAL ANALYTICS & STRESS TESTING */}
+        {/* ========================================================================= */}
+        {activeTab === "analytics" && (
+          <section className="space-y-6">
+            {/* Header info */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#0a0e17] p-5 shadow-xl">
+              <div>
+                <h2 className="text-base font-bold text-white flex items-center gap-2">
+                  <PieChart className="w-4 h-4 text-cyan-400" />
+                  <span>Institutional Risk Analytics &amp; Stress Simulator</span>
+                </h2>
+                <p className="text-xs text-slate-400 mt-1">
+                  Capital-weighted forensic exposure, concentration indices (HHI), 95% Parametric VaR, and scenario stress testing.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 font-mono text-xs">
+                <span className="rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-cyan-300">
+                  {portfolio?.analytics?.holdings_enriched?.filter((h) => h.is_priced)?.length ?? 0} Priced Positions
+                </span>
+                <span className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1 text-slate-400">
+                  Total ₹{totalMarketVal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+              </div>
+            </div>
+
+            {/* Core 4-Card Analytics Matrix */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* Card 1: Capital-Weighted Risk */}
+              <div className="rounded-2xl border border-white/[0.08] bg-[#0a0e17] p-5 shadow-sm">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                  <span>Weighted Forensic Risk</span>
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded font-mono ${riskTierClass(portfolio?.analytics?.capital_risk?.risk_tier)}`}>
+                    {portfolio?.analytics?.capital_risk?.risk_tier?.replace("_", " ") ?? "CONTROLLED"}
+                  </span>
+                </div>
+                <div className="text-2xl font-black font-mono text-white mt-2">
+                  {portfolio?.analytics?.capital_risk?.weighted_risk_score != null ? (
+                    <span>
+                      {portfolio.analytics.capital_risk.weighted_risk_score} <span className="text-xs text-slate-500 font-normal">/ 100</span>
+                    </span>
+                  ) : (
+                    <span className="text-slate-500 text-lg">0.0 / 100</span>
+                  )}
+                </div>
+                <div className="mt-3 pt-3 border-t border-white/[0.06] text-[11px] font-mono space-y-1">
+                  <div className="flex justify-between text-slate-400">
+                    <span>High Risk Capital:</span>
+                    <span className="text-rose-400 font-bold">
+                      ₹{(portfolio?.analytics?.capital_risk?.capital_at_risk_high ?? 0).toLocaleString("en-IN")} ({portfolio?.analytics?.capital_risk?.capital_at_risk_high_pct ?? 0}%)
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-slate-400">
+                    <span>Total Capital at Risk:</span>
+                    <span className="text-amber-300 font-bold">
+                      ₹{(portfolio?.analytics?.capital_risk?.total_capital_at_risk ?? 0).toLocaleString("en-IN")} ({portfolio?.analytics?.capital_risk?.total_capital_at_risk_pct ?? 0}%)
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 2: Concentration & HHI */}
+              <div className="rounded-2xl border border-white/[0.08] bg-[#0a0e17] p-5 shadow-sm">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                  <span>Concentration &amp; HHI</span>
+                  <span className="rounded bg-cyan-500/10 px-2 py-0.5 text-[10px] font-mono font-bold text-cyan-300">
+                    {portfolio?.analytics?.concentration?.concentration_tier?.replace("_", " ") ?? "DIVERSIFIED"}
+                  </span>
+                </div>
+                <div className="text-2xl font-black font-mono text-cyan-300 mt-2">
+                  {portfolio?.analytics?.concentration?.diversification_score ?? 100} <span className="text-xs text-slate-500 font-normal">/ 100 Score</span>
+                </div>
+                <div className="mt-3 pt-3 border-t border-white/[0.06] text-[11px] font-mono space-y-1">
+                  <div className="flex justify-between text-slate-400">
+                    <span>HHI Index:</span>
+                    <span className="text-white font-bold">{portfolio?.analytics?.concentration?.hhi ?? 0}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-400">
+                    <span>Top 1 / Top 3 Weight:</span>
+                    <span className="text-cyan-400 font-bold">
+                      {portfolio?.analytics?.concentration?.top1_weight_pct ?? 0}% / {portfolio?.analytics?.concentration?.top3_weight_pct ?? 0}%
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-slate-400">
+                    <span>Effective Scrips (N*):</span>
+                    <span className="text-slate-300">{portfolio?.analytics?.concentration?.effective_n ?? 0}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 3: 95% Parametric VaR */}
+              <div className="rounded-2xl border border-white/[0.08] bg-[#0a0e17] p-5 shadow-sm">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                  <span>95% Parametric VaR</span>
+                  <span className="rounded bg-white/[0.06] px-2 py-0.5 text-[10px] font-mono text-slate-400">
+                    Z = 1.645
+                  </span>
+                </div>
+                <div className="text-2xl font-black font-mono text-white mt-2">
+                  ₹{(portfolio?.analytics?.var_metrics?.var_95_1day_inr ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  <span className="text-xs text-rose-400 font-normal ml-1.5">
+                    ({portfolio?.analytics?.var_metrics?.var_95_1day_pct ?? 0}% / Day)
+                  </span>
+                </div>
+                <div className="mt-3 pt-3 border-t border-white/[0.06] text-[11px] font-mono space-y-1">
+                  <div className="flex justify-between text-slate-400">
+                    <span>30-Day VaR (95%):</span>
+                    <span className="text-rose-400 font-bold">
+                      ₹{(portfolio?.analytics?.var_metrics?.var_95_30day_inr ?? 0).toLocaleString("en-IN")} ({portfolio?.analytics?.var_metrics?.var_95_30day_pct ?? 0}%)
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-slate-400">
+                    <span>Est. Annualized Vol:</span>
+                    <span className="text-slate-300 font-bold">
+                      {portfolio?.analytics?.var_metrics?.annualized_volatility_pct ?? 0}%
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 4: Worst Stress Impact */}
+              <div className="rounded-2xl border border-white/[0.08] bg-[#0a0e17] p-5 shadow-sm">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                  <span>SEBI Surveillance Shock</span>
+                  <span className="rounded bg-rose-500/10 px-2 py-0.5 text-[10px] font-mono text-rose-400 font-bold">
+                    Targeted
+                  </span>
+                </div>
+                <div className="text-2xl font-black font-mono text-rose-400 mt-2">
+                  -₹{(portfolio?.analytics?.stress_scenarios?.find((s) => s.scenario_id === "sebi_crackdown")?.loss_inr ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </div>
+                <div className="mt-3 pt-3 border-t border-white/[0.06] text-[11px] font-mono space-y-1">
+                  <div className="flex justify-between text-slate-400">
+                    <span>Max Drawdown:</span>
+                    <span className="text-rose-400 font-bold">
+                      -{portfolio?.analytics?.stress_scenarios?.find((s) => s.scenario_id === "sebi_crackdown")?.drawdown_pct ?? 0}%
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-slate-400">
+                    <span>Affected Scrips:</span>
+                    <span className="text-slate-300">
+                      {portfolio?.analytics?.stress_scenarios?.find((s) => s.scenario_id === "sebi_crackdown")?.affected_positions ?? 0} Positions
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Sector Allocation Breakdown */}
+            <div className="rounded-2xl border border-white/[0.08] bg-[#0a0e17] p-6 shadow-xl">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.06] pb-4 mb-4">
+                <div>
+                  <h3 className="text-sm font-bold text-white font-mono uppercase tracking-wider flex items-center gap-2">
+                    <BarChart3 className="w-4 h-4 text-cyan-400" />
+                    <span>Sector &amp; Industry Exposure Distribution</span>
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Portfolio capital distribution mapped to primary economic sectors.
+                  </p>
+                </div>
+                <span className="text-xs text-slate-400 font-mono">
+                  {portfolio?.analytics?.sector_allocation?.length ?? 0} Sectors Represented
+                </span>
+              </div>
+
+              {/* Distribution visual progress bar */}
+              {portfolio?.analytics?.sector_allocation && portfolio.analytics.sector_allocation.length > 0 && (
+                <div className="mb-6">
+                  <div className="h-3 w-full rounded-full bg-white/[0.04] overflow-hidden flex">
+                    {portfolio.analytics.sector_allocation.map((s, idx) => {
+                      const colors = [
+                        "bg-cyan-500",
+                        "bg-blue-600",
+                        "bg-emerald-500",
+                        "bg-indigo-500",
+                        "bg-amber-500",
+                        "bg-rose-500",
+                        "bg-purple-500",
+                      ];
+                      const color = colors[idx % colors.length];
+                      return (
+                        <div
+                          key={s.sector}
+                          style={{ width: `${s.weight_pct}%` }}
+                          title={`${s.sector}: ${s.weight_pct}%`}
+                          className={`${color} h-full transition-all`}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Sector Cards Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {portfolio?.analytics?.sector_allocation?.map((s) => (
+                  <div key={s.sector} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 font-mono">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-white text-xs">{s.sector}</span>
+                      <span className="text-xs font-bold text-cyan-400">{s.weight_pct}%</span>
+                    </div>
+                    <div className="text-lg font-bold text-white mt-1">
+                      ₹{s.market_value.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 mt-2.5">
+                      {s.tickers.map((tk) => (
+                        <Link
+                          key={tk}
+                          href={`/stocks/${tk}`}
+                          className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-slate-300 hover:text-cyan-300 transition"
+                        >
+                          {tk}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Position Capital Allocation & Weight Ranking */}
+            <div className="rounded-2xl border border-white/[0.08] bg-[#0a0e17] shadow-xl overflow-hidden">
+              <div className="border-b border-white/[0.08] px-6 py-4 flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-white font-mono uppercase tracking-wider flex items-center gap-2">
+                    <SlidersHorizontal className="w-4 h-4 text-cyan-400" />
+                    <span>Holding Capital Weights &amp; Concentration Ranking</span>
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Individual holding contribution to total portfolio valuation.
+                  </p>
+                </div>
+                <span className="text-xs font-mono text-slate-400">
+                  Ranked by Portfolio %
+                </span>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs font-mono">
+                  <thead className="border-b border-white/[0.06] bg-white/[0.02] text-slate-400 uppercase tracking-wider text-[10px]">
+                    <tr>
+                      <th className="px-6 py-3">Scrip</th>
+                      <th className="px-4 py-3">Sector</th>
+                      <th className="px-4 py-3 text-right">Shares</th>
+                      <th className="px-4 py-3 text-right">Market Price</th>
+                      <th className="px-4 py-3 text-right">Market Value</th>
+                      <th className="px-6 py-3 text-left w-48">Capital Weight</th>
+                      <th className="px-6 py-3 text-right">Forensic Risk</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.04]">
+                    {(portfolio?.analytics?.holdings_enriched ?? portfolio?.holdings ?? [])
+                      .slice()
+                      .sort((a, b) => (b.current_value ?? 0) - (a.current_value ?? 0))
+                      .map((h) => {
+                        const weight = h.weight_pct ?? (totalMarketVal > 0 && h.current_value ? roundTwo((h.current_value / totalMarketVal) * 100) : 0);
+                        return (
+                          <tr key={h.ticker} className="hover:bg-white/[0.02] transition">
+                            <td className="px-6 py-3.5">
+                              <Link href={`/stocks/${h.ticker}`} className="font-bold text-white hover:text-cyan-300">
+                                {h.ticker}
+                              </Link>
+                              <div className="text-[10px] text-slate-400">{h.name}</div>
+                            </td>
+                            <td className="px-4 py-3.5 text-slate-400">{h.sector ?? "General Equity"}</td>
+                            <td className="px-4 py-3.5 text-right text-slate-300">{h.quantity}</td>
+                            <td className="px-4 py-3.5 text-right font-bold text-white">
+                              {h.current_price != null ? `₹${h.current_price.toLocaleString("en-IN")}` : "Unpriced"}
+                            </td>
+                            <td className="px-4 py-3.5 text-right font-bold text-cyan-300">
+                              {h.current_value != null ? `₹${h.current_value.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "N/A"}
+                            </td>
+                            <td className="px-6 py-3.5">
+                              <div className="flex items-center gap-2">
+                                <div className="h-2 w-28 rounded-full bg-white/[0.06] overflow-hidden">
+                                  <div style={{ width: `${Math.min(100, weight)}%` }} className="h-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full" />
+                                </div>
+                                <span className="font-bold text-slate-200">{weight}%</span>
+                              </div>
+                            </td>
+                            <td className="px-6 py-3.5 text-right">
+                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${riskClass(h.risk?.band)}`}>
+                                {h.risk?.score != null ? `${h.risk.score}/100 ` : ""}{h.risk?.band ?? "N/A"}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Institutional Stress Testing & Scenario Simulator */}
+            <div className="rounded-2xl border border-white/[0.08] bg-[#0a0e17] p-6 shadow-xl space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.06] pb-4">
+                <div>
+                  <h3 className="text-sm font-bold text-white font-mono uppercase tracking-wider flex items-center gap-2">
+                    <Zap className="w-4 h-4 text-amber-400" />
+                    <span>Institutional Stress Testing &amp; Drawdown Simulator</span>
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Pre-computed market crisis scenarios and interactive custom shock simulation.
+                  </p>
+                </div>
+                <span className="rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2.5 py-0.5 text-[10px] font-mono font-bold">
+                  Scenario Engine
+                </span>
+              </div>
+
+              {/* 4 Pre-built Institutional Scenarios */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {portfolio?.analytics?.stress_scenarios?.map((sc) => (
+                  <div key={sc.scenario_id} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 font-mono space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-bold text-white text-xs">{sc.name}</div>
+                        <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">{sc.description}</p>
+                      </div>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded shrink-0 ${severityBadgeClass(sc.severity)}`}>
+                        {sc.severity}
+                      </span>
+                    </div>
+
+                    <div className="pt-2 border-t border-white/[0.04] grid grid-cols-3 gap-2 text-center text-xs">
+                      <div className="rounded-lg bg-black/40 p-2">
+                        <div className="text-[10px] text-slate-500 uppercase">Drawdown</div>
+                        <div className="font-bold text-rose-400 mt-0.5">-{sc.drawdown_pct}%</div>
+                      </div>
+                      <div className="rounded-lg bg-black/40 p-2">
+                        <div className="text-[10px] text-slate-500 uppercase">Projected Loss</div>
+                        <div className="font-bold text-white mt-0.5">₹{sc.loss_inr.toLocaleString("en-IN")}</div>
+                      </div>
+                      <div className="rounded-lg bg-black/40 p-2">
+                        <div className="text-[10px] text-slate-500 uppercase">Stressed Value</div>
+                        <div className="font-bold text-cyan-300 mt-0.5">₹{sc.shocked_market_value.toLocaleString("en-IN")}</div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Interactive Live Custom Shock Slider */}
+              <div className="rounded-xl border border-cyan-500/20 bg-cyan-950/15 p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-bold text-cyan-300 font-mono uppercase tracking-wider flex items-center gap-2">
+                      <Activity className="w-4 h-4 text-cyan-400" />
+                      <span>Interactive Custom Market Shock Simulator</span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Adjust market shock percentage to calculate instant portfolio capital impact.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 font-mono text-xs">
+                    {[-20, -10, -5, 5, 10].map((preset) => (
+                      <button
+                        key={preset}
+                        onClick={() => setCustomShockPct(preset)}
+                        className={`rounded px-2 py-1 text-[10px] transition ${
+                          customShockPct === preset
+                            ? "bg-cyan-500 text-black font-bold"
+                            : "border border-white/10 bg-white/[0.03] text-slate-300 hover:text-white"
+                        }`}
+                      >
+                        {preset > 0 ? `+${preset}%` : `${preset}%`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-4">
+                  <span className="text-xs font-mono text-rose-400 font-bold">-30%</span>
+                  <input
+                    type="range"
+                    min="-30"
+                    max="30"
+                    step="1"
+                    value={customShockPct}
+                    onChange={(e) => setCustomShockPct(Number(e.target.value))}
+                    className="flex-1 accent-cyan-400 cursor-pointer"
+                  />
+                  <span className="text-xs font-mono text-emerald-400 font-bold">+30%</span>
+                  <span className="rounded-lg border border-cyan-500/40 bg-black/60 px-3 py-1 font-mono text-sm font-bold text-cyan-300 min-w-16 text-center">
+                    {customShockPct > 0 ? `+${customShockPct}%` : `${customShockPct}%`}
+                  </span>
+                </div>
+
+                {/* Simulated Results */}
+                {(() => {
+                  const stressedVal = Math.max(0, totalMarketVal * (1 + customShockPct / 100));
+                  const impactInr = stressedVal - totalMarketVal;
+                  return (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 font-mono text-xs">
+                      <div className="rounded-lg border border-white/[0.08] bg-black/40 p-3">
+                        <div className="text-[10px] text-slate-500 uppercase">Stressed Valuation</div>
+                        <div className="text-base font-bold text-white mt-1">
+                          ₹{stressedVal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </div>
+                      </div>
+                      <div className="rounded-lg border border-white/[0.08] bg-black/40 p-3">
+                        <div className="text-[10px] text-slate-500 uppercase">Simulated Capital Impact</div>
+                        <div className={`text-base font-bold mt-1 ${impactInr >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                          {impactInr >= 0 ? "+" : ""}₹{impactInr.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </div>
+                      </div>
+                      <div className="rounded-lg border border-white/[0.08] bg-black/40 p-3">
+                        <div className="text-[10px] text-slate-500 uppercase">Projected Net Variation</div>
+                        <div className={`text-base font-bold mt-1 ${impactInr >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                          {impactInr >= 0 ? "+" : ""}{customShockPct}%
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+            </div>
+
+            {/* Actionable Explainable Diagnostics */}
+            <div className="rounded-2xl border border-white/[0.08] bg-[#0a0e17] p-6 shadow-xl space-y-4">
+              <div className="border-b border-white/[0.06] pb-3 flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-white font-mono uppercase tracking-wider flex items-center gap-2">
+                    <Info className="w-4 h-4 text-cyan-400" />
+                    <span>Actionable Risk Diagnostics &amp; Portfolio Advisory</span>
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Terminal insights generated from institutional risk models and SEBI market surveillance telemetry.
+                  </p>
+                </div>
+                <span className="text-xs text-slate-400 font-mono">
+                  {portfolio?.analytics?.diagnostics?.length ?? 0} Observations
+                </span>
+              </div>
+
+              <div className="space-y-3">
+                {portfolio?.analytics?.diagnostics?.map((d, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-4 text-xs font-mono space-y-2"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-white text-sm flex items-center gap-2">
+                        <span>{d.title}</span>
+                      </span>
+                      <span className="rounded bg-white/[0.06] px-2 py-0.5 text-[10px] text-slate-400 uppercase tracking-wider">
+                        {d.category}
+                      </span>
+                    </div>
+                    <p className="text-slate-300 leading-relaxed">{d.message}</p>
+                    <div className="pt-2 border-t border-white/[0.04] text-[11px] text-cyan-300 flex items-center gap-1.5">
+                      <span className="font-bold text-cyan-400">Recommendation:</span>
+                      <span>{d.suggestion}</span>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           </section>

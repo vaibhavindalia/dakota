@@ -460,6 +460,13 @@ Point out data limitations where applicable.
             return limitations
         if not any(e.type == EvidenceType.NEWS for e in evidence_items):
             limitations.append("News RSS returned limited headlines for this specific symbol.")
+        if any(
+            (e.metadata or {}).get("data_freshness") in ("stale", "unavailable", "missing")
+            or ((e.metadata or {}).get("freshness_summary") or {}).get("stale", 0) > 0
+            or ((e.metadata or {}).get("freshness_summary") or {}).get("unavailable", 0) > 0
+            for e in evidence_items
+        ):
+            limitations.append("One or more market quotes in retrieved records are stale or unavailable; verify current exchange quotes.")
         if not any(e.type == EvidenceType.SOCIAL for e in evidence_items):
             limitations.append("Social discovery was restricted to public search indexing; direct private feeds are access-gated.")
         if not prov_status.get("is_live"):

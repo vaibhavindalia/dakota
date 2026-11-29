@@ -544,6 +544,7 @@ class MarketSyncWorker:
             rules = alert_engine.store.get_rules(enabled_only=True)
             for r in rules:
                 alert_engine.evaluate_rule(r, clean_ticker, data_dict)
+            alert_engine.evaluate_watchlist_alerts(clean_ticker, data_dict)
         except Exception as alt_exc:
             logger.debug("Alert evaluation error for %s: %s", clean_ticker, alt_exc)
 

@@ -31,6 +31,7 @@ import {
   ArrowDownRight,
   Zap,
   Sparkles,
+  Star,
 } from "lucide-react";
 import { API } from "@/lib/api";
 
@@ -83,6 +84,7 @@ export type StockDetail = {
     change_reason?: string;
   };
   decision?: InvestmentStanceData | null;
+  in_watchlist?: boolean;
 };
 
 function formatIsoTime(isoStr?: string | null): string {
@@ -119,6 +121,33 @@ function StockDetailContent() {
   const [showHistory, setShowHistory] = useState(false);
   const [historyList, setHistoryList] = useState<RiskHistoryEntry[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [watchlistBusy, setWatchlistBusy] = useState(false);
+
+  const toggleWatchlist = async () => {
+    if (!ticker || watchlistBusy || !detail) return;
+    setWatchlistBusy(true);
+    const tracked = Boolean(detail.in_watchlist);
+    try {
+      const res = tracked
+        ? await fetch(`${API}/api/watchlist/${encodeURIComponent(ticker)}`, { method: "DELETE" })
+        : await fetch(`${API}/api/watchlist`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ticker }),
+          });
+      if (res.ok) {
+        setDetail((prev) => (prev ? { ...prev, in_watchlist: !tracked } : prev));
+        setSyncNotice(!tracked ? `Added ${ticker} to your watchlist.` : `Removed ${ticker} from your watchlist.`);
+      } else {
+        const body = await res.json().catch(() => ({}));
+        setSyncNotice(body?.detail || "Could not update watchlist.");
+      }
+    } catch {
+      setSyncNotice("Watchlist request failed.");
+    } finally {
+      setWatchlistBusy(false);
+    }
+  };
 
   // Inline Local Qwen3.5-9B GPU Probe State
   const [javProbeLoading, setJavProbeLoading] = useState(false);
@@ -417,6 +446,20 @@ function StockDetailContent() {
               <Activity className="h-3 w-3 text-sky-400" />
               <span>Sync in {countdown}s</span>
             </div>
+            <button
+              type="button"
+              onClick={toggleWatchlist}
+              disabled={watchlistBusy || !detail}
+              className={`flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition disabled:opacity-50 ${
+                detail?.in_watchlist
+                  ? "border-amber-400/50 bg-amber-500/15 text-amber-300"
+                  : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-amber-400/40 hover:text-white"
+              }`}
+              title={detail?.in_watchlist ? "Remove from watchlist" : "Add to watchlist"}
+            >
+              <Star className={`h-3 w-3 ${detail?.in_watchlist ? "fill-amber-400 text-amber-400" : "text-zinc-400"}`} />
+              <span>{detail?.in_watchlist ? "Watchlisted" : "Watchlist"}</span>
+            </button>
             <button
               onClick={() => syncRiskScore(true)}
               disabled={syncing}

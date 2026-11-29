@@ -214,6 +214,15 @@ class HoldingRequest(BaseModel):
     averagePrice: float | None = None
 
 
+class WatchlistRequest(BaseModel):
+    ticker: str = Field(min_length=1, max_length=30)
+    notes: str = Field(default="", max_length=500)
+    target_price: float | None = Field(default=None, gt=0)
+    alert_above: float | None = Field(default=None, gt=0)
+    alert_below: float | None = Field(default=None, gt=0)
+    cooldown_seconds: int = Field(default=300, ge=0, le=604800)
+
+
 class TelegramWebhookRequest(BaseModel):
     update_id: int | None = None
     message: dict[str, Any] | None = None
@@ -1118,12 +1127,94 @@ def stocks(
     search: str = "",
     segment: str = "",
     band: str = "",
+    exchange: str = "",
+    min_score: float | None = None,
+    max_score: float | None = None,
+    min_price: float | None = None,
+    max_price: float | None = None,
+    only_priced: bool = False,
+    watchlist_only: bool = False,
     page: int = 1,
     limit: int = 50,
     sort: str = "score_desc",
 ) -> dict[str, Any]:
     from src.market.universe_manager import query_stocks
-    return query_stocks(search=search, segment=segment, band=band, page=page, limit=limit, sort_by=sort)
+    try:
+        return query_stocks(
+            search=search,
+            segment=segment,
+            band=band,
+            exchange=exchange,
+            min_score=min_score,
+            max_score=max_score,
+            min_price=min_price,
+            max_price=max_price,
+            only_priced=only_priced,
+            watchlist_only=watchlist_only,
+            page=page,
+            limit=limit,
+            sort_by=sort,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/watchlist", dependencies=[Depends(require_api_auth)])
+def get_watchlist() -> dict[str, Any]:
+    """Return user's tracked watchlist enriched with latest equity assessment and market quotes."""
+    from src.market.watchlist import list_watchlist
+    return list_watchlist()
+
+
+@app.get("/api/watchlist/intelligence", dependencies=[Depends(require_api_auth)])
+def get_watchlist_intelligence(include_news: bool = True, max_tickers: int = 15) -> dict[str, Any]:
+    """Return normalized watchlist intelligence: prices, alerts, risk shifts, and news."""
+    from src.market.watchlist_intelligence import build_watchlist_intelligence_context
+    return build_watchlist_intelligence_context(include_news=include_news, max_tickers=max_tickers)
+
+
+@app.post("/api/watchlist/evaluate", dependencies=[Depends(require_api_auth)])
+def evaluate_watchlist_targets(ticker: str | None = None) -> dict[str, Any]:
+    """Evaluate price target alerts across the watchlist (or a single ticker)."""
+    from src.alerts.engine import alert_engine
+    if ticker:
+        clean_ticker = _clean_ticker(ticker)
+        alerts = alert_engine.evaluate_watchlist_alerts(clean_ticker)
+    else:
+        alerts = alert_engine.evaluate_all_watchlist_alerts()
+    return {
+        "status": "ok",
+        "alerts_generated": len(alerts),
+        "alerts": [a.model_dump() for a in alerts],
+    }
+
+
+@app.post("/api/watchlist", dependencies=[Depends(require_api_auth)])
+def save_watchlist_item(request: WatchlistRequest) -> dict[str, Any]:
+    """Add or update an equity in the user's persistent watchlist."""
+    from src.market.watchlist import add_or_update_watchlist
+    try:
+        item = add_or_update_watchlist(
+            request.ticker,
+            notes=request.notes,
+            target_price=request.target_price,
+            alert_above=request.alert_above,
+            alert_below=request.alert_below,
+            cooldown_seconds=request.cooldown_seconds,
+        )
+        return {"status": "ok", "item": item}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.delete("/api/watchlist/{ticker}", dependencies=[Depends(require_api_auth)])
+def delete_watchlist_item(ticker: str) -> dict[str, Any]:
+    """Remove an equity from the user's persistent watchlist."""
+    from src.market.watchlist import remove_from_watchlist
+    try:
+        return remove_from_watchlist(ticker)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 _ACTIVE_MONITORED_TICKERS: set[str] = set()
@@ -1211,12 +1302,20 @@ def stock_detail(
         data_quality="validated" if df_fresh != "unavailable" else "incomplete",
     )
 
+    in_watchlist = False
+    try:
+        from src.market.watchlist import is_in_watchlist
+        in_watchlist = is_in_watchlist(ticker_clean)
+    except Exception:
+        pass
+
     return {
         "ticker": ticker_clean,
         "meta": meta,
         "risk": risk,
         "decision": decision,
         "provenance": prov,
+        "in_watchlist": in_watchlist,
         **data,
     }
 
@@ -1700,6 +1799,27 @@ def portfolio(refresh: bool = False) -> dict[str, Any]:
             "unpriced_count": len(enriched),
             "is_partial_valuation": True,
         }
+
+
+@app.get("/api/portfolio/analytics", dependencies=[Depends(require_api_auth)])
+def portfolio_analytics(refresh: bool = False) -> dict[str, Any]:
+    """Return institutional portfolio analytics, concentration ratios, HHI, and stress scenarios."""
+    holdings = _load_portfolio()
+    try:
+        from src.portfolio.valuation import enrich_and_value_portfolio
+        from src.portfolio.analytics import run_portfolio_analytics
+        valued = enrich_and_value_portfolio(holdings, risk_assessor=assess, force_refresh=refresh)
+        analytics = valued.get("analytics")
+        if not analytics:
+            analytics = run_portfolio_analytics(valued.get("holdings", []), valued.get("summary", {}))
+        return {
+            "status": "ok",
+            "summary": valued.get("summary", {}),
+            "analytics": analytics,
+        }
+    except Exception as exc:
+        logger.error("Error generating portfolio analytics: %s", exc)
+        raise HTTPException(status_code=500, detail=f"Failed generating portfolio analytics: {exc}")
 
 
 @app.post("/api/portfolio/holdings", dependencies=[Depends(require_api_auth)])

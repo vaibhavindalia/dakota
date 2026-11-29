@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import threading
 import time
 import uuid
@@ -95,12 +96,14 @@ class AlertEngine:
             if clean_ticker not in portfolio_tickers:
                 return None
 
-        # Data Freshness Audit:
-        # Refuse to fire alerts on stale or unavailable market telemetry
+        # Data Freshness & Synthetic Audit:
+        # Refuse to fire alerts on synthetic, stale, or unavailable market telemetry
         # UNLESS the rule specifically concerns data staleness / provider health.
+        if data.get("is_synthetic"):
+            return None
         data_freshness = (data.get("data_freshness") or "cached").lower()
         if rule.rule_type != AlertRuleType.DATA_STALENESS:
-            if data_freshness in ("stale", "unavailable"):
+            if data_freshness in ("stale", "unavailable", "missing"):
                 logger.debug(
                     "Rule %s skipped for %s: market telemetry is %s (stale alerts prohibited).",
                     rule.rule_id, clean_ticker, data_freshness.upper()
@@ -163,12 +166,17 @@ class AlertEngine:
             )
 
         elif rule.rule_type == AlertRuleType.PRICE_LEVEL:
-            price = data.get("latest_price") or data.get("last_price")
+            price = data.get("latest_price") if data.get("latest_price") is not None else data.get("last_price")
             if price is None:
                 return None
             trigger_val = float(price)
+            prev_price = data.get("previous_price")
             if threshold_val is not None:
-                if rule.condition in (">=", "crosses_above"):
+                if rule.condition == "crosses_above" and prev_price is not None:
+                    condition_met = float(prev_price) < threshold_val <= trigger_val
+                elif rule.condition == "crosses_below" and prev_price is not None:
+                    condition_met = float(prev_price) > threshold_val >= trigger_val
+                elif rule.condition in (">=", "crosses_above"):
                     condition_met = trigger_val >= threshold_val
                 elif rule.condition in ("<=", "crosses_below"):
                     condition_met = trigger_val <= threshold_val
@@ -389,12 +397,210 @@ class AlertEngine:
         )
         return alert
 
+    @staticmethod
+    def _cooldown_elapsed(last_triggered_at: str | None, cooldown_seconds: int, now_ts: float) -> bool:
+        if not last_triggered_at or cooldown_seconds <= 0:
+            return True
+        try:
+            last_dt = datetime.fromisoformat(str(last_triggered_at).replace("Z", "+00:00"))
+            if last_dt.tzinfo is None:
+                last_dt = last_dt.replace(tzinfo=timezone.utc)
+            return (now_ts - last_dt.timestamp()) >= cooldown_seconds
+        except Exception:
+            return True
+
+    def evaluate_watchlist_alerts(
+        self,
+        ticker: str,
+        data: dict[str, Any] | None = None,
+    ) -> list[AlertRecord]:
+        """Evaluate watchlist crossing targets (alert_above / alert_below) for a ticker."""
+        clean_ticker = ticker.upper().strip()
+        from src.market.watchlist import get_watchlist_entry, update_watchlist_alert_state
+
+        entry = get_watchlist_entry(clean_ticker)
+        if not entry:
+            return []
+
+        alert_above = entry.get("alert_above")
+        alert_below = entry.get("alert_below")
+        if alert_above is None and alert_below is None:
+            return []
+
+        if data is None:
+            data = {
+                "latest_price": entry.get("latest_price"),
+                "change_pct": entry.get("change_pct"),
+                "volume": entry.get("volume"),
+                "data_freshness": entry.get("data_freshness") or "cached",
+                "market_event_timestamp": entry.get("market_data_as_of") or entry.get("market_updated_at"),
+                "retrieved_at": entry.get("market_updated_at"),
+                "band": entry.get("band"),
+                "is_synthetic": False,
+            }
+
+        if data.get("is_synthetic"):
+            return []
+
+        data_freshness = str(data.get("data_freshness") or "cached").lower()
+        if data_freshness in ("stale", "unavailable", "missing"):
+            return []
+
+        raw_price = data.get("latest_price") if data.get("latest_price") is not None else data.get("last_price")
+        if raw_price is None:
+            return []
+        try:
+            current_price = float(raw_price)
+        except (TypeError, ValueError):
+            return []
+        if not math.isfinite(current_price) or current_price <= 0:
+            return []
+
+        prev_price_raw = entry.get("baseline_price")
+        if prev_price_raw is None:
+            # First valid price sets baseline without firing immediately.
+            update_watchlist_alert_state(clean_ticker, baseline_price=current_price)
+            return []
+
+        prev_price = float(prev_price_raw)
+        now_utc = datetime.now(timezone.utc)
+        now_iso = now_utc.isoformat()
+        now_ts = now_utc.timestamp()
+        obs_timestamp = data.get("market_event_timestamp") or data.get("observation_timestamp") or data.get("as_of")
+        retrieved_at = data.get("retrieved_at") or now_iso
+        obs_key = str(obs_timestamp or "current")[:19]
+        cooldown = int(entry.get("cooldown_seconds") if entry.get("cooldown_seconds") is not None else 300)
+
+        generated: list[AlertRecord] = []
+        new_above_triggered: bool | None = None
+        new_below_triggered: bool | None = None
+        new_above_ts: str | None = None
+        new_below_ts: str | None = None
+
+        # 1. Crosses above threshold
+        if alert_above is not None:
+            above_th = float(alert_above)
+            if entry.get("above_triggered"):
+                if current_price < above_th:
+                    new_above_triggered = False
+            elif prev_price < above_th <= current_price:
+                if self._cooldown_elapsed(entry.get("above_last_triggered_at"), cooldown, now_ts):
+                    dedup_key = f"wl_above:{clean_ticker}:{obs_key}:{current_price:.2f}:{above_th:.2f}"
+                    if not self.store.is_dedup_key_present(dedup_key):
+                        alt = AlertRecord(
+                            alert_id=f"alt_{uuid.uuid4().hex[:12]}",
+                            rule_id=f"watchlist_{clean_ticker}_above",
+                            rule_name="Watchlist Price Crossed Above Target",
+                            rule_type=AlertRuleType.PRICE_LEVEL.value,
+                            ticker=clean_ticker,
+                            severity=AlertSeverity.INFO,
+                            status=AlertStatus.ACTIVE,
+                            title=f"{clean_ticker} Crossed Above ₹{above_th:,.2f}",
+                            message=(
+                                f"{clean_ticker} moved from ₹{prev_price:,.2f} to ₹{current_price:,.2f}, "
+                                f"crossing above your watchlist target of ₹{above_th:,.2f}."
+                            ),
+                            trigger_value=round(current_price, 2),
+                            threshold_value=round(above_th, 2),
+                            observation_timestamp=obs_timestamp,
+                            retrieved_at=retrieved_at,
+                            data_freshness=data_freshness,
+                            feed_type=str(data.get("feed_type") or "watchlist_monitor"),
+                            dedup_key=dedup_key,
+                            evidence_context={
+                                "ticker": clean_ticker,
+                                "previous_price": prev_price,
+                                "latest_price": current_price,
+                                "target_type": "alert_above",
+                                "threshold": above_th,
+                                "change_pct": data.get("change_pct"),
+                                "data_freshness": data_freshness,
+                            },
+                            created_at=now_iso,
+                        )
+                        if self.store.save_alert(alt):
+                            self._alerts_generated_count += 1
+                            new_above_triggered = True
+                            new_above_ts = now_iso
+                            generated.append(alt)
+
+        # 2. Crosses below threshold
+        if alert_below is not None:
+            below_th = float(alert_below)
+            if entry.get("below_triggered"):
+                if current_price > below_th:
+                    new_below_triggered = False
+            elif prev_price > below_th >= current_price:
+                if self._cooldown_elapsed(entry.get("below_last_triggered_at"), cooldown, now_ts):
+                    dedup_key = f"wl_below:{clean_ticker}:{obs_key}:{current_price:.2f}:{below_th:.2f}"
+                    if not self.store.is_dedup_key_present(dedup_key):
+                        alt = AlertRecord(
+                            alert_id=f"alt_{uuid.uuid4().hex[:12]}",
+                            rule_id=f"watchlist_{clean_ticker}_below",
+                            rule_name="Watchlist Price Fell Below Floor",
+                            rule_type=AlertRuleType.PRICE_LEVEL.value,
+                            ticker=clean_ticker,
+                            severity=AlertSeverity.WARNING,
+                            status=AlertStatus.ACTIVE,
+                            title=f"{clean_ticker} Fell Below ₹{below_th:,.2f}",
+                            message=(
+                                f"{clean_ticker} moved from ₹{prev_price:,.2f} to ₹{current_price:,.2f}, "
+                                f"falling below your watchlist floor of ₹{below_th:,.2f}."
+                            ),
+                            trigger_value=round(current_price, 2),
+                            threshold_value=round(below_th, 2),
+                            observation_timestamp=obs_timestamp,
+                            retrieved_at=retrieved_at,
+                            data_freshness=data_freshness,
+                            feed_type=str(data.get("feed_type") or "watchlist_monitor"),
+                            dedup_key=dedup_key,
+                            evidence_context={
+                                "ticker": clean_ticker,
+                                "previous_price": prev_price,
+                                "latest_price": current_price,
+                                "target_type": "alert_below",
+                                "threshold": below_th,
+                                "change_pct": data.get("change_pct"),
+                                "data_freshness": data_freshness,
+                            },
+                            created_at=now_iso,
+                        )
+                        if self.store.save_alert(alt):
+                            self._alerts_generated_count += 1
+                            new_below_triggered = True
+                            new_below_ts = now_iso
+                            generated.append(alt)
+
+        update_watchlist_alert_state(
+            clean_ticker,
+            baseline_price=current_price,
+            above_triggered=new_above_triggered,
+            below_triggered=new_below_triggered,
+            above_last_triggered_at=new_above_ts,
+            below_last_triggered_at=new_below_ts,
+        )
+        return generated
+
+    def evaluate_all_watchlist_alerts(self) -> list[AlertRecord]:
+        """Evaluate all watchlisted securities with configured price thresholds."""
+        from src.market.watchlist import list_watchlist
+        wl = list_watchlist()
+        generated: list[AlertRecord] = []
+        for item in wl.get("items", []):
+            if item.get("alert_above") is None and item.get("alert_below") is None:
+                continue
+            try:
+                generated.extend(self.evaluate_watchlist_alerts(item["ticker"]))
+            except Exception as exc:
+                logger.debug("Watchlist alert evaluation failed for %s: %s", item.get("ticker"), exc)
+        return generated
+
     async def evaluate_ticker(
         self,
         ticker: str,
         data: dict[str, Any] | None = None,
     ) -> list[AlertRecord]:
-        """Evaluate all active rules against a specific ticker's latest data."""
+        """Evaluate all active rules and watchlist targets against a specific ticker's latest data."""
         clean_ticker = ticker.upper().strip()
         if data is None:
             from src.market.universe_manager import get_or_assess_stock
@@ -407,6 +613,12 @@ class AlertEngine:
             alt = self.evaluate_rule(rule, clean_ticker, data)
             if alt:
                 generated_alerts.append(alt)
+
+        try:
+            wl_alerts = await asyncio.to_thread(self.evaluate_watchlist_alerts, clean_ticker, data)
+            generated_alerts.extend(wl_alerts)
+        except Exception as exc:
+            logger.debug("Watchlist evaluation error in evaluate_ticker for %s: %s", clean_ticker, exc)
 
         return generated_alerts
 
@@ -441,8 +653,16 @@ class AlertEngine:
             errors: list[str] = []
 
             try:
-                # 1. Collect priority tickers: portfolio + actively monitored
+                # 1. Collect priority tickers: portfolio + watchlist + actively monitored
                 tickers = self._get_portfolio_tickers()
+                try:
+                    from src.market.watchlist import list_watchlist
+                    for w_item in list_watchlist().get("items", []):
+                        tk = str(w_item.get("ticker", "")).upper().strip()
+                        if tk:
+                            tickers.add(tk)
+                except Exception as wl_exc:
+                    logger.debug("Could not load watchlist tickers for evaluate_all: %s", wl_exc)
                 from src.market.auto_sync import market_sync_worker
                 monitored = market_sync_worker.get_monitored_tickers()
                 tickers.update(monitored)
