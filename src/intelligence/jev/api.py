@@ -12,7 +12,7 @@ import logging
 import os
 import sys
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
@@ -25,8 +25,9 @@ from .adapters.mock_adapter import MockClassifierAdapter
 from .tasks.sentiment import SentimentDivergenceTask
 from .analysis_layer import EvidenceGroundedAnalyzer, FactualAnalysisReport
 from .schemas import PredictionResult
-from .evaluation.benchmark import BenchmarkRunner, BenchmarkReport
-from .dataset import get_curated_indian_equity_dataset
+
+if TYPE_CHECKING:
+    from .evaluation.benchmark import BenchmarkReport
 
 logger = logging.getLogger(__name__)
 
@@ -381,6 +382,9 @@ def get_benchmark_results(
     adapter = get_active_adapter()
 
     if _CACHED_BENCHMARK is None or refresh:
+        from .dataset import get_curated_indian_equity_dataset
+        from .evaluation.benchmark import BenchmarkRunner
+
         dataset = get_curated_indian_equity_dataset()
         runner = BenchmarkRunner(
             samples=dataset,

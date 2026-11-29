@@ -1,11 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import React, { useEffect, useState } from "react";
 import Navbar from "@/components/Navbar";
-import { TopRiskChart } from "@/components/RiskCharts";
-import StockChart from "@/components/StockChart";
-import WatchlistIntelligencePanel from "@/components/WatchlistIntelligencePanel";
+
+const TopRiskChart = dynamic(
+  () => import("@/components/RiskCharts").then((m) => m.TopRiskChart),
+  { ssr: false }
+);
+const StockChart = dynamic(() => import("@/components/StockChart"), { ssr: false });
+const WatchlistIntelligencePanel = dynamic(
+  () => import("@/components/WatchlistIntelligencePanel"),
+  { ssr: false }
+);
 import {
   Search,
   RefreshCw,

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import Navbar from "@/components/Navbar";
 import { 
   Users, 
@@ -29,8 +30,14 @@ import {
   Activity,
   Download
 } from "lucide-react";
-import CampaignGraph from "@/components/CampaignGraph";
 import { API } from "@/lib/api";
+
+const CampaignGraph = dynamic(() => import("@/components/CampaignGraph"), {
+  ssr: false,
+  loading: () => (
+    <div className="h-[340px] rounded-xl border border-white/[0.08] bg-black/40 animate-pulse" />
+  ),
+});
 
 type CampaignEvent = {
   event_id: string;
@@ -211,8 +218,20 @@ export default function CampaignsPage() {
 
   useEffect(() => {
     loadCampaignsData();
-    const interval = setInterval(loadCampaignsData, 6000);
-    return () => clearInterval(interval);
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      loadCampaignsData();
+    }, 15000);
+    const onVisibility = () => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        loadCampaignsData();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
 
   async function handleRebuild() {

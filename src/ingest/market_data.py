@@ -16,6 +16,7 @@ import logging
 import os
 import threading
 import time
+from collections import OrderedDict
 from datetime import date, datetime, timezone, timedelta
 from pathlib import Path
 from typing import Any
@@ -37,6 +38,16 @@ DEFAULT_DAILY_CACHE_TTL_MARKET_HOURS = 300
 NEGATIVE_FETCH_CACHE_TTL_SECONDS = 120.0
 _FAILED_FETCH_CACHE: dict[str, tuple[float, str]] = {}
 _FAILED_FETCH_LOCK = threading.Lock()
+
+_INFLIGHT_FETCH_LOCK = threading.Lock()
+_INFLIGHT_FETCHES: dict[str, dict[str, Any]] = {}
+
+_RESOLVED_SYMBOL_LOCK = threading.Lock()
+_RESOLVED_SYMBOL_CACHE: OrderedDict[str, str] = OrderedDict()
+
+_OHLCV_MEM_LOCK = threading.Lock()
+_OHLCV_MEM_CACHE: OrderedDict[str, tuple[int, pd.DataFrame, dict[str, Any]]] = OrderedDict()
+_OHLCV_MEM_CACHE_MAX = 64
 
 CACHE_DIR = Path(__file__).resolve().parents[2] / "data" / "cache"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -186,7 +197,7 @@ def _slice_date_range(df: pd.DataFrame, start: date | str, end: date | str | Non
 
 
 def fetch_ohlcv(ticker: str, start: date, end: date, *, force_refresh: bool = False) -> pd.DataFrame:
-    """Live fetch via yfinance. Resolves correct exchange suffix (.NS, -SM.NS, .BO).
+    """Live fetch via yfinance with singleflight deduplication and suffix caching.
 
     Returns columns: date, open, high, low, close, volume, delivery_pct.
     delivery_pct is NaN (not available from yfinance).
@@ -201,59 +212,96 @@ def fetch_ohlcv(ticker: str, start: date, end: date, *, force_refresh: bool = Fa
             if cached_fail and (now_ts - cached_fail[0]) < NEGATIVE_FETCH_CACHE_TTL_SECONDS:
                 raise RuntimeError(cached_fail[1])
 
-    symbols = resolve_exchange_symbols(clean)
-    last_err: Exception | None = None
+    inflight_key = f"{clean}:{start}:{end}"
+    leader = False
+    with _INFLIGHT_FETCH_LOCK:
+        entry = _INFLIGHT_FETCHES.get(inflight_key)
+        if entry is None:
+            entry = {"event": threading.Event(), "df": None, "err": None}
+            _INFLIGHT_FETCHES[inflight_key] = entry
+            leader = True
 
-    for symbol in symbols:
-        try:
-            t = yf.Ticker(symbol)
-            hist = t.history(
-                start=str(start),
-                end=str(end + pd.Timedelta(days=1)),
-                auto_adjust=True,
-                timeout=8,
-            )
-            if hist.empty:
+    if not leader:
+        entry["event"].wait(timeout=30.0)
+        if entry.get("err") is not None:
+            raise entry["err"]
+        if entry.get("df") is not None:
+            return entry["df"].copy()
+
+    try:
+        symbols = resolve_exchange_symbols(clean)
+        with _RESOLVED_SYMBOL_LOCK:
+            preferred = _RESOLVED_SYMBOL_CACHE.get(clean)
+            if preferred and preferred in symbols:
+                symbols = [preferred] + [s for s in symbols if s != preferred]
+
+        last_err: Exception | None = None
+        for symbol in symbols:
+            try:
+                t = yf.Ticker(symbol)
+                hist = t.history(
+                    start=str(start),
+                    end=str(end + pd.Timedelta(days=1)),
+                    auto_adjust=True,
+                    timeout=8,
+                )
+                if hist.empty:
+                    continue
+
+                df = pd.DataFrame({
+                    "date": hist.index.tz_localize(None) if getattr(hist.index, "tz", None) is not None else hist.index,
+                    "open": hist["Open"].values,
+                    "high": hist["High"].values,
+                    "low": hist["Low"].values,
+                    "close": hist["Close"].values,
+                    "volume": hist["Volume"].values,
+                    "delivery_pct": np.nan,
+                })
+                df = _sanitize_ohlcv_df(df, "date")
+                valid, issues = validate_ohlcv_dataframe(df, allow_synthetic=False, strict_ohlc=True)
+                if not valid:
+                    last_err = RuntimeError(f"Invalid OHLCV from {symbol}: {'; '.join(issues)}")
+                    continue
+                df["synthetic"] = False
+                df["source"] = f"yfinance:{symbol}"
+                df.attrs["provenance"] = make_provenance(
+                    status="available",
+                    source=f"yfinance:{symbol}",
+                    timestamp=str(df["date"].max())[:19] if not df.empty else None,
+                    is_synthetic=False,
+                    data_quality="validated",
+                )
+                with _FAILED_FETCH_LOCK:
+                    _FAILED_FETCH_CACHE.pop(clean, None)
+                with _RESOLVED_SYMBOL_LOCK:
+                    _RESOLVED_SYMBOL_CACHE[clean] = symbol
+                    _RESOLVED_SYMBOL_CACHE.move_to_end(clean)
+                    while len(_RESOLVED_SYMBOL_CACHE) > 512:
+                        _RESOLVED_SYMBOL_CACHE.popitem(last=False)
+                logger.info("Fetched %d rows for %s from yfinance (%s)", len(df), ticker, symbol)
+                if leader:
+                    entry["df"] = df
+                return df
+            except Exception as exc:
+                last_err = exc
                 continue
 
-            df = pd.DataFrame({
-                "date": hist.index.tz_localize(None) if getattr(hist.index, "tz", None) is not None else hist.index,
-                "open": hist["Open"].values,
-                "high": hist["High"].values,
-                "low": hist["Low"].values,
-                "close": hist["Close"].values,
-                "volume": hist["Volume"].values,
-                "delivery_pct": np.nan,
-            })
-            df = _sanitize_ohlcv_df(df, "date")
-            valid, issues = validate_ohlcv_dataframe(df, allow_synthetic=False, strict_ohlc=True)
-            if not valid:
-                last_err = RuntimeError(f"Invalid OHLCV from {symbol}: {'; '.join(issues)}")
-                continue
-            df["synthetic"] = False
-            df["source"] = f"yfinance:{symbol}"
-            df.attrs["provenance"] = make_provenance(
-                status="available",
-                source=f"yfinance:{symbol}",
-                timestamp=str(df["date"].max())[:19] if not df.empty else None,
-                is_synthetic=False,
-                data_quality="validated",
-            )
-            with _FAILED_FETCH_LOCK:
-                _FAILED_FETCH_CACHE.pop(clean, None)
-            logger.info("Fetched %d rows for %s from yfinance (%s)", len(df), ticker, symbol)
-            return df
-        except Exception as exc:
-            last_err = exc
-            continue
-
-    err_msg = (
-        f"yfinance could not fetch OHLCV for {ticker} "
-        f"(tried {', '.join(symbols)}): {last_err}"
-    )
-    with _FAILED_FETCH_LOCK:
-        _FAILED_FETCH_CACHE[clean] = (now_ts, err_msg)
-    raise RuntimeError(err_msg)
+        err_msg = (
+            f"yfinance could not fetch OHLCV for {ticker} "
+            f"(tried {', '.join(symbols)}): {last_err}"
+        )
+        with _FAILED_FETCH_LOCK:
+            _FAILED_FETCH_CACHE[clean] = (now_ts, err_msg)
+        err = RuntimeError(err_msg)
+        if leader:
+            entry["err"] = err
+        raise err
+    finally:
+        if leader:
+            entry["event"].set()
+            with _INFLIGHT_FETCH_LOCK:
+                if _INFLIGHT_FETCHES.get(inflight_key) is entry:
+                    _INFLIGHT_FETCHES.pop(inflight_key, None)
 
 
 def load_ohlcv(
@@ -283,6 +331,15 @@ def load_ohlcv(
         if not cache.exists():
             return None
         try:
+            mtime_ns = cache.stat().st_mtime_ns
+            if not allow_synthetic:
+                with _OHLCV_MEM_LOCK:
+                    mem_entry = _OHLCV_MEM_CACHE.get(clean_ticker)
+                    if mem_entry and mem_entry[0] == mtime_ns:
+                        _OHLCV_MEM_CACHE.move_to_end(clean_ticker)
+                        cached_meta.update(mem_entry[2])
+                        return mem_entry[1].copy()
+
             cdf = pd.read_parquet(cache)
             # Never serve synthetic cache unless caller explicitly opted in
             is_syn_flag = (
@@ -298,6 +355,13 @@ def load_ohlcv(
             if not valid:
                 logger.warning("Rejected invalid Parquet cache for %s: %s", clean_ticker, "; ".join(issues))
                 return None
+
+            if not is_syn_flag:
+                with _OHLCV_MEM_LOCK:
+                    _OHLCV_MEM_CACHE[clean_ticker] = (mtime_ns, cdf.copy(), dict(cached_meta))
+                    _OHLCV_MEM_CACHE.move_to_end(clean_ticker)
+                    while len(_OHLCV_MEM_CACHE) > _OHLCV_MEM_CACHE_MAX:
+                        _OHLCV_MEM_CACHE.popitem(last=False)
             return cdf
         except Exception as exc:
             logger.warning("Failed reading Parquet cache for %s: %s", clean_ticker, exc)

@@ -678,8 +678,20 @@ export default function InvestigatePage() {
         if (data?.connectors) setConnectorStatuses(data.connectors);
       })
       .catch(() => {});
-    const timer = window.setInterval(refreshLive, 3000);
-    return () => window.clearInterval(timer);
+    const timer = window.setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      refreshLive();
+    }, 10000);
+    const onVisibility = () => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        refreshLive();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
 
   async function submit(e: FormEvent) {

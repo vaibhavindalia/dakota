@@ -54,22 +54,35 @@ class IntelligenceRetriever:
             "WATCHLIST", "CHANNEL", "CAMPAIGN", "ALERT",
         }
 
-        # Check universe for valid tickers
-        import sqlite3
+        # Check universe for valid tickers (batched exact check before fallback prefix/name scan)
         db_path = BASE_DIR / "data" / "dakota.db"
-        if db_path.exists():
+        candidates = []
+        seen_cand: set[str] = set()
+        for m in matches:
+            cand = m.upper().strip()
+            if cand not in common_words and len(cand) >= 2 and cand not in found_tickers and cand not in seen_cand:
+                seen_cand.add(cand)
+                candidates.append(cand)
+
+        if candidates and db_path.exists():
             try:
-                conn = sqlite3.connect(str(db_path), timeout=5.0)
-                cur = conn.cursor()
-                for m in matches:
-                    cand = m.upper().strip()
-                    if cand not in common_words and len(cand) >= 2 and cand not in found_tickers:
-                        # 1. Exact ticker lookup
-                        row = cur.execute("SELECT ticker FROM stock_assessments WHERE ticker = ?", (cand,)).fetchone()
-                        if row:
-                            found_tickers.append(row[0])
+                from src.market.db_utils import open_sqlite_connection
+
+                conn = open_sqlite_connection(db_path, timeout=5.0, row_factory=None)
+                try:
+                    cur = conn.cursor()
+                    placeholders = ",".join("?" for _ in candidates)
+                    exact_rows = cur.execute(
+                        f"SELECT ticker FROM stock_assessments WHERE ticker IN ({placeholders})",
+                        candidates,
+                    ).fetchall()
+                    exact_set = {r[0] for r in exact_rows}
+                    for cand in candidates:
+                        if cand in exact_set and cand not in found_tickers:
+                            found_tickers.append(cand)
                             continue
-                        # 2. Search by prefix or company name
+                        if len(found_tickers) >= 6:
+                            break
                         search_rows = cur.execute(
                             "SELECT ticker FROM stock_assessments WHERE ticker LIKE ? OR UPPER(name) LIKE ? LIMIT 5",
                             (f"{cand}%", f"%{cand}%"),
@@ -78,7 +91,8 @@ class IntelligenceRetriever:
                             if sr[0] not in found_tickers and (sr[0] == cand or cand in sr[0]):
                                 found_tickers.append(sr[0])
                                 break
-                conn.close()
+                finally:
+                    conn.close()
             except Exception as exc:
                 logger.debug("Ticker db lookup failed: %s", exc)
 
@@ -309,11 +323,29 @@ class IntelligenceRetriever:
             except Exception as exc:
                 logger.debug("Market retrieval exception for %s: %s", ticker, exc)
 
-        # 2. News Retrieval for Identified Tickers
-        for ticker in all_tickers[:2]:
-            try:
-                from src.evidence.news_analyzer import fetch_yahoo_news, fetch_google_news
-                yahoo_news = fetch_yahoo_news(ticker, max_items=3)
+        # 2. News Retrieval for Identified Tickers (concurrent across tickers & RSS providers)
+        if all_tickers:
+            from concurrent.futures import ThreadPoolExecutor
+            from src.evidence.news_analyzer import fetch_google_news, fetch_yahoo_news
+
+            news_tickers = all_tickers[:2]
+
+            def _fetch_tk_news(tk: str) -> tuple[str, list[dict[str, Any]], list[dict[str, Any]]]:
+                y_list, g_list = [], []
+                try:
+                    y_list = fetch_yahoo_news(tk, max_items=3)
+                except Exception as exc:
+                    logger.debug("Yahoo news error for %s: %s", tk, exc)
+                try:
+                    g_list = fetch_google_news(tk, max_items=2)
+                except Exception as exc:
+                    logger.debug("Google news error for %s: %s", tk, exc)
+                return tk, y_list, g_list
+
+            with ThreadPoolExecutor(max_workers=min(4, len(news_tickers))) as pool:
+                news_results = list(pool.map(_fetch_tk_news, news_tickers))
+
+            for ticker, yahoo_news, google_news in news_results:
                 for article in yahoo_news:
                     items.append(
                         EvidenceItem(
@@ -333,7 +365,6 @@ class IntelligenceRetriever:
                     )
                     counter += 1
 
-                google_news = fetch_google_news(ticker, max_items=2)
                 for article in google_news:
                     items.append(
                         EvidenceItem(
@@ -352,8 +383,6 @@ class IntelligenceRetriever:
                         )
                     )
                     counter += 1
-            except Exception as exc:
-                logger.debug("News retrieval error for %s: %s", ticker, exc)
 
         # 3. Social Intelligence Retrieval (X, StockTwits)
         for ticker in all_tickers[:1]:

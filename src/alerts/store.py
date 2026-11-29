@@ -28,9 +28,9 @@ class AlertStore:
         self.init_db()
 
     def _get_connection(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(str(self.db_path), timeout=15.0)
-        conn.row_factory = sqlite3.Row
-        return conn
+        from src.market.db_utils import open_sqlite_connection
+
+        return open_sqlite_connection(self.db_path, timeout=15.0)
 
     def init_db(self) -> None:
         """Initialize database tables and default rules."""
@@ -130,6 +130,9 @@ class AlertStore:
                 cur.execute("CREATE INDEX IF NOT EXISTS idx_alerts_status ON alerts(status);")
                 cur.execute("CREATE INDEX IF NOT EXISTS idx_alerts_severity ON alerts(severity);")
                 cur.execute("CREATE INDEX IF NOT EXISTS idx_alerts_created ON alerts(created_at);")
+                cur.execute("CREATE INDEX IF NOT EXISTS idx_alerts_created_desc ON alerts(created_at DESC);")
+                cur.execute("CREATE INDEX IF NOT EXISTS idx_alerts_ticker_created ON alerts(ticker, created_at DESC);")
+                cur.execute("CREATE INDEX IF NOT EXISTS idx_alerts_status_created ON alerts(status, created_at DESC);")
                 cur.execute("CREATE INDEX IF NOT EXISTS idx_alert_rules_enabled ON alert_rules(enabled);")
                 cur.execute("CREATE INDEX IF NOT EXISTS idx_deliveries_owner_time ON alert_deliveries(owner_id, attempt_timestamp DESC);")
                 conn.commit()
@@ -523,6 +526,44 @@ class AlertStore:
                 cur.execute(sql, params)
                 rows = cur.fetchall()
                 return [self._row_to_alert(r) for r in rows]
+            finally:
+                conn.close()
+
+    def get_alerts_for_tickers(
+        self,
+        tickers: list[str],
+        limit_per_ticker: int = 8,
+    ) -> dict[str, list[AlertRecord]]:
+        """Retrieve bounded recent alerts for multiple tickers in a single SQL query."""
+        clean_tickers = [str(t).upper().strip() for t in tickers if str(t).strip()]
+        if not clean_tickers:
+            return {}
+        out: dict[str, list[AlertRecord]] = {t: [] for t in clean_tickers}
+        placeholders = ",".join("?" for _ in clean_tickers)
+        with self._lock:
+            conn = self._get_connection()
+            try:
+                cur = conn.cursor()
+                cur.execute(
+                    f"""
+                    SELECT *
+                    FROM (
+                        SELECT alerts.*,
+                               ROW_NUMBER() OVER (PARTITION BY ticker ORDER BY created_at DESC) AS rn
+                        FROM alerts
+                        WHERE ticker IN ({placeholders})
+                    )
+                    WHERE rn <= ?
+                    ORDER BY ticker ASC, created_at DESC;
+                    """,
+                    [*clean_tickers, max(1, int(limit_per_ticker))],
+                )
+                for row in cur.fetchall():
+                    rec = self._row_to_alert(row)
+                    tk = str(rec.ticker).upper().strip()
+                    if tk in out:
+                        out[tk].append(rec)
+                return out
             finally:
                 conn.close()
 

@@ -9,14 +9,14 @@ Provides deterministic, auditable multi-holding calculations:
 """
 from __future__ import annotations
 
+import csv
 import logging
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
-
-import pandas as pd
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +28,7 @@ QUOTE_CACHE_TTL_SECONDS = 60.0
 # Optional universe lookup cache for scrip names
 _UNIVERSE_NAME_MAP: dict[str, str] = {}
 _UNIVERSE_LOADED = False
+_UNIVERSE_LOCK = threading.Lock()
 
 
 def _get_company_name(ticker: str) -> str:
@@ -36,19 +37,20 @@ def _get_company_name(ticker: str) -> str:
     clean = str(ticker).upper().strip()
 
     if not _UNIVERSE_LOADED:
-        universe_path = Path(__file__).resolve().parents[2] / "config" / "universe.csv"
-        if universe_path.exists():
-            try:
-                import pandas as pd
-                df = pd.read_csv(universe_path)
-                for _, row in df.iterrows():
-                    tk = str(row.get("ticker", "")).upper().strip()
-                    nm = str(row.get("name", "")).strip()
-                    if tk and nm:
-                        _UNIVERSE_NAME_MAP[tk] = nm
-            except Exception as exc:
-                logger.debug("Failed loading universe names: %s", exc)
-        _UNIVERSE_LOADED = True
+        with _UNIVERSE_LOCK:
+            if not _UNIVERSE_LOADED:
+                universe_path = Path(__file__).resolve().parents[2] / "config" / "universe.csv"
+                if universe_path.exists():
+                    try:
+                        with open(universe_path, "r", encoding="utf-8", errors="ignore") as fh:
+                            for row in csv.DictReader(fh):
+                                tk = str(row.get("ticker", "")).upper().strip()
+                                nm = str(row.get("name", "")).strip()
+                                if tk and nm:
+                                    _UNIVERSE_NAME_MAP[tk] = nm
+                    except Exception as exc:
+                        logger.debug("Failed loading universe names: %s", exc)
+                _UNIVERSE_LOADED = True
 
     # Fallback mappings for known equities
     known_fallbacks = {
@@ -147,7 +149,11 @@ def get_holding_quote(
                 last_dt = df["date"].iloc[-1]
                 last_dt_str = str(last_dt)[:19]
 
-                src = str(df.get("source", pd.Series(["cache"])).iloc[0]) if "source" in df.columns else "yfinance"
+                src = (
+                    str(df["source"].iloc[0])
+                    if "source" in df.columns and not df.empty
+                    else "yfinance"
+                )
                 from src.ingest.market_data import get_daily_cache_status
                 cache_stat = get_daily_cache_status(clean_ticker)
                 freshness_status = cache_stat.get("status", "cached")
@@ -405,9 +411,58 @@ def enrich_and_value_portfolio(
     """Full portfolio enrichment pipeline: quote lookup + calculation + risk assessment + summary."""
     enriched: list[dict[str, Any]] = []
 
+    # Deduplicate quote & risk lookups across holdings and resolve in bounded concurrency
+    quote_keys: list[tuple[str, str]] = []
+    seen_q: set[tuple[str, str]] = set()
+    unique_tickers: list[str] = []
+    seen_t: set[str] = set()
+    for raw in items:
+        tk = str(raw.get("ticker", "")).upper().strip()
+        ex = str(raw.get("exchange", "NSE")).upper().strip() or "NSE"
+        if (tk, ex) not in seen_q:
+            seen_q.add((tk, ex))
+            quote_keys.append((tk, ex))
+        if tk not in seen_t:
+            seen_t.add(tk)
+            unique_tickers.append(tk)
+
+    quote_map: dict[tuple[str, str], dict[str, Any]] = {}
+    risk_map: dict[str, dict[str, Any]] = {}
+
+    def _safe_risk(tk: str) -> dict[str, Any]:
+        if not risk_assessor:
+            return {"score": None, "band": "Unavailable", "verdict": ""}
+        try:
+            return risk_assessor(tk)
+        except Exception:
+            return {"score": None, "band": "Unavailable", "verdict": ""}
+
+    if len(quote_keys) > 1 or (risk_assessor and len(unique_tickers) > 1):
+        workers = min(6, max(len(quote_keys), len(unique_tickers), 1))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            q_futs = {
+                (tk, ex): pool.submit(get_holding_quote, tk, exchange=ex, force_refresh=force_refresh)
+                for tk, ex in quote_keys
+            }
+            r_futs = (
+                {tk: pool.submit(_safe_risk, tk) for tk in unique_tickers}
+                if risk_assessor
+                else {}
+            )
+            for k, fut in q_futs.items():
+                quote_map[k] = fut.result()
+            for tk, fut in r_futs.items():
+                risk_map[tk] = fut.result()
+    else:
+        for tk, ex in quote_keys:
+            quote_map[(tk, ex)] = get_holding_quote(tk, exchange=ex, force_refresh=force_refresh)
+        if risk_assessor:
+            for tk in unique_tickers:
+                risk_map[tk] = _safe_risk(tk)
+
     for raw in items:
         ticker = str(raw.get("ticker", "")).upper().strip()
-        exchange = str(raw.get("exchange", "NSE")).upper().strip()
+        exchange = str(raw.get("exchange", "NSE")).upper().strip() or "NSE"
         bse_code = raw.get("bse_code")
         quantity = float(raw.get("quantity") or 0.0)
 
@@ -418,8 +473,8 @@ def enrich_and_value_portfolio(
             else raw.get("avg_buy_price", raw.get("averagePrice"))
         )
 
-        # Retrieve quote
-        quote = get_holding_quote(ticker, exchange=exchange, force_refresh=force_refresh)
+        # Retrieve quote from deduplicated batch map
+        quote = quote_map[(ticker, exchange)]
         current_price = quote.get("current_price")
         quote_status = quote.get("quote_status", "fresh")
         quote_timestamp = quote.get("last_traded_at")
@@ -449,10 +504,7 @@ def enrich_and_value_portfolio(
 
         # Risk assessment
         if risk_assessor:
-            try:
-                metrics["risk"] = risk_assessor(ticker)
-            except Exception:
-                metrics["risk"] = {"score": None, "band": "Unavailable", "verdict": ""}
+            metrics["risk"] = risk_map.get(ticker, {"score": None, "band": "Unavailable", "verdict": ""})
         else:
             metrics["risk"] = raw.get("risk", {"score": None, "band": "Unavailable", "verdict": ""})
 

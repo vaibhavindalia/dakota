@@ -25,8 +25,6 @@ import joblib
 import joblib.numpy_pickle as _npk
 import numpy as np
 import pandas as pd
-from sklearn.calibration import CalibratedClassifierCV
-from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 
 from .dataset_builder import dataset_builder, load_ticker_ohlcv
 from .evaluation import EvaluationReport, evaluate_predictions
@@ -224,6 +222,9 @@ class QNManipulationModel:
                 )
 
                 # Base model: Balanced Random Forest with constrained tree depth
+                from sklearn.calibration import CalibratedClassifierCV
+                from sklearn.ensemble import RandomForestClassifier
+
                 base_clf = RandomForestClassifier(
                     n_estimators=120,
                     max_depth=6,

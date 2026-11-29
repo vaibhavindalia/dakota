@@ -33,6 +33,11 @@ def _normalize_yahoo_symbol(ticker: str) -> str:
 
 
 import requests
+from concurrent.futures import ThreadPoolExecutor
+
+_RSS_SESSION = requests.Session()
+_RSS_SESSION.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+
 
 def fetch_yahoo_news(ticker: str, max_items: int = 5) -> List[Dict[str, Any]]:
     """Fetch recent Yahoo Finance RSS news for an Indian NSE ticker."""
@@ -44,7 +49,7 @@ def fetch_yahoo_news(ticker: str, max_items: int = 5) -> List[Dict[str, Any]]:
     )
 
     try:
-        resp = requests.get(rss_url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}, timeout=5.0)
+        resp = _RSS_SESSION.get(rss_url, timeout=3.5)
         feed = feedparser.parse(resp.content)
         news_items: List[Dict[str, Any]] = []
 
@@ -74,7 +79,7 @@ def fetch_google_news(ticker: str, max_items: int = 5) -> List[Dict[str, Any]]:
     )
 
     try:
-        resp = requests.get(rss_url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}, timeout=5.0)
+        resp = _RSS_SESSION.get(rss_url, timeout=3.5)
         feed = feedparser.parse(resp.content)
         news_items: List[Dict[str, Any]] = []
 
@@ -223,10 +228,13 @@ def verify_news_for_ticker(
     ticker: str,
     tip_context: str = "",
 ) -> Dict[str, Any]:
-    """Fetch Yahoo + Google News and optionally analyze the results."""
+    """Fetch Yahoo + Google News concurrently and optionally analyze the results."""
     try:
-        yahoo_news = fetch_yahoo_news(ticker, max_items=5)
-        google_news = fetch_google_news(ticker, max_items=5)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f_yahoo = pool.submit(fetch_yahoo_news, ticker, 5)
+            f_google = pool.submit(fetch_google_news, ticker, 5)
+            yahoo_news = f_yahoo.result()
+            google_news = f_google.result()
 
         seen_links = set()
         news_items: List[Dict[str, Any]] = []

@@ -63,22 +63,23 @@ def _is_known_equity_symbol(ticker: str) -> bool:
 
 
 def _get_connection() -> sqlite3.Connection:
+    from src.market.db_utils import open_sqlite_connection
+
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     if not _SCHEMA_ENSURED or _ENSURED_DB_PATH != DB_PATH:
         _ensure_schema()
-    conn = sqlite3.connect(str(DB_PATH), timeout=10.0)
-    conn.row_factory = sqlite3.Row
-    return conn
+    return open_sqlite_connection(DB_PATH, timeout=10.0)
 
 
 def _ensure_schema() -> None:
     """Ensure SQLite database, stock_assessments columns, watchlist, and stock_risk_history exist idempotently."""
     global _SCHEMA_ENSURED, _ENSURED_DB_PATH
+    from src.market.db_utils import open_sqlite_connection
+
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     _SCHEMA_ENSURED = True
     _ENSURED_DB_PATH = DB_PATH
-    conn = sqlite3.connect(str(DB_PATH), timeout=10.0)
-    conn.row_factory = sqlite3.Row
+    conn = open_sqlite_connection(DB_PATH, timeout=10.0)
     try:
         cur = conn.cursor()
         cur.execute("""
@@ -259,6 +260,9 @@ def _ensure_schema() -> None:
         cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_band ON stock_assessments(band);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_status ON stock_assessments(status);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_score ON stock_assessments(score DESC);")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_score_ticker ON stock_assessments(score DESC, ticker ASC);")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_exchange_score ON stock_assessments(exchange, score DESC);")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_surv_seg ON stock_assessments(is_surveillance, segment);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_risk_history_ticker ON stock_risk_history(ticker, id DESC);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_watchlist_added ON watchlist(owner_id, added_at DESC);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_wl_events_owner_time ON watchlist_events(owner_id, detected_at DESC);")
@@ -388,51 +392,65 @@ def query_stocks(
     where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
     sort_clause = _SORT_CLAUSES.get(sort_by, _SORT_CLAUSES["score_desc"])
 
-    count_sql = f"""
-    SELECT COUNT(*)
-    FROM stock_assessments s
-    LEFT JOIN watchlist w ON s.ticker = w.ticker AND w.owner_id = ?
-    {where_clause}
-    """
-    cur.execute(count_sql, [owner_clean] + params)
-    total_matching = cur.fetchone()[0]
+    try:
+        if watchlist_only:
+            count_sql = f"""
+            SELECT COUNT(*)
+            FROM stock_assessments s
+            INNER JOIN watchlist w ON s.ticker = w.ticker AND w.owner_id = ?
+            {where_clause}
+            """
+            cur.execute(count_sql, [owner_clean] + params)
+        else:
+            count_sql = f"""
+            SELECT COUNT(*)
+            FROM stock_assessments s
+            {where_clause}
+            """
+            cur.execute(count_sql, params)
+        total_matching = cur.fetchone()[0]
 
-    query_sql = f"""
-    SELECT s.ticker, s.name, s.exchange, s.segment, s.role, s.score, s.band, s.verdict,
-           s.latest_price, s.change_pct, s.high_52w, s.low_52w, s.volume, s.is_surveillance,
-           s.status, s.updated_at, s.data_freshness, s.market_data_as_of,
-           s.previous_score, s.score_change, s.change_reason,
-           w.added_at AS watchlist_added_at,
-           w.target_price AS target_price,
-           w.alert_above AS alert_above,
-           w.alert_below AS alert_below,
-           w.above_triggered AS above_triggered,
-           w.below_triggered AS below_triggered,
-           w.cooldown_seconds AS cooldown_seconds,
-           w.notes AS watchlist_notes
-    FROM stock_assessments s
-    LEFT JOIN watchlist w ON s.ticker = w.ticker AND w.owner_id = ?
-    {where_clause}
-    {sort_clause}
-    LIMIT ? OFFSET ?
-    """
-    cur.execute(query_sql, [owner_clean] + params + [limit, offset])
-    rows: list[dict[str, Any]] = []
-    for raw_row in cur.fetchall():
-        rec = dict(raw_row)
-        added_at = rec.pop("watchlist_added_at", None)
-        rec["in_watchlist"] = added_at is not None
-        rec["above_triggered"] = bool(rec.get("above_triggered"))
-        rec["below_triggered"] = bool(rec.get("below_triggered"))
-        rows.append(rec)
+        query_sql = f"""
+        SELECT s.ticker, s.name, s.exchange, s.segment, s.role, s.score, s.band, s.verdict,
+               s.latest_price, s.change_pct, s.high_52w, s.low_52w, s.volume, s.is_surveillance,
+               s.status, s.updated_at, s.data_freshness, s.market_data_as_of,
+               s.previous_score, s.score_change, s.change_reason,
+               w.added_at AS watchlist_added_at,
+               w.target_price AS target_price,
+               w.alert_above AS alert_above,
+               w.alert_below AS alert_below,
+               w.above_triggered AS above_triggered,
+               w.below_triggered AS below_triggered,
+               w.cooldown_seconds AS cooldown_seconds,
+               w.notes AS watchlist_notes
+        FROM stock_assessments s
+        LEFT JOIN watchlist w ON s.ticker = w.ticker AND w.owner_id = ?
+        {where_clause}
+        {sort_clause}
+        LIMIT ? OFFSET ?
+        """
+        cur.execute(query_sql, [owner_clean] + params + [limit, offset])
+        rows: list[dict[str, Any]] = []
+        for raw_row in cur.fetchall():
+            rec = dict(raw_row)
+            added_at = rec.pop("watchlist_added_at", None)
+            rec["in_watchlist"] = added_at is not None
+            rec["above_triggered"] = bool(rec.get("above_triggered"))
+            rec["below_triggered"] = bool(rec.get("below_triggered"))
+            rows.append(rec)
 
-    cur.execute("SELECT COUNT(*), COUNT(score) FROM stock_assessments")
-    global_total, global_assessed = cur.fetchone()
-
-    cur.execute("SELECT COUNT(*) FROM watchlist WHERE owner_id = ?", (owner_clean,))
-    watchlist_count = cur.fetchone()[0]
-
-    conn.close()
+        cur.execute(
+            """
+            SELECT
+                (SELECT COUNT(*) FROM stock_assessments),
+                (SELECT COUNT(score) FROM stock_assessments),
+                (SELECT COUNT(*) FROM watchlist WHERE owner_id = ?)
+            """,
+            (owner_clean,),
+        )
+        global_total, global_assessed, watchlist_count = cur.fetchone()
+    finally:
+        conn.close()
 
     total_pages = (total_matching + limit - 1) // limit if total_matching > 0 else 1
 
@@ -593,18 +611,58 @@ def get_stock_risk_history(ticker: str, limit: int = 10) -> list[dict[str, Any]]
     from src.security.validation import validate_ticker
     clean_ticker = validate_ticker(ticker)
     conn = _get_connection()
-    cur = conn.cursor()
-    cur.execute("""
-    SELECT id, ticker, score, band, verdict, contributions_json, reasons_json,
-           market_data_as_of, calculated_at, data_freshness, score_change, change_reason
-    FROM stock_risk_history
-    WHERE ticker = ?
-    ORDER BY id DESC
-    LIMIT ?
-    """, (clean_ticker, limit))
-    rows = [dict(r) for r in cur.fetchall()]
-    conn.close()
-    return rows
+    try:
+        cur = conn.cursor()
+        cur.execute("""
+        SELECT id, ticker, score, band, verdict, contributions_json, reasons_json,
+               market_data_as_of, calculated_at, data_freshness, score_change, change_reason
+        FROM stock_risk_history
+        WHERE ticker = ?
+        ORDER BY id DESC
+        LIMIT ?
+        """, (clean_ticker, limit))
+        return [dict(r) for r in cur.fetchall()]
+    finally:
+        conn.close()
+
+
+def get_stock_risk_history_batch(
+    tickers: list[str],
+    limit_per_ticker: int = 3,
+) -> dict[str, list[dict[str, Any]]]:
+    """Retrieve bounded recent risk history for multiple tickers in a single query."""
+    clean_tickers = [str(t).upper().strip() for t in tickers if str(t).strip()]
+    if not clean_tickers:
+        return {}
+    out: dict[str, list[dict[str, Any]]] = {t: [] for t in clean_tickers}
+    placeholders = ",".join("?" for _ in clean_tickers)
+    conn = _get_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f"""
+            SELECT id, ticker, score, band, verdict, contributions_json, reasons_json,
+                   market_data_as_of, calculated_at, data_freshness, score_change, change_reason
+            FROM (
+                SELECT id, ticker, score, band, verdict, contributions_json, reasons_json,
+                       market_data_as_of, calculated_at, data_freshness, score_change, change_reason,
+                       ROW_NUMBER() OVER (PARTITION BY ticker ORDER BY id DESC) AS rn
+                FROM stock_risk_history
+                WHERE ticker IN ({placeholders})
+            )
+            WHERE rn <= ?
+            ORDER BY ticker ASC, id DESC
+            """,
+            [*clean_tickers, max(1, int(limit_per_ticker))],
+        )
+        for row in cur.fetchall():
+            rec = dict(row)
+            tk = str(rec.get("ticker", "")).upper().strip()
+            if tk in out:
+                out[tk].append(rec)
+    finally:
+        conn.close()
+    return out
 
 
 def sync_pending_batch(batch_size: int = 10) -> int:

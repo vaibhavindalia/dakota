@@ -16,9 +16,10 @@ DB_PATH = BASE_DIR / "data" / "dakota.db"
 
 
 def _get_conn() -> sqlite3.Connection:
-    conn = sqlite3.connect(str(DB_PATH), timeout=10.0)
-    conn.row_factory = sqlite3.Row
-    return conn
+    from src.market.db_utils import open_sqlite_connection
+
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    return open_sqlite_connection(DB_PATH, timeout=10.0)
 
 
 def init_conversation_tables() -> None:

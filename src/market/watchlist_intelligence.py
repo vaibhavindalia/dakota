@@ -13,6 +13,7 @@ import logging
 import threading
 import time
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from src.market.provenance import make_provenance, utc_now_iso
@@ -42,39 +43,50 @@ def _get_cached_news(ticker: str) -> dict[str, Any]:
     articles: list[dict[str, Any]] = []
     any_error = False
     try:
-        from src.evidence.news_analyzer import fetch_google_news, fetch_yahoo_news
+        from src.evidence import news_analyzer
 
-        try:
-            y_items = fetch_yahoo_news(ticker, max_items=2) or []
-            for a in y_items:
+        def _fetch_y() -> tuple[list[dict[str, Any]], bool]:
+            try:
+                return (news_analyzer.fetch_yahoo_news(ticker, max_items=2) or []), False
+            except Exception as exc:
+                logger.debug("Yahoo news fetch failed for %s: %s", ticker, exc)
+                return [], True
+
+        def _fetch_g() -> tuple[list[dict[str, Any]], bool]:
+            try:
+                return (news_analyzer.fetch_google_news(ticker, max_items=2) or []), False
+            except Exception as exc:
+                logger.debug("Google news fetch failed for %s: %s", ticker, exc)
+                return [], True
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            fy = pool.submit(_fetch_y)
+            fg = pool.submit(_fetch_g)
+            y_items, y_err = fy.result()
+            g_items, g_err = fg.result()
+
+        any_error = y_err or g_err
+        for a in y_items:
+            articles.append({
+                "headline": a.get("headline", ""),
+                "source": f"Yahoo Finance ({a.get('source', 'Yahoo')})",
+                "published_at": a.get("published_at"),
+                "link": a.get("link"),
+                "data_freshness": "live_rss",
+            })
+
+        seen = {a["headline"].strip().lower() for a in articles if a.get("headline")}
+        for a in g_items:
+            hl = str(a.get("headline", "")).strip()
+            if hl and hl.lower() not in seen:
+                seen.add(hl.lower())
                 articles.append({
-                    "headline": a.get("headline", ""),
-                    "source": f"Yahoo Finance ({a.get('source', 'Yahoo')})",
+                    "headline": hl,
+                    "source": f"Google News ({a.get('source', 'Google')})",
                     "published_at": a.get("published_at"),
                     "link": a.get("link"),
                     "data_freshness": "live_rss",
                 })
-        except Exception as exc:
-            any_error = True
-            logger.debug("Yahoo news fetch failed for %s: %s", ticker, exc)
-
-        try:
-            g_items = fetch_google_news(ticker, max_items=2) or []
-            seen = {a["headline"].strip().lower() for a in articles if a.get("headline")}
-            for a in g_items:
-                hl = str(a.get("headline", "")).strip()
-                if hl and hl.lower() not in seen:
-                    seen.add(hl.lower())
-                    articles.append({
-                        "headline": hl,
-                        "source": f"Google News ({a.get('source', 'Google')})",
-                        "published_at": a.get("published_at"),
-                        "link": a.get("link"),
-                        "data_freshness": "live_rss",
-                    })
-        except Exception as exc:
-            any_error = True
-            logger.debug("Google news fetch failed for %s: %s", ticker, exc)
     except Exception as exc:
         any_error = True
         logger.debug("News analyzer import failed: %s", exc)
@@ -128,7 +140,7 @@ def build_watchlist_intelligence_context(
 ) -> dict[str, Any]:
     """Build normalized, provenance-tagged intelligence across the authorized owner's watchlist."""
     from src.alerts.store import alert_store
-    from src.market.universe_manager import get_stock_risk_history
+    from src.market.universe_manager import get_stock_risk_history_batch
     from src.market.watchlist import list_watchlist
 
     wl = list_watchlist(owner_id=owner_id)
@@ -158,6 +170,38 @@ def build_watchlist_intelligence_context(
     all_alerts: list[dict[str, Any]] = []
     freshness_counts = {"fresh": 0, "cached": 0, "stale": 0, "unavailable": 0}
 
+    tickers_list = [str(it.get("ticker", "")).upper().strip() for it in raw_items if str(it.get("ticker", "")).strip()]
+
+    # Batch load risk history & alerts across all watchlist tickers (eliminates 2N SQLite roundtrips)
+    try:
+        risk_history_map = get_stock_risk_history_batch(tickers_list, limit_per_ticker=3)
+    except Exception:
+        risk_history_map = {}
+
+    try:
+        alerts_map = alert_store.get_alerts_for_tickers(tickers_list, limit_per_ticker=8)
+    except Exception:
+        alerts_map = {}
+
+    # Pre-fetch news concurrently across the first 8 tickers when requested
+    news_map: dict[str, dict[str, Any]] = {}
+    if include_news:
+        news_targets = [
+            str(it.get("ticker", "")).upper().strip()
+            for it in raw_items[:8]
+            if str(it.get("ticker", "")).strip()
+        ]
+        if len(news_targets) > 1:
+            with ThreadPoolExecutor(max_workers=min(6, len(news_targets))) as pool:
+                futs = {tk: pool.submit(_get_cached_news, tk) for tk in news_targets}
+                for tk, fut in futs.items():
+                    try:
+                        news_map[tk] = fut.result()
+                    except Exception:
+                        news_map[tk] = {"news_status": "unavailable", "articles": []}
+        elif len(news_targets) == 1:
+            news_map[news_targets[0]] = _get_cached_news(news_targets[0])
+
     for idx, item in enumerate(raw_items):
         ticker = str(item.get("ticker", "")).upper().strip()
         freshness = str(item.get("data_freshness") or "cached").lower()
@@ -171,12 +215,8 @@ def build_watchlist_intelligence_context(
         mkt_ts = item.get("market_data_as_of") or item.get("market_updated_at") or item.get("updated_at")
         proximity = _compute_target_proximity(item)
 
-        # 1. Risk history
-        risk_history: list[dict[str, Any]] = []
-        try:
-            risk_history = get_stock_risk_history(ticker, limit=3)
-        except Exception:
-            risk_history = []
+        # 1. Risk history (from batch query)
+        risk_history = risk_history_map.get(ticker, [])
 
         score_change = item.get("score_change")
         if (score_change is None or score_change == 0.0) and risk_history:
@@ -184,10 +224,10 @@ def build_watchlist_intelligence_context(
             if latest_rh.get("score_change"):
                 score_change = latest_rh.get("score_change")
 
-        # 2. Recent alerts from AlertStore (scoped to this owner or non-watchlist ticker alerts)
+        # 2. Recent alerts from AlertStore (from batch query, scoped to this owner)
         ticker_alerts: list[dict[str, Any]] = []
         try:
-            recs = alert_store.get_alerts(ticker=ticker, limit=8)
+            recs = alerts_map.get(ticker, [])
             for rec in recs:
                 ev_owner = (rec.evidence_context or {}).get("owner_id")
                 if ev_owner is not None and ev_owner != owner_id:
@@ -247,11 +287,11 @@ def build_watchlist_intelligence_context(
                 },
             })
 
-        # 5. News (bounded to first 8 items to keep HP latency low)
+        # 5. News (bounded to first 8 items, prefetched concurrently above)
         news_articles: list[dict[str, Any]] = []
         news_status = "skipped"
         if include_news and idx < 8:
-            news_res = _get_cached_news(ticker)
+            news_res = news_map.get(ticker) or _get_cached_news(ticker)
             news_status = news_res["news_status"]
             news_articles = news_res["articles"]
             for art in news_articles:

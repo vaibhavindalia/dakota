@@ -231,11 +231,12 @@ export default function StockChart({
     }
   }, [ticker, period, interval]);
 
-  // Live Auto-Refresh Polling Loop (Only on 1D timeframe)
+  // Live Auto-Refresh Polling Loop (Only on 1D timeframe and visible tab)
   useEffect(() => {
     if (period !== "1d" || !autoRefresh || !ticker) return;
 
     const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
       setCountdown((prev) => {
         if (prev <= 1) {
           fetchChart(false);

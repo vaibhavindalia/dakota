@@ -108,8 +108,20 @@ function NavbarInner() {
       }
     }
     loadIndicesAndAlerts();
-    const interval = setInterval(loadIndicesAndAlerts, 20000);
-    return () => clearInterval(interval);
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      loadIndicesAndAlerts();
+    }, 20000);
+    const onVisibility = () => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        loadIndicesAndAlerts();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
 
   const marketStatus = apiMarketStatus || localSessionStatus;

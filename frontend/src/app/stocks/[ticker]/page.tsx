@@ -3,11 +3,18 @@
 import { Suspense, useEffect, useState, useRef, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import Navbar from "@/components/Navbar";
-import StockChart from "@/components/StockChart";
 import TechnicalSignals from "@/components/TechnicalSignals";
 import InvestmentStanceCard, { InvestmentStanceData } from "@/components/InvestmentStanceCard";
 import RiskRing from "@/components/RiskRing";
+
+const StockChart = dynamic(() => import("@/components/StockChart"), {
+  ssr: false,
+  loading: () => (
+    <div className="h-[360px] rounded-2xl border border-white/[0.08] bg-[#0a0e17] animate-pulse" />
+  ),
+});
 import {
   ArrowLeft,
   ExternalLink,

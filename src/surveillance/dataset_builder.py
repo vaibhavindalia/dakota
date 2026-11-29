@@ -13,12 +13,14 @@ import logging
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from sklearn.impute import SimpleImputer
-from sklearn.preprocessing import RobustScaler
+
+if TYPE_CHECKING:
+    from sklearn.impute import SimpleImputer
+    from sklearn.preprocessing import RobustScaler
 
 from .evidence import EvidenceRegistry, ManipulationLabel, evidence_registry
 from .features import FEATURE_COLUMNS, compute_window_features
@@ -364,6 +366,9 @@ class DatasetBuilder:
 
     def load_processed_splits(self) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, SimpleImputer, RobustScaler]:
         """Load and transform splits, fitting imputation and scaling STRICTLY on the training split only."""
+        from sklearn.impute import SimpleImputer
+        from sklearn.preprocessing import RobustScaler
+
         if not DATASET_PARQUET.exists():
             self.build_dataset()
 

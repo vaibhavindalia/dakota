@@ -10,12 +10,13 @@ from __future__ import annotations
 import collections
 import os
 import time
-from typing import Any, Dict, List, Optional, Sequence
-import numpy as np
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.linear_model import LogisticRegression
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence
 
 from ..schemas import PredictionResult, compute_prompt_hash
+
+if TYPE_CHECKING:
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
 
 
 class MajorityClassBaseline:
@@ -113,6 +114,9 @@ class TfidfLogisticRegressionBaseline:
     """
 
     def __init__(self, classes: Sequence[str]):
+        from sklearn.feature_extraction.text import TfidfVectorizer
+        from sklearn.linear_model import LogisticRegression
+
         self.classes = list(classes)
         self.vectorizer = TfidfVectorizer(
             ngram_range=(1, 2),

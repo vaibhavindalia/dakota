@@ -31,7 +31,6 @@ install_log_redaction()
 
 logger = logging.getLogger(__name__)
 
-import pandas as pd
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
@@ -131,7 +130,7 @@ async def lifespan(app: FastAPI):
         from src.campaign.store import campaign_store
         campaign_store.init_db()
         from src.campaign.detector import campaign_detector
-        campaign_detector.rebuild_correlations(lookback_limit=150)
+        await asyncio.to_thread(campaign_detector.rebuild_correlations, 150)
     except Exception as exc:
         logger.warning("Could not pre-init campaign database: %s", exc)
 
@@ -1578,6 +1577,67 @@ def sync_stock_batch(limit: int = 10) -> dict[str, Any]:
     }
 
 
+def _df_to_chart_points(df: Any, *, date_col: str = "date", slice_date: bool = False) -> list[dict[str, Any]]:
+    """Serialize OHLCV+indicator DataFrame to chart points without slow DataFrame.iterrows()."""
+    import math as _math
+
+    def _opt_round(val: Any) -> float | None:
+        if val is None:
+            return None
+        try:
+            f = float(val)
+            return round(f, 2) if _math.isfinite(f) else None
+        except (TypeError, ValueError):
+            return None
+
+    def _opt_int(val: Any, default: int = 0) -> int:
+        if val is None:
+            return default
+        try:
+            f = float(val)
+            return int(f) if _math.isfinite(f) else default
+        except (TypeError, ValueError):
+            return default
+
+    points: list[dict[str, Any]] = []
+    for rec in df.to_dict(orient="records"):
+        raw_d = rec.get(date_col, "")
+        d_str = str(raw_d)[:10] if slice_date else str(raw_d)
+        c = _opt_round(rec.get("close")) or 0.0
+        o = _opt_round(rec.get("open"))
+        o = c if o is None else o
+        h = _opt_round(rec.get("high"))
+        h = c if h is None else h
+        l = _opt_round(rec.get("low"))
+        l = c if l is None else l
+        v = _opt_int(rec.get("volume"), 0)
+        st_val = _opt_round(rec.get("supertrend"))
+        st_dir = _opt_int(rec.get("supertrend_dir"), 1)
+        pt: dict[str, Any] = {
+            "date": d_str,
+            "close": c,
+            "open": o,
+            "high": h,
+            "low": l,
+            "volume": v,
+            "is_up": c >= o,
+            "ema_20": _opt_round(rec.get("ema_20")),
+            "sma_50": _opt_round(rec.get("sma_50")),
+            "sma_200": _opt_round(rec.get("sma_200")),
+            "bb_upper": _opt_round(rec.get("bb_upper")),
+            "bb_mid": _opt_round(rec.get("bb_mid")),
+            "bb_lower": _opt_round(rec.get("bb_lower")),
+            "supertrend": st_val,
+            "supertrend_dir": st_dir,
+            "supertrend_bull": st_val if st_dir == 1 else None,
+            "supertrend_bear": st_val if st_dir == -1 else None,
+        }
+        if not slice_date:
+            pt["timestamp"] = str(rec.get("timestamp", ""))
+        points.append(pt)
+    return points
+
+
 @app.get("/api/stocks/{ticker}/chart", dependencies=[Depends(require_api_auth)])
 def stock_chart(ticker: str, period: str = "3m", interval: str = "5m") -> dict[str, Any]:
     from src.market.provenance import make_provenance, utc_now_iso
@@ -1608,43 +1668,7 @@ def stock_chart(ticker: str, period: str = "3m", interval: str = "5m") -> dict[s
                 df["supertrend"] = st_vals
                 df["supertrend_dir"] = st_dirs
 
-                points = []
-                for _, row in df.iterrows():
-                    time_str = str(row.get("date", ""))
-                    c = round(float(row["close"]), 2) if row.get("close") is not None else 0.0
-                    o = round(float(row.get("open", c)), 2)
-                    h = round(float(row.get("high", c)), 2)
-                    l = round(float(row.get("low", c)), 2)
-                    v = int(row.get("volume", 0)) if row.get("volume") is not None else 0
-                    ema20_val = round(float(row["ema_20"]), 2) if pd.notna(row.get("ema_20")) else None
-                    sma50_val = round(float(row["sma_50"]), 2) if pd.notna(row.get("sma_50")) else None
-                    sma200_val = round(float(row["sma_200"]), 2) if pd.notna(row.get("sma_200")) else None
-                    bb_up_val = round(float(row["bb_upper"]), 2) if pd.notna(row.get("bb_upper")) else None
-                    bb_mid_val = round(float(row["bb_mid"]), 2) if pd.notna(row.get("bb_mid")) else None
-                    bb_low_val = round(float(row["bb_lower"]), 2) if pd.notna(row.get("bb_lower")) else None
-                    st_val = round(float(row["supertrend"]), 2) if pd.notna(row.get("supertrend")) else None
-                    st_dir = int(row["supertrend_dir"]) if pd.notna(row.get("supertrend_dir")) else 1
-
-                    points.append({
-                        "date": time_str,
-                        "timestamp": str(row.get("timestamp", "")),
-                        "close": c,
-                        "open": o,
-                        "high": h,
-                        "low": l,
-                        "volume": v,
-                        "is_up": c >= o,
-                        "ema_20": ema20_val,
-                        "sma_50": sma50_val,
-                        "sma_200": sma200_val,
-                        "bb_upper": bb_up_val,
-                        "bb_mid": bb_mid_val,
-                        "bb_lower": bb_low_val,
-                        "supertrend": st_val,
-                        "supertrend_dir": st_dir,
-                        "supertrend_bull": st_val if st_dir == 1 else None,
-                        "supertrend_bear": st_val if st_dir == -1 else None,
-                    })
+                points = _df_to_chart_points(df, date_col="date", slice_date=False)
 
                 latest = points[-1] if points else None
                 first_pt = points[0] if points else None
@@ -1753,42 +1777,7 @@ def stock_chart(ticker: str, period: str = "3m", interval: str = "5m") -> dict[s
         limit = period_days.get(period.lower(), 90)
         sliced = df.tail(limit)
 
-        points = []
-        for _, row in sliced.iterrows():
-            d_str = str(row["date"])[:10]
-            c = round(float(row["close"]), 2) if row.get("close") is not None else 0.0
-            o = round(float(row.get("open", c)), 2)
-            h = round(float(row.get("high", c)), 2)
-            l = round(float(row.get("low", c)), 2)
-            v = int(row.get("volume", 0)) if row.get("volume") is not None else 0
-            ema20_val = round(float(row["ema_20"]), 2) if pd.notna(row.get("ema_20")) else None
-            sma50_val = round(float(row["sma_50"]), 2) if pd.notna(row.get("sma_50")) else None
-            sma200_val = round(float(row["sma_200"]), 2) if pd.notna(row.get("sma_200")) else None
-            bb_up_val = round(float(row["bb_upper"]), 2) if pd.notna(row.get("bb_upper")) else None
-            bb_mid_val = round(float(row["bb_mid"]), 2) if pd.notna(row.get("bb_mid")) else None
-            bb_low_val = round(float(row["bb_lower"]), 2) if pd.notna(row.get("bb_lower")) else None
-            st_val = round(float(row["supertrend"]), 2) if pd.notna(row.get("supertrend")) else None
-            st_dir = int(row["supertrend_dir"]) if pd.notna(row.get("supertrend_dir")) else 1
-
-            points.append({
-                "date": d_str,
-                "close": c,
-                "open": o,
-                "high": h,
-                "low": l,
-                "volume": v,
-                "is_up": c >= o,
-                "ema_20": ema20_val,
-                "sma_50": sma50_val,
-                "sma_200": sma200_val,
-                "bb_upper": bb_up_val,
-                "bb_mid": bb_mid_val,
-                "bb_lower": bb_low_val,
-                "supertrend": st_val,
-                "supertrend_dir": st_dir,
-                "supertrend_bull": st_val if st_dir == 1 else None,
-                "supertrend_bear": st_val if st_dir == -1 else None,
-            })
+        points = _df_to_chart_points(sliced, date_col="date", slice_date=True)
 
         latest = points[-1] if points else None
         prev = points[-2] if len(points) >= 2 else latest

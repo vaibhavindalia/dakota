@@ -16,16 +16,6 @@ import logging
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, List, Tuple
 import numpy as np
-from sklearn.metrics import (
-    average_precision_score,
-    balanced_accuracy_score,
-    brier_score_loss,
-    confusion_matrix,
-    f1_score,
-    precision_score,
-    recall_score,
-    roc_auc_score,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -103,6 +93,17 @@ def evaluate_predictions(
     operating_threshold: Optional[float] = None,
 ) -> EvaluationReport:
     """Compute full evaluation suite on predictions with dual baseline and operating thresholds."""
+    from sklearn.metrics import (
+        average_precision_score,
+        balanced_accuracy_score,
+        brier_score_loss,
+        confusion_matrix,
+        f1_score,
+        precision_score,
+        recall_score,
+        roc_auc_score,
+    )
+
     y_true = np.asarray(y_true).astype(int)
     y_prob = np.asarray(y_prob).astype(float)
     y_pred = (y_prob >= default_threshold).astype(int)

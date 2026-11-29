@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import threading
 import time
 from abc import ABC, abstractmethod
 from typing import Any, AsyncIterator, Iterator
@@ -339,6 +340,18 @@ class DeterministicReasoningEngine(BaseAIProvider):
 class OpenAICompatibleProvider(BaseAIProvider):
     """Generic OpenAI-compatible provider for Mesh API (meshapi.ai), xAI Grok, or custom routers."""
 
+    _SHARED_SESSION = None
+    _SESSION_LOCK = threading.Lock()
+
+    @classmethod
+    def _get_session(cls):
+        if cls._SHARED_SESSION is None:
+            with cls._SESSION_LOCK:
+                if cls._SHARED_SESSION is None:
+                    import requests
+                    cls._SHARED_SESSION = requests.Session()
+        return cls._SHARED_SESSION
+
     def __init__(
         self,
         api_key: str,
@@ -369,7 +382,7 @@ class OpenAICompatibleProvider(BaseAIProvider):
         temperature: float = 0.2,
     ) -> dict[str, Any]:
         start = time.perf_counter()
-        import requests
+        session = self._get_session()
 
         url = f"{self.base_url}/chat/completions"
         headers = {
@@ -385,7 +398,7 @@ class OpenAICompatibleProvider(BaseAIProvider):
             "temperature": temperature,
         }
 
-        resp = requests.post(url, headers=headers, json=payload, timeout=40.0)
+        resp = session.post(url, headers=headers, json=payload, timeout=40.0)
         if resp.status_code == 402:
             logger.warning("Mesh API returned 402 Spend Limit / Zero Balance")
             raise RuntimeError(f"Mesh API returned 402 Spend Limit / Zero Balance: {resp.text[:120]}")
@@ -409,8 +422,8 @@ class OpenAICompatibleProvider(BaseAIProvider):
         temperature: float = 0.2,
     ) -> Iterator[str]:
         import json
-        import requests
 
+        session = self._get_session()
         url = f"{self.base_url}/chat/completions"
         headers = {
             "Authorization": f"Bearer {self.api_key}",
@@ -426,7 +439,7 @@ class OpenAICompatibleProvider(BaseAIProvider):
             "stream": True,
         }
 
-        resp = requests.post(url, headers=headers, json=payload, stream=True, timeout=40.0)
+        resp = session.post(url, headers=headers, json=payload, stream=True, timeout=40.0)
         if resp.status_code == 402:
             logger.warning("Mesh API returned 402 Spend Limit / Zero Balance during stream")
             raise RuntimeError(f"Mesh API returned 402 Spend Limit / Zero Balance during stream: {resp.text[:120]}")
@@ -852,6 +865,46 @@ def test_provider_connectivity() -> dict[str, Any]:
     return results
 
 
+_PROVIDER_CACHE_LOCK = threading.Lock()
+_PROVIDER_CACHE: dict[tuple[Any, ...], BaseAIProvider] = {}
+_CUDA_PROBE_CACHE: tuple[bool, bool] | None = None  # (torch_available, cuda_ready)
+
+
+def clear_ai_provider_cache() -> None:
+    """Clear cached AI provider chains and CUDA readiness probe."""
+    global _CUDA_PROBE_CACHE
+    with _PROVIDER_CACHE_LOCK:
+        _PROVIDER_CACHE.clear()
+        _CUDA_PROBE_CACHE = None
+
+
+def _probe_cuda_readiness(local_qwen_enabled: bool, allow_remote: bool) -> bool:
+    global _CUDA_PROBE_CACHE
+    if not local_qwen_enabled:
+        return False
+    if _CUDA_PROBE_CACHE is not None:
+        return _CUDA_PROBE_CACHE[1]
+    import importlib.util
+
+    if importlib.util.find_spec("torch") is None:
+        _CUDA_PROBE_CACHE = (False, False)
+        return False
+
+    cuda_ready = False
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            from src.intelligence.jev.qwen_runtime import resolve_qwen_model_source
+
+            _, is_local_snap = resolve_qwen_model_source()
+            cuda_ready = bool(is_local_snap or allow_remote)
+    except Exception:
+        cuda_ready = False
+    _CUDA_PROBE_CACHE = (True, cuda_ready)
+    return cuda_ready
+
+
 def get_ai_provider(priority_override: list[str] | None = None) -> BaseAIProvider:
     """Factory selecting the best available AI provider based on priority order:
     1. Local Qwen3.5-9B 4-bit GPU (local_qwen / qwen / local)
@@ -860,25 +913,13 @@ def get_ai_provider(priority_override: list[str] | None = None) -> BaseAIProvide
     4. xAI Grok / Groq (grok)
     5. Dakota In-Built Reasoning Engine (builtin)
 
-    When CUDA GPU is available and `DAKOTA_ENABLE_LOCAL_QWEN` is enabled (default '1'),
-    `AI_PROVIDER_PRIORITY` defaults to 'local_qwen,gemini,mesh,grok,builtin'.
-    Returns a CascadingFallbackProvider so queries automatically fall back through the chain.
+    Reuses initialized provider clients safely across requests via an env-keyed cache.
     """
     _ensure_dotenv_loaded()
 
-    cuda_ready = False
     local_qwen_enabled = os.getenv("DAKOTA_ENABLE_LOCAL_QWEN", "1").strip().lower() not in ("0", "false", "no", "off")
-    if local_qwen_enabled:
-        try:
-            import torch
-            from src.intelligence.jev.qwen_runtime import resolve_qwen_model_source
-
-            _, is_local_snap = resolve_qwen_model_source()
-            cuda_ready = bool(torch.cuda.is_available()) and (
-                is_local_snap or os.getenv("DAKOTA_QWEN_ALLOW_REMOTE", "0").strip().lower() in ("1", "true")
-            )
-        except Exception:
-            cuda_ready = False
+    allow_remote = os.getenv("DAKOTA_QWEN_ALLOW_REMOTE", "0").strip().lower() in ("1", "true")
+    cuda_ready = _probe_cuda_readiness(local_qwen_enabled, allow_remote)
 
     default_priority = (
         "local_qwen,gemini,mesh,grok,builtin" if cuda_ready else "gemini,mesh,grok,builtin"
@@ -889,6 +930,26 @@ def get_ai_provider(priority_override: list[str] | None = None) -> BaseAIProvide
     else:
         tokens = [t.strip().lower() for t in raw_priority.split(",") if t.strip()]
 
+    cache_key = (
+        tuple(tokens),
+        local_qwen_enabled,
+        cuda_ready,
+        (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip(),
+        os.getenv("DAKOTA_GEMINI_MODEL", "gemini-3.8-flash"),
+        (os.getenv("MESH_API_KEY") or "").strip(),
+        os.getenv("MESH_BASE_URL", "https://api.meshapi.ai/v1"),
+        os.getenv("MESH_MODEL", "google/gemini-2.5-flash"),
+        (os.getenv("XAI_API_KEY") or os.getenv("GROK_API_KEY") or "").strip(),
+        (os.getenv("GROQ_API_KEY") or "").strip(),
+        os.getenv("XAI_BASE_URL", "https://api.x.ai/v1"),
+        os.getenv("XAI_MODEL", "grok-2-latest"),
+        os.getenv("DAKOTA_GROQ_MODEL", "llama-3.3-70b-versatile"),
+    )
+    with _PROVIDER_CACHE_LOCK:
+        cached = _PROVIDER_CACHE.get(cache_key)
+        if cached is not None:
+            return cached
+
     builtin_aliases = {"builtin", "inbuild", "in_build", "our_in_build", "deterministic", "native"}
     chain: list[BaseAIProvider] = []
     seen: set[str] = set()
@@ -898,11 +959,9 @@ def get_ai_provider(priority_override: list[str] | None = None) -> BaseAIProvide
             if "local_qwen" in seen:
                 continue
             seen.add("local_qwen")
-            if local_qwen_enabled:
+            if cuda_ready:
                 try:
-                    import torch
-                    if torch.cuda.is_available():
-                        chain.append(LocalQwenProvider())
+                    chain.append(LocalQwenProvider())
                 except Exception as exc:
                     logger.warning("LocalQwenProvider initialization failed: %s", exc)
 
@@ -987,6 +1046,7 @@ def get_ai_provider(priority_override: list[str] | None = None) -> BaseAIProvide
             )
         )
 
-    if len(chain) == 1:
-        return chain[0]
-    return CascadingFallbackProvider(providers=chain)
+    provider: BaseAIProvider = chain[0] if len(chain) == 1 else CascadingFallbackProvider(providers=chain)
+    with _PROVIDER_CACHE_LOCK:
+        _PROVIDER_CACHE[cache_key] = provider
+    return provider

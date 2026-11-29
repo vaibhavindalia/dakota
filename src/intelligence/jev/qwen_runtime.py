@@ -81,8 +81,13 @@ def resolve_qwen_model_source(preferred: Optional[str] = None) -> Tuple[str, boo
     return DEFAULT_QWEN_MODEL_ID, False
 
 
+_NVML_LOCK = threading.Lock()
+_NVML_STATE: Optional[bool] = None  # None = unprobed, True = initialized, False = unavailable
+
+
 def query_nvml_stats(device_index: int = 0) -> Dict[str, Any]:
     """Query real hardware GPU utilization, memory, and thermal telemetry via NVML."""
+    global _NVML_STATE
     stats: Dict[str, Any] = {
         "nvml_available": False,
         "gpu_utilization_pct": None,
@@ -92,10 +97,15 @@ def query_nvml_stats(device_index: int = 0) -> Dict[str, Any]:
         "nvml_memory_total_mb": None,
         "gpu_temp_c": None,
     }
+    if _NVML_STATE is False:
+        return stats
     try:
         import pynvml
 
-        pynvml.nvmlInit()
+        with _NVML_LOCK:
+            if _NVML_STATE is None:
+                pynvml.nvmlInit()
+                _NVML_STATE = True
         handle = pynvml.nvmlDeviceGetHandleByIndex(device_index)
         util = pynvml.nvmlDeviceGetUtilizationRates(handle)
         mem = pynvml.nvmlDeviceGetMemoryInfo(handle)
@@ -109,14 +119,19 @@ def query_nvml_stats(device_index: int = 0) -> Dict[str, Any]:
             "nvml_memory_total_mb": round(mem.total / (1024 * 1024), 2),
             "gpu_temp_c": float(temp),
         })
-        pynvml.nvmlShutdown()
     except Exception:
-        pass
+        with _NVML_LOCK:
+            if _NVML_STATE is None:
+                _NVML_STATE = False
     return stats
+
+
+_TORCH_SPEC_AVAILABLE: Optional[bool] = None
 
 
 def collect_cuda_memory_snapshot(device_index: int = 0) -> Dict[str, Any]:
     """Collect current PyTorch CUDA + NVML hardware metrics without side effects."""
+    global _TORCH_SPEC_AVAILABLE
     snapshot: Dict[str, Any] = {
         "cuda_available": False,
         "device_name": None,
@@ -127,7 +142,15 @@ def collect_cuda_memory_snapshot(device_index: int = 0) -> Dict[str, Any]:
         "free_vram_mb": 0.0,
         "total_vram_mb": 0.0,
     }
+    if _TORCH_SPEC_AVAILABLE is False:
+        return snapshot
     try:
+        if _TORCH_SPEC_AVAILABLE is None:
+            import importlib.util
+            _TORCH_SPEC_AVAILABLE = importlib.util.find_spec("torch") is not None
+            if not _TORCH_SPEC_AVAILABLE:
+                return snapshot
+
         import torch
 
         if not torch.cuda.is_available():

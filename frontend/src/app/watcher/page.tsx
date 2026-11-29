@@ -169,8 +169,20 @@ export default function WatcherPage() {
 
   useEffect(() => {
     loadData();
-    const interval = setInterval(loadData, 20000);
-    return () => clearInterval(interval);
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      loadData();
+    }, 20000);
+    const onVisibility = () => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        loadData();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [severityFilter, statusFilter]);
 
   async function handleAcknowledge(alertId: string) {
