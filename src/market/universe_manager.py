@@ -213,12 +213,56 @@ def _ensure_schema() -> None:
             """)
             cur.execute("DROP TABLE watchlist;")
             cur.execute("ALTER TABLE watchlist_v2 RENAME TO watchlist;")
+        cur.execute("""
+        CREATE TABLE IF NOT EXISTS watchlist_events (
+            event_id TEXT PRIMARY KEY,
+            owner_id TEXT NOT NULL DEFAULT 'default',
+            ticker TEXT NOT NULL,
+            event_type TEXT NOT NULL,
+            severity TEXT NOT NULL DEFAULT 'info',
+            title TEXT NOT NULL,
+            explanation TEXT NOT NULL,
+            previous_value TEXT,
+            current_value TEXT,
+            source TEXT NOT NULL,
+            observation_timestamp TEXT,
+            detected_at TEXT NOT NULL,
+            data_freshness TEXT NOT NULL,
+            reviewed INTEGER NOT NULL DEFAULT 0,
+            reviewed_at TEXT,
+            dedup_key TEXT UNIQUE,
+            metadata_json TEXT
+        );
+        """)
+        cur.execute("""
+        CREATE TABLE IF NOT EXISTS watchlist_notification_preferences (
+            owner_id TEXT PRIMARY KEY,
+            monitoring_enabled INTEGER NOT NULL DEFAULT 1,
+            monitor_interval_seconds INTEGER NOT NULL DEFAULT 60,
+            in_app_enabled INTEGER NOT NULL DEFAULT 1,
+            telegram_enabled INTEGER NOT NULL DEFAULT 0,
+            min_severity TEXT NOT NULL DEFAULT 'info',
+            notify_price_targets INTEGER NOT NULL DEFAULT 1,
+            notify_price_moves INTEGER NOT NULL DEFAULT 1,
+            notify_volume_spikes INTEGER NOT NULL DEFAULT 1,
+            notify_risk_changes INTEGER NOT NULL DEFAULT 1,
+            notify_news_events INTEGER NOT NULL DEFAULT 1,
+            price_move_threshold_pct REAL NOT NULL DEFAULT 3.0,
+            volume_spike_multiplier REAL NOT NULL DEFAULT 2.0,
+            cooldown_seconds INTEGER NOT NULL DEFAULT 300,
+            last_visited_at TEXT,
+            last_monitor_run_at TEXT,
+            updated_at TEXT NOT NULL
+        );
+        """)
         cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_segment ON stock_assessments(segment);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_band ON stock_assessments(band);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_status ON stock_assessments(status);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_score ON stock_assessments(score DESC);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_risk_history_ticker ON stock_risk_history(ticker, id DESC);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_watchlist_added ON watchlist(owner_id, added_at DESC);")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_wl_events_owner_time ON watchlist_events(owner_id, detected_at DESC);")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_wl_events_ticker ON watchlist_events(owner_id, ticker, detected_at DESC);")
         conn.commit()
     except Exception:
         _SCHEMA_ENSURED = False

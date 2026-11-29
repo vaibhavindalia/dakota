@@ -142,8 +142,18 @@ async def lifespan(app: FastAPI):
     except Exception as exc:
         logger.warning("Could not start market sync worker: %s", exc)
     try:
+        from src.market.watchlist_monitor import watchlist_monitor_scheduler
+        await watchlist_monitor_scheduler.start()
+    except Exception as exc:
+        logger.warning("Could not start watchlist monitor scheduler: %s", exc)
+    try:
         yield
     finally:
+        try:
+            from src.market.watchlist_monitor import watchlist_monitor_scheduler
+            await watchlist_monitor_scheduler.stop()
+        except Exception as exc:
+            logger.debug("Error stopping watchlist monitor scheduler: %s", exc)
         try:
             from src.market.auto_sync import market_sync_worker
             await market_sync_worker.stop()
@@ -226,6 +236,22 @@ class WatchlistRequest(BaseModel):
     alert_above: float | None = Field(default=None, gt=0)
     alert_below: float | None = Field(default=None, gt=0)
     cooldown_seconds: int = Field(default=300, ge=0, le=604800)
+
+
+class NotificationPreferencesRequest(BaseModel):
+    monitoring_enabled: bool | None = None
+    monitor_interval_seconds: int | None = Field(default=None, ge=30, le=3600)
+    in_app_enabled: bool | None = None
+    telegram_enabled: bool | None = None
+    min_severity: str | None = Field(default=None, pattern="^(info|warning|critical)$")
+    notify_price_targets: bool | None = None
+    notify_price_moves: bool | None = None
+    notify_volume_spikes: bool | None = None
+    notify_risk_changes: bool | None = None
+    notify_news_events: bool | None = None
+    price_move_threshold_pct: float | None = Field(default=None, ge=0.5, le=50.0)
+    volume_spike_multiplier: float | None = Field(default=None, ge=1.2, le=20.0)
+    cooldown_seconds: int | None = Field(default=None, ge=0, le=604800)
 
 
 class TelegramWebhookRequest(BaseModel):
@@ -1179,13 +1205,124 @@ def get_watchlist_intelligence(
     max_tickers: int = 15,
     owner_id: str = Depends(require_authenticated_owner),
 ) -> dict[str, Any]:
-    """Return normalized watchlist intelligence: prices, alerts, risk shifts, and news."""
+    """Return normalized watchlist intelligence: prices, alerts, risk shifts, monitoring events, and news."""
+    from src.alerts.store import alert_store
     from src.market.watchlist_intelligence import build_watchlist_intelligence_context
-    return build_watchlist_intelligence_context(
+    from src.market.watchlist_monitor import (
+        get_notification_preferences,
+        list_monitoring_events,
+        watchlist_monitor_scheduler,
+    )
+    ctx = build_watchlist_intelligence_context(
         include_news=include_news,
         max_tickers=max_tickers,
         owner_id=owner_id,
     )
+    ctx["monitoring_status"] = watchlist_monitor_scheduler.get_status(owner_id=owner_id)
+    ctx["preferences"] = get_notification_preferences(owner_id)
+    ctx["monitoring_events"] = list_monitoring_events(owner_id=owner_id, limit=30)
+    ctx["notifications"] = alert_store.get_deliveries(owner_id=owner_id, limit=30)
+    return ctx
+
+
+@app.get("/api/watchlist/monitor/status", dependencies=[Depends(require_api_auth)])
+def watchlist_monitor_status(owner_id: str = Depends(require_authenticated_owner)) -> dict[str, Any]:
+    """Return watchlist monitoring scheduler and market-session status."""
+    from src.market.watchlist_monitor import watchlist_monitor_scheduler
+    return watchlist_monitor_scheduler.get_status(owner_id=owner_id)
+
+
+@app.post("/api/watchlist/monitor/run", dependencies=[Depends(require_api_auth)])
+async def run_watchlist_monitor_now(
+    include_news: bool = True,
+    owner_id: str = Depends(require_authenticated_owner),
+) -> dict[str, Any]:
+    """Trigger one bounded monitoring cycle for the authenticated user's watchlist."""
+    from src.market.watchlist_monitor import watchlist_monitor_scheduler
+    return await watchlist_monitor_scheduler.run_once(owner_id=owner_id, include_news=include_news)
+
+
+@app.get("/api/watchlist/preferences", dependencies=[Depends(require_api_auth)])
+def get_watchlist_preferences(owner_id: str = Depends(require_authenticated_owner)) -> dict[str, Any]:
+    """Return authenticated user's watchlist monitoring and notification preferences."""
+    from src.market.watchlist_monitor import get_notification_preferences
+    return {"status": "ok", "preferences": get_notification_preferences(owner_id)}
+
+
+@app.put("/api/watchlist/preferences", dependencies=[Depends(require_api_auth)])
+def put_watchlist_preferences(
+    request: NotificationPreferencesRequest,
+    owner_id: str = Depends(require_authenticated_owner),
+) -> dict[str, Any]:
+    """Update authenticated user's watchlist monitoring and notification preferences."""
+    from src.market.watchlist_monitor import update_notification_preferences
+    try:
+        prefs = update_notification_preferences(
+            owner_id=owner_id,
+            **request.model_dump(exclude_none=True),
+        )
+        return {"status": "ok", "preferences": prefs}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/watchlist/events", dependencies=[Depends(require_api_auth)])
+def get_watchlist_events(
+    ticker: str | None = None,
+    unreviewed_only: bool = False,
+    since_last_visit: bool = False,
+    limit: int = 40,
+    owner_id: str = Depends(require_authenticated_owner),
+) -> dict[str, Any]:
+    """List detected watchlist monitoring events scoped to the authenticated user."""
+    from src.market.watchlist_monitor import get_notification_preferences, list_monitoring_events
+    clean_tk = _clean_ticker(ticker) if ticker else None
+    since_iso = None
+    if since_last_visit:
+        since_iso = get_notification_preferences(owner_id).get("last_visited_at")
+    events = list_monitoring_events(
+        owner_id=owner_id,
+        ticker=clean_tk,
+        unreviewed_only=unreviewed_only,
+        since_iso=since_iso,
+        limit=limit,
+    )
+    return {"status": "ok", "count": len(events), "events": events}
+
+
+@app.post("/api/watchlist/events/{event_id}/review", dependencies=[Depends(require_api_auth)])
+def review_watchlist_event(
+    event_id: str,
+    owner_id: str = Depends(require_authenticated_owner),
+) -> dict[str, Any]:
+    """Mark a watchlist monitoring event as reviewed."""
+    clean_id = _clean_id(event_id, "event_id")
+    from src.market.watchlist_monitor import mark_event_reviewed
+    ok = mark_event_reviewed(clean_id, owner_id=owner_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail=f"Monitoring event {clean_id} not found")
+    return {"status": "ok", "event_id": clean_id, "reviewed": True}
+
+
+@app.post("/api/watchlist/events/review-all", dependencies=[Depends(require_api_auth)])
+def review_all_watchlist_events(owner_id: str = Depends(require_authenticated_owner)) -> dict[str, Any]:
+    """Mark all unreviewed watchlist events reviewed and update last_visited_at."""
+    from src.market.watchlist_monitor import mark_all_events_reviewed
+    count = mark_all_events_reviewed(owner_id=owner_id)
+    return {"status": "ok", "reviewed_count": count}
+
+
+@app.get("/api/watchlist/notifications", dependencies=[Depends(require_api_auth)])
+def get_watchlist_notifications(
+    ticker: str | None = None,
+    limit: int = 50,
+    owner_id: str = Depends(require_authenticated_owner),
+) -> dict[str, Any]:
+    """Return bounded notification delivery history for the authenticated user."""
+    from src.alerts.store import alert_store
+    clean_tk = _clean_ticker(ticker) if ticker else None
+    deliveries = alert_store.get_deliveries(owner_id=owner_id, ticker=clean_tk, limit=limit)
+    return {"status": "ok", "count": len(deliveries), "notifications": deliveries}
 
 
 @app.post("/api/watchlist/evaluate", dependencies=[Depends(require_api_auth)])

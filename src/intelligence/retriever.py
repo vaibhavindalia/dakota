@@ -129,6 +129,8 @@ class IntelligenceRetriever:
                     "watchlist", "watch list", "tracked stock", "tracked stocks",
                     "watched stock", "watched stocks", "watchlist stock",
                     "my target", "target price", "approaching target", "my alerts",
+                    "why did i receive", "this alert", "need my attention",
+                    "needs my attention", "last visit", "what happened to my",
                 ]
             )
         ) and not is_conceptual
@@ -638,6 +640,49 @@ class IntelligenceRetriever:
                             )
                         )
                         counter += 1
+
+                    # Add persisted monitoring events (including changes since last visit)
+                    try:
+                        from src.market.watchlist_monitor import (
+                            get_notification_preferences,
+                            list_monitoring_events,
+                        )
+                        prefs = get_notification_preferences(authorized_owner)
+                        last_visit = prefs.get("last_visited_at")
+                        since_filter = last_visit if ("last visit" in query.lower() and last_visit) else None
+                        mon_events = list_monitoring_events(
+                            owner_id=authorized_owner,
+                            since_iso=since_filter,
+                            limit=6,
+                        )
+                        for mev in mon_events:
+                            if counter > max_evidence:
+                                break
+                            prev_txt = f" | Previous: {mev['previous_value']}" if mev.get("previous_value") else ""
+                            curr_txt = f" | Current: {mev['current_value']}" if mev.get("current_value") else ""
+                            items.append(
+                                EvidenceItem(
+                                    id=f"E{counter}",
+                                    type=EvidenceType.MARKET,
+                                    title=f"Monitoring Event [{mev['severity'].upper()}] — {mev['ticker']}: {mev['title']}",
+                                    snippet=(
+                                        f"[{mev['event_type']}] {mev['explanation']}{prev_txt}{curr_txt} "
+                                        f"(Detected: {mev['detected_at']} | Freshness: {mev['data_freshness']} | "
+                                        f"Reviewed: {'Yes' if mev['reviewed'] else 'No'})"
+                                    ),
+                                    source_name=str(mev.get("source") or "Dakota Watchlist Monitor"),
+                                    source_url=f"/stocks/{mev['ticker']}",
+                                    entity_id=mev["ticker"],
+                                    published_at=mev.get("detected_at"),
+                                    confidence=0.95,
+                                    verified=True,
+                                    observation_type=ObservationType.DIRECTLY_OBSERVED,
+                                    metadata={"monitoring_event": mev, "data_freshness": mev.get("data_freshness")},
+                                )
+                            )
+                            counter += 1
+                    except Exception as mon_exc:
+                        logger.debug("Monitoring events retrieval error: %s", mon_exc)
 
                     # Add top watchlist alerts / news / regulatory events
                     for ev in wl_ctx.get("events", [])[:4]:

@@ -103,9 +103,27 @@ class AlertStore:
                     status TEXT NOT NULL,
                     attempt_timestamp TEXT NOT NULL,
                     payload TEXT,
-                    response_or_error TEXT
+                    response_or_error TEXT,
+                    owner_id TEXT DEFAULT 'default',
+                    ticker TEXT,
+                    event_id TEXT,
+                    event_type TEXT,
+                    attempt_count INTEGER NOT NULL DEFAULT 1
                 );
                 """)
+                deliv_cols = {
+                    row["name"]
+                    for row in cur.execute("PRAGMA table_info(alert_deliveries)").fetchall()
+                }
+                for col_name, col_type in (
+                    ("owner_id", "TEXT DEFAULT 'default'"),
+                    ("ticker", "TEXT"),
+                    ("event_id", "TEXT"),
+                    ("event_type", "TEXT"),
+                    ("attempt_count", "INTEGER NOT NULL DEFAULT 1"),
+                ):
+                    if col_name not in deliv_cols:
+                        cur.execute(f"ALTER TABLE alert_deliveries ADD COLUMN {col_name} {col_type};")
 
                 # Indices for fast queries
                 cur.execute("CREATE INDEX IF NOT EXISTS idx_alerts_ticker ON alerts(ticker);")
@@ -113,6 +131,7 @@ class AlertStore:
                 cur.execute("CREATE INDEX IF NOT EXISTS idx_alerts_severity ON alerts(severity);")
                 cur.execute("CREATE INDEX IF NOT EXISTS idx_alerts_created ON alerts(created_at);")
                 cur.execute("CREATE INDEX IF NOT EXISTS idx_alert_rules_enabled ON alert_rules(enabled);")
+                cur.execute("CREATE INDEX IF NOT EXISTS idx_deliveries_owner_time ON alert_deliveries(owner_id, attempt_timestamp DESC);")
                 conn.commit()
 
                 # Seed default rules if table is empty
@@ -570,6 +589,88 @@ class AlertStore:
                     message_id or error,
                 ))
                 conn.commit()
+            finally:
+                conn.close()
+
+    def record_delivery(
+        self,
+        *,
+        alert_id: str,
+        channel: str,
+        status: str,
+        owner_id: str = "default",
+        ticker: str | None = None,
+        event_id: str | None = None,
+        event_type: str | None = None,
+        attempt_count: int = 1,
+        payload: str | None = None,
+        response_or_error: str | None = None,
+    ) -> None:
+        """Persist a safe notification delivery receipt (never store secrets or raw chat IDs)."""
+        now_iso = datetime.now(timezone.utc).isoformat()
+        with self._lock:
+            conn = self._get_connection()
+            try:
+                conn.execute(
+                    """
+                    INSERT INTO alert_deliveries (
+                        alert_id, channel, status, attempt_timestamp, payload, response_or_error,
+                        owner_id, ticker, event_id, event_type, attempt_count
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                    """,
+                    (
+                        alert_id,
+                        channel,
+                        status,
+                        now_iso,
+                        payload[:400] if payload else None,
+                        response_or_error[:400] if response_or_error else None,
+                        owner_id,
+                        ticker.upper().strip() if ticker else None,
+                        event_id,
+                        event_type,
+                        max(1, int(attempt_count)),
+                    ),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+
+    def get_deliveries(
+        self,
+        *,
+        owner_id: str | None = None,
+        ticker: str | None = None,
+        limit: int = 50,
+    ) -> list[dict[str, Any]]:
+        """Return bounded notification delivery history scoped by owner_id."""
+        bounded_limit = max(1, min(int(limit), 200))
+        clauses: list[str] = []
+        params: list[Any] = []
+        if owner_id is not None:
+            clauses.append("COALESCE(owner_id, 'default') = ?")
+            params.append(owner_id)
+        if ticker:
+            clauses.append("ticker = ?")
+            params.append(ticker.upper().strip())
+        where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        with self._lock:
+            conn = self._get_connection()
+            try:
+                cur = conn.cursor()
+                cur.execute(
+                    f"""
+                    SELECT delivery_id, alert_id, channel, status, attempt_timestamp,
+                           payload, response_or_error, COALESCE(owner_id, 'default') AS owner_id,
+                           ticker, event_id, event_type, COALESCE(attempt_count, 1) AS attempt_count
+                    FROM alert_deliveries
+                    {where_sql}
+                    ORDER BY attempt_timestamp DESC, delivery_id DESC
+                    LIMIT ?;
+                    """,
+                    params + [bounded_limit],
+                )
+                return [dict(r) for r in cur.fetchall()]
             finally:
                 conn.close()
 

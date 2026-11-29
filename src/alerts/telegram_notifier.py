@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import Any
+import time
+from typing import Any, Callable
 
 from src.alerts.models import AlertRecord, AlertSeverity
 from src.connectors.config import env, telegram_bot_token
@@ -86,14 +87,23 @@ class TelegramAlertNotifier:
         lines.append("⚠️ _Automated forensic intelligence alert. For investigative analysis only; not investment advice._")
         return "\n".join(lines)
 
-    def dispatch(self, alert: AlertRecord, target_chat_id: str | int | None = None) -> dict[str, Any]:
-        """Dispatch alert to authorized Telegram recipient.
-        
-        Returns a delivery receipt dictionary without throwing unhandled exceptions.
+    def dispatch(
+        self,
+        alert: AlertRecord,
+        target_chat_id: str | int | None = None,
+        *,
+        max_retries: int = 2,
+        backoff_sec: float = 0.25,
+        sleep_fn: Callable[[float], None] | None = None,
+    ) -> dict[str, Any]:
+        """Dispatch alert to authorized Telegram recipient with bounded retries on transient failures.
+
+        Returns a delivery receipt dictionary without throwing unhandled exceptions or leaking secrets.
         """
         if not is_telegram_enabled():
             return {
                 "status": "disabled",
+                "attempt_count": 1,
                 "error": "Telegram integration is disabled (TELEGRAM_ENABLED=false)",
             }
 
@@ -102,6 +112,7 @@ class TelegramAlertNotifier:
             logger.info("Telegram notification skipped for alert %s: TELEGRAM_ALERT_CHAT_ID is not configured.", alert.alert_id)
             return {
                 "status": "missing_credentials",
+                "attempt_count": 1,
                 "error": "TELEGRAM_ALERT_CHAT_ID is not configured",
             }
 
@@ -110,38 +121,57 @@ class TelegramAlertNotifier:
             logger.info("Telegram notification skipped for alert %s: Bot token is not configured.", alert.alert_id)
             return {
                 "status": "missing_credentials",
+                "attempt_count": 1,
                 "error": "TELEGRAM_BOT_TOKEN is not configured",
             }
 
         text = self.format_alert_message(alert)
+        sleeper = sleep_fn or time.sleep
+        total_attempts = max(1, 1 + max(0, int(max_retries)))
+        last_err = "Unknown Telegram API error"
 
-        try:
-            res = send_message(chat_id=chat_id, text=text, timeout=8.0)
-            if res.get("status") in ("disabled", "missing_credentials"):
-                return res
+        for attempt in range(1, total_attempts + 1):
+            try:
+                res = send_message(chat_id=chat_id, text=text, timeout=8.0)
+                if res.get("status") in ("disabled", "missing_credentials"):
+                    return {**res, "attempt_count": attempt}
 
-            if res.get("ok"):
-                msg_id = str(res.get("result", {}).get("message_id", ""))
-                logger.info("Telegram alert %s delivered successfully to %s (message_id=%s).", alert.alert_id, chat_id, msg_id)
-                return {
-                    "status": "sent",
-                    "message_id": msg_id,
-                    "response": res,
-                }
-            else:
-                err_msg = redact_secrets(res.get("description", "Unknown Telegram API error"), extra_secrets=[bot_token])
-                logger.warning("Telegram delivery failed for alert %s: %s", alert.alert_id, err_msg)
-                return {
-                    "status": "failed",
-                    "error": err_msg,
-                }
-        except Exception as exc:
-            safe_err = redact_secrets(str(exc), extra_secrets=[bot_token])
-            logger.error("Exception dispatching Telegram alert %s: %s", alert.alert_id, safe_err)
-            return {
-                "status": "failed",
-                "error": safe_err,
-            }
+                if res.get("ok"):
+                    msg_id = str(res.get("result", {}).get("message_id", ""))
+                    logger.info(
+                        "Telegram alert %s delivered successfully (attempt=%d, message_id=%s).",
+                        alert.alert_id, attempt, msg_id,
+                    )
+                    return {
+                        "status": "sent",
+                        "message_id": msg_id,
+                        "attempt_count": attempt,
+                        "response": res,
+                    }
+
+                last_err = redact_secrets(
+                    str(res.get("description", "Unknown Telegram API error")),
+                    extra_secrets=[bot_token, str(chat_id)],
+                )
+                logger.warning(
+                    "Telegram delivery attempt %d/%d failed for alert %s: %s",
+                    attempt, total_attempts, alert.alert_id, last_err,
+                )
+            except Exception as exc:
+                last_err = redact_secrets(str(exc), extra_secrets=[bot_token, str(chat_id)])
+                logger.warning(
+                    "Exception on Telegram attempt %d/%d for alert %s: %s",
+                    attempt, total_attempts, alert.alert_id, last_err,
+                )
+
+            if attempt < total_attempts and backoff_sec > 0:
+                sleeper(backoff_sec * attempt)
+
+        return {
+            "status": "failed",
+            "attempt_count": total_attempts,
+            "error": last_err,
+        }
 
 
 telegram_notifier = TelegramAlertNotifier()

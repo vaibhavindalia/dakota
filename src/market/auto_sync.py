@@ -302,21 +302,24 @@ class MarketSyncWorker:
                 logger.warning("Error syncing indices: %s", exc)
                 sync_results["errors"].append(f"Indices: {exc}")
 
-            # 2. Collect Priority Equities to Sync (Monitored + Portfolio + Top Universe)
+            # 2. Collect Priority Equities to Sync (Monitored + Watchlist + Portfolio + Top Universe)
             tickers_to_sync = await asyncio.to_thread(self._collect_priority_tickers)
-            
-            # 3. Synchronize Equities (with bounded rate limit pause)
+
+            # 3. Synchronize Equities (skip redundant off-hours polling after initial startup sync)
             synced_count = 0
-            for ticker in tickers_to_sync[: self.config.batch_size]:
-                try:
-                    await asyncio.to_thread(self._sync_single_stock, ticker, is_open)
-                    synced_count += 1
-                    # Polite rate-limiting pause between yfinance symbol requests
-                    if self.config.rate_limit_pause_sec > 0:
-                        await asyncio.sleep(self.config.rate_limit_pause_sec)
-                except Exception as exc:
-                    logger.debug("Error syncing stock %s: %s", ticker, exc)
-                    sync_results["errors"].append(f"Stock {ticker}: {exc}")
+            if is_open or force or self._sync_count == 0:
+                for ticker in tickers_to_sync[: self.config.batch_size]:
+                    try:
+                        await asyncio.to_thread(self._sync_single_stock, ticker, is_open)
+                        synced_count += 1
+                        # Polite rate-limiting pause between yfinance symbol requests
+                        if self.config.rate_limit_pause_sec > 0:
+                            await asyncio.sleep(self.config.rate_limit_pause_sec)
+                    except Exception as exc:
+                        logger.debug("Error syncing stock %s: %s", ticker, exc)
+                        sync_results["errors"].append(f"Stock {ticker}: {exc}")
+            else:
+                logger.debug("Market closed/holiday and initial sync done; skipping off-hours equity polling.")
 
             sync_results["stocks_synced"] = synced_count
 
@@ -429,14 +432,29 @@ class MarketSyncWorker:
         }
 
     def _collect_priority_tickers(self) -> list[str]:
-        """Collect list of priority tickers to sync: active monitored + portfolio + universe cases."""
+        """Collect priority tickers to sync: active monitored + watchlist + portfolio + universe cases."""
         priority_set: set[str] = set()
 
         # 1. Monitored in UI
         with self._cache_lock:
             priority_set.update(self._active_monitored_tickers)
 
-        # 2. Portfolio holdings
+        # 2. Watchlist tickers
+        try:
+            from src.market.universe_manager import _get_connection
+            conn = _get_connection()
+            try:
+                rows = conn.execute("SELECT DISTINCT ticker FROM watchlist").fetchall()
+                for r in rows:
+                    tk = str(r["ticker"] or "").upper().strip()
+                    if tk:
+                        priority_set.add(tk)
+            finally:
+                conn.close()
+        except Exception:
+            pass
+
+        # 3. Portfolio holdings
         if PORTFOLIO_FILE.exists():
             try:
                 p_data = json.loads(PORTFOLIO_FILE.read_text(encoding="utf-8"))
@@ -448,7 +466,7 @@ class MarketSyncWorker:
             except Exception:
                 pass
 
-        # 3. Known active demo cases if queue is small
+        # 4. Known active demo cases if queue is small
         if len(priority_set) < 5:
             priority_set.update(["VARANIUM", "ZOMATO", "WIPRO", "TCS", "RELIANCE", "INFY"])
 
@@ -486,6 +504,11 @@ class MarketSyncWorker:
         high_52w = round(float(df["high"].tail(252).max()), 2) if "high" in df else None
         low_52w = round(float(df["low"].tail(252).min()), 2) if "low" in df else None
         volume = int(last_row.get("volume", 0))
+        avg_volume = None
+        if "volume" in df and len(df) >= 5:
+            prior_vols = pd.to_numeric(df["volume"].iloc[:-1].tail(20), errors="coerce").dropna()
+            if not prior_vols.empty and float(prior_vols.mean()) > 0:
+                avg_volume = round(float(prior_vols.mean()), 2)
 
         # Update metadata JSON
         meta_file = _meta_path(clean_ticker)
@@ -534,6 +557,7 @@ class MarketSyncWorker:
                 "high_52w": high_52w,
                 "low_52w": low_52w,
                 "volume": volume,
+                "avg_volume": avg_volume,
                 "delivery_pct": float(last_row.get("delivery_pct", 0.0)) if "delivery_pct" in last_row else None,
                 "data_freshness": freshness,
                 "observation_timestamp": candle_iso,

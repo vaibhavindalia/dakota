@@ -489,10 +489,34 @@ def circuit_hits(df: pd.DataFrame, band: float = 0.05) -> pd.Series:
     return (ret.abs() >= band - 1e-9).fillna(False)
 
 
+_FIXED_INDIAN_HOLIDAY_MMDD: set[str] = {"01-26", "08-15", "10-02", "12-25"}
+_NSE_HOLIDAY_DATES: set[str] = {
+    "2026-01-26", "2026-03-03", "2026-03-26", "2026-03-31", "2026-04-03",
+    "2026-04-14", "2026-05-01", "2026-05-28", "2026-06-26", "2026-09-14",
+    "2026-10-02", "2026-10-20", "2026-11-10", "2026-11-24", "2026-12-25",
+}
+
+
+def is_indian_market_holiday(day: date | None = None) -> bool:
+    """Return True if the given IST date is a known NSE/BSE market holiday."""
+    if day is None:
+        ist = timezone(timedelta(hours=5, minutes=30))
+        day = datetime.now(timezone.utc).astimezone(ist).date()
+    iso_str = day.isoformat()
+    if iso_str[5:] in _FIXED_INDIAN_HOLIDAY_MMDD or iso_str in _NSE_HOLIDAY_DATES:
+        return True
+    extra = os.getenv("DAKOTA_MARKET_HOLIDAYS", "").strip()
+    if extra:
+        extra_dates = {x.strip() for x in extra.split(",") if x.strip()}
+        if iso_str in extra_dates:
+            return True
+    return False
+
+
 def is_indian_market_open() -> tuple[bool, str, str]:
     """Check whether the Indian National Stock Exchange (NSE / BSE) is in active market session.
     
-    Session hours: Monday - Friday, 09:15 AM - 03:30 PM IST (UTC+05:30).
+    Session hours: Monday - Friday, 09:15 AM - 03:30 PM IST (UTC+05:30), excluding NSE holidays.
     Returns:
         (is_open, status_description, session_close_or_live_time)
     """
@@ -507,6 +531,9 @@ def is_indian_market_open() -> tuple[bool, str, str]:
     if not is_weekday:
         day_name = now_ist.strftime("%A")
         return False, f"Market Closed ({day_name}) • Friday Session (Reopens Mon 09:15 AM IST)", "03:30 PM IST"
+
+    if is_indian_market_holiday(now_ist.date()):
+        return False, "Market Closed (Exchange Holiday) • Showing Last Session", "03:30 PM IST"
     
     if now_ist < open_time:
         return False, "Pre-Market (Opens 09:15 AM IST) • Showing Last Session", "03:30 PM IST"

@@ -3,12 +3,18 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  Activity,
   AlertTriangle,
   Bell,
+  Check,
   CheckCircle2,
   ExternalLink,
   Newspaper,
+  Pause,
+  Play,
   RefreshCw,
+  Send,
+  Settings,
   SlidersHorizontal,
   Sparkles,
   TrendingDown,
@@ -75,6 +81,79 @@ type WatchlistIntelItem = {
   };
 };
 
+type MonitoringStatus = {
+  status: string;
+  scheduler_running: boolean;
+  monitoring_enabled: boolean;
+  monitor_interval_seconds: number;
+  is_market_open: boolean;
+  market_session: string;
+  last_run_at?: string | null;
+  last_duration_ms?: number;
+  run_count?: number;
+  events_detected_total?: number;
+  unreviewed_events?: number;
+  last_error?: string | null;
+  telegram?: {
+    enabled: boolean;
+    configured: boolean;
+    has_bot_token: boolean;
+    has_alert_chat_id: boolean;
+    chat_id_masked?: string | null;
+    status: string;
+  };
+};
+
+type NotificationPreferences = {
+  owner_id?: string;
+  monitoring_enabled: boolean;
+  monitor_interval_seconds: number;
+  in_app_enabled: boolean;
+  telegram_enabled: boolean;
+  min_severity: "info" | "warning" | "critical";
+  notify_price_targets: boolean;
+  notify_price_moves: boolean;
+  notify_volume_spikes: boolean;
+  notify_risk_changes: boolean;
+  notify_news_events: boolean;
+  price_move_threshold_pct: number;
+  volume_spike_multiplier: number;
+  cooldown_seconds: number;
+  last_visited_at?: string | null;
+  last_monitor_run_at?: string | null;
+};
+
+type MonitoringEvent = {
+  event_id: string;
+  ticker: string;
+  event_type: string;
+  severity: string;
+  title: string;
+  explanation: string;
+  previous_value?: string | null;
+  current_value?: string | null;
+  source: string;
+  observation_timestamp?: string | null;
+  detected_at: string;
+  data_freshness: string;
+  reviewed: boolean;
+  reviewed_at?: string | null;
+};
+
+type NotificationDelivery = {
+  delivery_id: number;
+  alert_id: string;
+  channel: string;
+  status: string;
+  attempt_timestamp: string;
+  payload?: string | null;
+  response_or_error?: string | null;
+  ticker?: string | null;
+  event_id?: string | null;
+  event_type?: string | null;
+  attempt_count: number;
+};
+
 type WatchlistIntelResponse = {
   count: number;
   items: WatchlistIntelItem[];
@@ -87,6 +166,10 @@ type WatchlistIntelResponse = {
     unavailable: number;
   };
   as_of?: string;
+  monitoring_status?: MonitoringStatus;
+  preferences?: NotificationPreferences;
+  monitoring_events?: MonitoringEvent[];
+  notifications?: NotificationDelivery[];
 };
 
 interface Props {
@@ -113,11 +196,41 @@ function freshnessPillClass(freshness?: string | null): string {
   return "border-sky-500/30 bg-sky-500/10 text-sky-300";
 }
 
+function severityPillClass(severity?: string | null): string {
+  const s = (severity || "info").toLowerCase();
+  if (s === "critical") {
+    return "border-rose-500/40 bg-rose-500/15 text-rose-300";
+  }
+  if (s === "warning") {
+    return "border-amber-500/40 bg-amber-500/15 text-amber-300";
+  }
+  return "border-cyan-500/30 bg-cyan-500/10 text-cyan-300";
+}
+
+function defaultPrefs(): NotificationPreferences {
+  return {
+    monitoring_enabled: true,
+    monitor_interval_seconds: 300,
+    in_app_enabled: true,
+    telegram_enabled: false,
+    min_severity: "info",
+    notify_price_targets: true,
+    notify_price_moves: true,
+    notify_volume_spikes: true,
+    notify_risk_changes: true,
+    notify_news_events: true,
+    price_move_threshold_pct: 3.0,
+    volume_spike_multiplier: 2.0,
+    cooldown_seconds: 1800,
+  };
+}
+
 export default function WatchlistIntelligencePanel({ onWatchlistUpdated, refreshKey = 0 }: Props) {
   const [data, setData] = useState<WatchlistIntelResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [evaluating, setEvaluating] = useState(false);
+  const [runningMonitor, setRunningMonitor] = useState(false);
   const [evalNotice, setEvalNotice] = useState("");
   const [editingTicker, setEditingTicker] = useState<string | null>(null);
   const [formTarget, setFormTarget] = useState("");
@@ -125,6 +238,10 @@ export default function WatchlistIntelligencePanel({ onWatchlistUpdated, refresh
   const [formBelow, setFormBelow] = useState("");
   const [formNotes, setFormNotes] = useState("");
   const [saving, setSaving] = useState(false);
+  const [prefsOpen, setPrefsOpen] = useState(false);
+  const [prefsDraft, setPrefsDraft] = useState<NotificationPreferences>(defaultPrefs);
+  const [savingPrefs, setSavingPrefs] = useState(false);
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
 
   const refreshIntelligence = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -220,6 +337,159 @@ export default function WatchlistIntelligencePanel({ onWatchlistUpdated, refresh
     }
   }
 
+  async function handleRunMonitor() {
+    if (runningMonitor) return;
+    setRunningMonitor(true);
+    setEvalNotice("");
+    setError("");
+    try {
+      const res = await fetch(`${API}/api/watchlist/monitor/run`, { method: "POST" });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json?.detail || "Watchlist monitoring cycle failed.");
+      }
+      const evCount = Number(json.events_detected || 0);
+      const notifCount = Number(json.notifications_dispatched || 0);
+      setEvalNotice(
+        evCount > 0
+          ? `Monitoring cycle detected ${evCount} event(s) and processed ${notifCount} notification(s).`
+          : "Monitoring cycle completed: no new material changes detected."
+      );
+      await refreshIntelligence();
+      onWatchlistUpdated?.();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Watchlist monitoring cycle failed.");
+    } finally {
+      setRunningMonitor(false);
+    }
+  }
+
+  function handleTogglePrefsDrawer() {
+    if (!prefsOpen) {
+      const p = data?.preferences;
+      setPrefsDraft({
+        ...defaultPrefs(),
+        ...(p || {}),
+        min_severity: (p?.min_severity || "info") as "info" | "warning" | "critical",
+      });
+    }
+    setPrefsOpen((prev) => !prev);
+  }
+
+  async function handleToggleMonitoringEnabled() {
+    if (savingPrefs) return;
+    const current = data?.preferences?.monitoring_enabled ?? data?.monitoring_status?.monitoring_enabled ?? true;
+    setSavingPrefs(true);
+    setError("");
+    setEvalNotice("");
+    try {
+      const res = await fetch(`${API}/api/watchlist/preferences`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ monitoring_enabled: !current }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json?.detail || "Could not update monitoring toggle.");
+      }
+      setEvalNotice(!current ? "Watchlist background monitoring enabled." : "Watchlist background monitoring paused.");
+      await refreshIntelligence();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update monitoring toggle.");
+    } finally {
+      setSavingPrefs(false);
+    }
+  }
+
+  async function handleSavePreferences(e: React.FormEvent) {
+    e.preventDefault();
+    if (savingPrefs) return;
+    setSavingPrefs(true);
+    setError("");
+    setEvalNotice("");
+    try {
+      if (prefsDraft.monitor_interval_seconds < 60) {
+        throw new Error("Monitoring interval must be at least 60 seconds.");
+      }
+      if (prefsDraft.price_move_threshold_pct <= 0) {
+        throw new Error("Price move threshold must be positive.");
+      }
+      if (prefsDraft.volume_spike_multiplier < 1.1) {
+        throw new Error("Volume spike multiplier must be at least 1.1x.");
+      }
+      const res = await fetch(`${API}/api/watchlist/preferences`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          monitoring_enabled: prefsDraft.monitoring_enabled,
+          monitor_interval_seconds: Number(prefsDraft.monitor_interval_seconds),
+          in_app_enabled: prefsDraft.in_app_enabled,
+          telegram_enabled: prefsDraft.telegram_enabled,
+          min_severity: prefsDraft.min_severity,
+          notify_price_targets: prefsDraft.notify_price_targets,
+          notify_price_moves: prefsDraft.notify_price_moves,
+          notify_volume_spikes: prefsDraft.notify_volume_spikes,
+          notify_risk_changes: prefsDraft.notify_risk_changes,
+          notify_news_events: prefsDraft.notify_news_events,
+          price_move_threshold_pct: Number(prefsDraft.price_move_threshold_pct),
+          volume_spike_multiplier: Number(prefsDraft.volume_spike_multiplier),
+          cooldown_seconds: Number(prefsDraft.cooldown_seconds),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json?.detail || "Could not save notification preferences.");
+      }
+      setPrefsOpen(false);
+      setEvalNotice("Saved watchlist monitoring & notification preferences.");
+      await refreshIntelligence();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save notification preferences.");
+    } finally {
+      setSavingPrefs(false);
+    }
+  }
+
+  async function handleReviewEvent(eventId: string) {
+    if (reviewingId) return;
+    setReviewingId(eventId);
+    setError("");
+    try {
+      const res = await fetch(
+        `${API}/api/watchlist/events/${encodeURIComponent(eventId)}/review`,
+        { method: "POST" }
+      );
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body?.detail || "Could not mark event reviewed.");
+      }
+      await refreshIntelligence();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not mark event reviewed.");
+    } finally {
+      setReviewingId(null);
+    }
+  }
+
+  async function handleReviewAllEvents() {
+    if (reviewingId) return;
+    setReviewingId("__all__");
+    setError("");
+    try {
+      const res = await fetch(`${API}/api/watchlist/events/review-all`, { method: "POST" });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body?.detail || "Could not mark all events reviewed.");
+      }
+      setEvalNotice("Marked all watchlist monitoring events as reviewed.");
+      await refreshIntelligence();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not mark all events reviewed.");
+    } finally {
+      setReviewingId(null);
+    }
+  }
+
   function startEdit(item: WatchlistIntelItem) {
     if (editingTicker === item.ticker) {
       setEditingTicker(null);
@@ -279,7 +549,15 @@ export default function WatchlistIntelligencePanel({ onWatchlistUpdated, refresh
   const items = data?.items ?? [];
   const alerts = data?.alerts ?? [];
   const events = data?.events ?? [];
+  const monitoringEvents = data?.monitoring_events ?? [];
+  const notifications = data?.notifications ?? [];
+  const monitorStatus = data?.monitoring_status;
+  const prefs = data?.preferences;
   const fresh = data?.freshness_summary;
+  const monitoringEnabled = prefs?.monitoring_enabled ?? monitorStatus?.monitoring_enabled ?? true;
+  const unreviewedCount =
+    monitorStatus?.unreviewed_events ?? monitoringEvents.filter((ev) => !ev.reviewed).length;
+  const telegramStatus = monitorStatus?.telegram?.status || "disabled";
 
   return (
     <section
@@ -289,14 +567,19 @@ export default function WatchlistIntelligencePanel({ onWatchlistUpdated, refresh
       {/* Top Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Bell className="w-4 h-4 text-amber-400" />
             <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-white">
-              Watchlist Intelligence &amp; Target Alerts
+              Watchlist Intelligence &amp; Event Monitor
             </h2>
             <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] font-mono text-slate-300 tabular-nums">
               {items.length} Tracked
             </span>
+            {unreviewedCount > 0 && (
+              <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-mono font-semibold text-amber-300 tabular-nums">
+                {unreviewedCount} Unreviewed
+              </span>
+            )}
           </div>
           {fresh && (
             <p className="mt-1 text-[11px] font-mono text-slate-400 tabular-nums">
@@ -308,6 +591,16 @@ export default function WatchlistIntelligencePanel({ onWatchlistUpdated, refresh
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={handleRunMonitor}
+            disabled={runningMonitor || loading}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-mono font-semibold text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+          >
+            <Activity className={`w-3.5 h-3.5 ${runningMonitor ? "animate-pulse" : ""}`} />
+            <span>{runningMonitor ? "Monitoring..." : "Run monitor"}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleEvaluateNow}
             disabled={evaluating || loading}
             className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-mono font-semibold text-amber-300 hover:bg-amber-500/20 disabled:opacity-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
@@ -316,8 +609,21 @@ export default function WatchlistIntelligencePanel({ onWatchlistUpdated, refresh
             <span>{evaluating ? "Evaluating..." : "Check alerts now"}</span>
           </button>
 
+          <button
+            type="button"
+            onClick={handleTogglePrefsDrawer}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-mono font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+              prefsOpen
+                ? "border-cyan-400/50 bg-cyan-500/20 text-cyan-200"
+                : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-cyan-400/40 hover:text-white"
+            }`}
+          >
+            <Settings className="w-3.5 h-3.5" />
+            <span>Preferences</span>
+          </button>
+
           <Link
-            href="/intelligence?tab=copilot&q=Summarize+the+most+important+news+and+risk+changes+affecting+my+watchlist."
+            href="/intelligence?tab=copilot&q=What+needs+my+attention+on+my+watchlist+since+my+last+visit%3F"
             className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5 text-xs font-mono font-semibold text-cyan-300 hover:bg-cyan-500/20 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
           >
             <Sparkles className="w-3.5 h-3.5" />
@@ -325,6 +631,284 @@ export default function WatchlistIntelligencePanel({ onWatchlistUpdated, refresh
           </Link>
         </div>
       </div>
+
+      {/* Event-Driven Monitoring Status Strip */}
+      <div className="rounded-xl border border-white/[0.07] bg-black/40 px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3 text-[11px] font-mono">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-semibold ${
+              monitoringEnabled
+                ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
+                : "border-slate-500/35 bg-slate-500/10 text-slate-300"
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                monitoringEnabled ? "bg-emerald-400 animate-pulse" : "bg-slate-400"
+              }`}
+            />
+            {monitoringEnabled ? "Monitoring Active" : "Monitoring Paused"}
+          </span>
+
+          <span
+            className={`rounded border px-2 py-0.5 ${
+              monitorStatus?.is_market_open
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                : "border-white/10 bg-white/[0.04] text-slate-400"
+            }`}
+          >
+            {monitorStatus?.is_market_open ? "NSE OPEN" : "MARKET CLOSED"}
+          </span>
+
+          <span className="text-slate-400 tabular-nums">
+            Interval: <strong className="text-slate-200">{monitorStatus?.monitor_interval_seconds ?? 300}s</strong>
+          </span>
+
+          <span className="text-slate-400 tabular-nums">
+            Last Run:{" "}
+            <strong className="text-slate-200">
+              {monitorStatus?.last_run_at
+                ? `${monitorStatus.last_run_at.slice(0, 19).replace("T", " ")} UTC`
+                : "Pending"}
+            </strong>
+          </span>
+
+          <span className="inline-flex items-center gap-1 text-slate-400">
+            <Send className="w-3 h-3 text-slate-500" />
+            Telegram:{" "}
+            <strong
+              className={
+                telegramStatus === "configured" ? "text-emerald-300" : "text-slate-300"
+              }
+            >
+              {telegramStatus}
+            </strong>
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleToggleMonitoringEnabled}
+          disabled={savingPrefs || loading}
+          className="inline-flex items-center gap-1.5 self-start md:self-auto rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-mono text-slate-200 hover:border-cyan-400/40 hover:text-white disabled:opacity-50 transition"
+        >
+          {monitoringEnabled ? (
+            <>
+              <Pause className="w-3 h-3 text-amber-300" />
+              <span>Pause monitor</span>
+            </>
+          ) : (
+            <>
+              <Play className="w-3 h-3 text-emerald-300" />
+              <span>Enable monitor</span>
+            </>
+          )}
+        </button>
+      </div>
+
+      {monitorStatus?.last_error && (
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs font-mono text-amber-200 flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+          <span>Last monitor cycle issue: {monitorStatus.last_error}</span>
+        </div>
+      )}
+
+      {/* Notification & Monitoring Preferences Drawer */}
+      {prefsOpen && (
+        <form
+          onSubmit={handleSavePreferences}
+          className="rounded-xl border border-cyan-500/25 bg-black/50 p-4 space-y-4 font-mono text-xs"
+        >
+          <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
+            <span className="font-bold uppercase tracking-wider text-cyan-300">
+              Monitoring &amp; Notification Preferences
+            </span>
+            <span className="text-[11px] text-slate-400">
+              Telegram env status: {telegramStatus}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div>
+              <label className="block text-[10px] text-slate-400 mb-1">Min Severity</label>
+              <select
+                value={prefsDraft.min_severity}
+                onChange={(e) =>
+                  setPrefsDraft((prev) => ({
+                    ...prev,
+                    min_severity: e.target.value as "info" | "warning" | "critical",
+                  }))
+                }
+                className="w-full rounded-lg border border-white/10 bg-[#0a0e17] px-2.5 py-1.5 text-white outline-none focus:border-cyan-400"
+              >
+                <option value="info">info (all)</option>
+                <option value="warning">warning+</option>
+                <option value="critical">critical only</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[10px] text-slate-400 mb-1">Interval (sec)</label>
+              <input
+                type="number"
+                min={60}
+                max={86400}
+                value={prefsDraft.monitor_interval_seconds}
+                onChange={(e) =>
+                  setPrefsDraft((prev) => ({
+                    ...prev,
+                    monitor_interval_seconds: Number(e.target.value || 300),
+                  }))
+                }
+                className="w-full rounded-lg border border-white/10 bg-[#0a0e17] px-2.5 py-1.5 text-white outline-none focus:border-cyan-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10px] text-slate-400 mb-1">Daily Move (%)</label>
+              <input
+                type="number"
+                step="0.5"
+                min={0.5}
+                max={50}
+                value={prefsDraft.price_move_threshold_pct}
+                onChange={(e) =>
+                  setPrefsDraft((prev) => ({
+                    ...prev,
+                    price_move_threshold_pct: Number(e.target.value || 3.0),
+                  }))
+                }
+                className="w-full rounded-lg border border-white/10 bg-[#0a0e17] px-2.5 py-1.5 text-white outline-none focus:border-cyan-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10px] text-slate-400 mb-1">Volume Spike (x)</label>
+              <input
+                type="number"
+                step="0.1"
+                min={1.1}
+                max={20}
+                value={prefsDraft.volume_spike_multiplier}
+                onChange={(e) =>
+                  setPrefsDraft((prev) => ({
+                    ...prev,
+                    volume_spike_multiplier: Number(e.target.value || 2.0),
+                  }))
+                }
+                className="w-full rounded-lg border border-white/10 bg-[#0a0e17] px-2.5 py-1.5 text-white outline-none focus:border-cyan-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10px] text-slate-400 mb-1">Cooldown (sec)</label>
+              <input
+                type="number"
+                min={0}
+                max={86400}
+                value={prefsDraft.cooldown_seconds}
+                onChange={(e) =>
+                  setPrefsDraft((prev) => ({
+                    ...prev,
+                    cooldown_seconds: Number(e.target.value || 0),
+                  }))
+                }
+                className="w-full rounded-lg border border-white/10 bg-[#0a0e17] px-2.5 py-1.5 text-white outline-none focus:border-cyan-400"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-300">
+            <label className="inline-flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={prefsDraft.in_app_enabled}
+                onChange={(e) =>
+                  setPrefsDraft((prev) => ({ ...prev, in_app_enabled: e.target.checked }))
+                }
+              />
+              <span>In-App Notifications</span>
+            </label>
+            <label className="inline-flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={prefsDraft.telegram_enabled}
+                onChange={(e) =>
+                  setPrefsDraft((prev) => ({ ...prev, telegram_enabled: e.target.checked }))
+                }
+              />
+              <span>Telegram Channel</span>
+            </label>
+            <label className="inline-flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={prefsDraft.notify_price_targets}
+                onChange={(e) =>
+                  setPrefsDraft((prev) => ({ ...prev, notify_price_targets: e.target.checked }))
+                }
+              />
+              <span>Price Targets</span>
+            </label>
+            <label className="inline-flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={prefsDraft.notify_price_moves}
+                onChange={(e) =>
+                  setPrefsDraft((prev) => ({ ...prev, notify_price_moves: e.target.checked }))
+                }
+              />
+              <span>Daily Moves</span>
+            </label>
+            <label className="inline-flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={prefsDraft.notify_volume_spikes}
+                onChange={(e) =>
+                  setPrefsDraft((prev) => ({ ...prev, notify_volume_spikes: e.target.checked }))
+                }
+              />
+              <span>Volume Spikes</span>
+            </label>
+            <label className="inline-flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={prefsDraft.notify_risk_changes}
+                onChange={(e) =>
+                  setPrefsDraft((prev) => ({ ...prev, notify_risk_changes: e.target.checked }))
+                }
+              />
+              <span>Risk Shifts</span>
+            </label>
+            <label className="inline-flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={prefsDraft.notify_news_events}
+                onChange={(e) =>
+                  setPrefsDraft((prev) => ({ ...prev, notify_news_events: e.target.checked }))
+                }
+              />
+              <span>News &amp; Regulatory</span>
+            </label>
+          </div>
+
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setPrefsOpen(false)}
+              className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-300 hover:text-white transition"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={savingPrefs}
+              className="rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-bold text-black hover:bg-cyan-400 disabled:opacity-50 transition"
+            >
+              {savingPrefs ? "Saving..." : "Save preferences"}
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* Notices & Errors */}
       {error && (
@@ -620,6 +1204,145 @@ export default function WatchlistIntelligencePanel({ onWatchlistUpdated, refresh
                           </button>
                         )}
                       </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Detected Monitoring Events (Persistent + Reviewable) */}
+            <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
+                  Monitoring Events
+                </h3>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-mono text-slate-400 tabular-nums">
+                    {monitoringEvents.length} Logged
+                  </span>
+                  {unreviewedCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleReviewAllEvents}
+                      disabled={reviewingId === "__all__"}
+                      className="text-[10px] font-mono font-semibold text-cyan-400 hover:text-cyan-300 disabled:opacity-50"
+                    >
+                      Mark all reviewed
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {monitoringEvents.length === 0 ? (
+                <p className="text-xs text-slate-500">
+                  No persistent monitoring events logged yet. Run monitor or wait for market triggers.
+                </p>
+              ) : (
+                <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                  {monitoringEvents.slice(0, 10).map((ev) => (
+                    <div
+                      key={ev.event_id}
+                      className={`rounded-lg border p-2.5 text-xs space-y-1 ${
+                        ev.reviewed
+                          ? "border-white/[0.05] bg-black/25 opacity-80"
+                          : "border-cyan-500/25 bg-black/50"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 font-mono">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-bold text-cyan-300">{ev.ticker}</span>
+                          <span
+                            className={`rounded border px-1.5 py-0.5 text-[9px] uppercase ${severityPillClass(
+                              ev.severity
+                            )}`}
+                          >
+                            {ev.severity}
+                          </span>
+                        </div>
+                        <span className="text-[10px] uppercase text-slate-500">
+                          {ev.event_type.replace(/_/g, " ")}
+                        </span>
+                      </div>
+                      <div className="text-[11px] font-medium text-white">{ev.title}</div>
+                      {(ev.previous_value || ev.current_value) && (
+                        <div className="text-[10px] font-mono text-amber-300">
+                          {ev.previous_value ?? "—"} → {ev.current_value ?? "—"}
+                        </div>
+                      )}
+                      <p className="text-[11px] text-slate-400 leading-snug">{ev.explanation}</p>
+                      <div className="flex items-center justify-between pt-1 text-[10px] font-mono text-slate-500">
+                        <span>
+                          {ev.source} · {ev.data_freshness} · {ev.detected_at.slice(0, 16).replace("T", " ")}
+                        </span>
+                        {ev.reviewed ? (
+                          <span className="inline-flex items-center gap-0.5 text-emerald-400">
+                            <Check className="w-3 h-3" />
+                            Reviewed
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleReviewEvent(ev.event_id)}
+                            disabled={reviewingId === ev.event_id}
+                            className="text-cyan-400 hover:text-cyan-300 font-semibold disabled:opacity-50"
+                          >
+                            Mark reviewed
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Notification Delivery History */}
+            <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
+                  Notification History
+                </h3>
+                <span className="text-[10px] font-mono text-slate-400 tabular-nums">
+                  {notifications.length} Receipts
+                </span>
+              </div>
+
+              {notifications.length === 0 ? (
+                <p className="text-xs text-slate-500">
+                  No notification dispatch receipts recorded yet.
+                </p>
+              ) : (
+                <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                  {notifications.slice(0, 8).map((n) => (
+                    <div
+                      key={n.delivery_id}
+                      className="rounded-lg border border-white/[0.06] bg-black/40 p-2.5 text-xs space-y-1 font-mono"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-white">
+                          {n.ticker || n.alert_id} · {n.channel}
+                        </span>
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] uppercase ${
+                            n.status === "delivered" || n.status === "sent"
+                              ? "bg-emerald-500/15 text-emerald-300"
+                              : n.status === "failed"
+                              ? "bg-rose-500/15 text-rose-300"
+                              : "bg-white/[0.06] text-slate-400"
+                          }`}
+                        >
+                          {n.status}
+                        </span>
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        {n.event_type ? `${n.event_type.replace(/_/g, " ")} · ` : ""}
+                        attempts: {n.attempt_count} · {n.attempt_timestamp.slice(0, 19).replace("T", " ")} UTC
+                      </div>
+                      {n.response_or_error && (
+                        <div className="text-[10px] text-slate-500 truncate" title={n.response_or_error}>
+                          {n.response_or_error}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
