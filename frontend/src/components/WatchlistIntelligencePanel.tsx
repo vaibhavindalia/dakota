@@ -126,9 +126,7 @@ export default function WatchlistIntelligencePanel({ onWatchlistUpdated, refresh
   const [formNotes, setFormNotes] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const loadIntelligence = useCallback(async (signal?: AbortSignal) => {
-    setLoading(true);
-    setError("");
+  const refreshIntelligence = useCallback(async (signal?: AbortSignal) => {
     try {
       const res = await fetch(`${API}/api/watchlist/intelligence`, {
         cache: "no-store",
@@ -138,10 +136,15 @@ export default function WatchlistIntelligencePanel({ onWatchlistUpdated, refresh
       if (!res.ok) {
         throw new Error(json?.detail || "Could not load watchlist intelligence.");
       }
-      setData(json);
+      if (!signal?.aborted) {
+        setData(json);
+        setError("");
+      }
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") return;
-      setError(err instanceof Error ? err.message : "Could not load watchlist intelligence.");
+      if (!signal?.aborted) {
+        setError(err instanceof Error ? err.message : "Could not load watchlist intelligence.");
+      }
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
@@ -149,9 +152,32 @@ export default function WatchlistIntelligencePanel({ onWatchlistUpdated, refresh
 
   useEffect(() => {
     const controller = new AbortController();
-    loadIntelligence(controller.signal);
+    async function loadOnEffect() {
+      try {
+        const res = await fetch(`${API}/api/watchlist/intelligence`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          throw new Error(json?.detail || "Could not load watchlist intelligence.");
+        }
+        if (!controller.signal.aborted) {
+          setData(json);
+          setError("");
+        }
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") return;
+        if (!controller.signal.aborted) {
+          setError(err instanceof Error ? err.message : "Could not load watchlist intelligence.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    void loadOnEffect();
     return () => controller.abort();
-  }, [loadIntelligence, refreshKey]);
+  }, [refreshKey]);
 
   async function handleEvaluateNow() {
     if (evaluating) return;
@@ -170,7 +196,7 @@ export default function WatchlistIntelligencePanel({ onWatchlistUpdated, refresh
           ? `Triggered ${n} new price crossing alert(s).`
           : "Evaluated all targets: no new price crossings detected."
       );
-      await loadIntelligence();
+      await refreshIntelligence();
       onWatchlistUpdated?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Watchlist evaluation failed.");
@@ -188,7 +214,7 @@ export default function WatchlistIntelligencePanel({ onWatchlistUpdated, refresh
         const body = await res.json().catch(() => ({}));
         throw new Error(body?.detail || "Failed acknowledging alert.");
       }
-      await loadIntelligence();
+      await refreshIntelligence();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed acknowledging alert.");
     }
@@ -241,7 +267,7 @@ export default function WatchlistIntelligencePanel({ onWatchlistUpdated, refresh
       }
       setEditingTicker(null);
       setEvalNotice(`Saved price targets for ${ticker}.`);
-      await loadIntelligence();
+      await refreshIntelligence();
       onWatchlistUpdated?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save watchlist targets.");

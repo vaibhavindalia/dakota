@@ -413,12 +413,14 @@ class AlertEngine:
         self,
         ticker: str,
         data: dict[str, Any] | None = None,
+        *,
+        owner_id: str = "default",
     ) -> list[AlertRecord]:
-        """Evaluate watchlist crossing targets (alert_above / alert_below) for a ticker."""
+        """Evaluate watchlist crossing targets (alert_above / alert_below) for an owner's ticker."""
         clean_ticker = ticker.upper().strip()
         from src.market.watchlist import get_watchlist_entry, update_watchlist_alert_state
 
-        entry = get_watchlist_entry(clean_ticker)
+        entry = get_watchlist_entry(clean_ticker, owner_id=owner_id)
         if not entry:
             return []
 
@@ -459,7 +461,7 @@ class AlertEngine:
         prev_price_raw = entry.get("baseline_price")
         if prev_price_raw is None:
             # First valid price sets baseline without firing immediately.
-            update_watchlist_alert_state(clean_ticker, baseline_price=current_price)
+            update_watchlist_alert_state(clean_ticker, owner_id=owner_id, baseline_price=current_price)
             return []
 
         prev_price = float(prev_price_raw)
@@ -485,11 +487,11 @@ class AlertEngine:
                     new_above_triggered = False
             elif prev_price < above_th <= current_price:
                 if self._cooldown_elapsed(entry.get("above_last_triggered_at"), cooldown, now_ts):
-                    dedup_key = f"wl_above:{clean_ticker}:{obs_key}:{current_price:.2f}:{above_th:.2f}"
+                    dedup_key = f"wl_above:{owner_id}:{clean_ticker}:{obs_key}:{current_price:.2f}:{above_th:.2f}"
                     if not self.store.is_dedup_key_present(dedup_key):
                         alt = AlertRecord(
                             alert_id=f"alt_{uuid.uuid4().hex[:12]}",
-                            rule_id=f"watchlist_{clean_ticker}_above",
+                            rule_id=f"watchlist_{owner_id}_{clean_ticker}_above",
                             rule_name="Watchlist Price Crossed Above Target",
                             rule_type=AlertRuleType.PRICE_LEVEL.value,
                             ticker=clean_ticker,
@@ -508,6 +510,7 @@ class AlertEngine:
                             feed_type=str(data.get("feed_type") or "watchlist_monitor"),
                             dedup_key=dedup_key,
                             evidence_context={
+                                "owner_id": owner_id,
                                 "ticker": clean_ticker,
                                 "previous_price": prev_price,
                                 "latest_price": current_price,
@@ -532,11 +535,11 @@ class AlertEngine:
                     new_below_triggered = False
             elif prev_price > below_th >= current_price:
                 if self._cooldown_elapsed(entry.get("below_last_triggered_at"), cooldown, now_ts):
-                    dedup_key = f"wl_below:{clean_ticker}:{obs_key}:{current_price:.2f}:{below_th:.2f}"
+                    dedup_key = f"wl_below:{owner_id}:{clean_ticker}:{obs_key}:{current_price:.2f}:{below_th:.2f}"
                     if not self.store.is_dedup_key_present(dedup_key):
                         alt = AlertRecord(
                             alert_id=f"alt_{uuid.uuid4().hex[:12]}",
-                            rule_id=f"watchlist_{clean_ticker}_below",
+                            rule_id=f"watchlist_{owner_id}_{clean_ticker}_below",
                             rule_name="Watchlist Price Fell Below Floor",
                             rule_type=AlertRuleType.PRICE_LEVEL.value,
                             ticker=clean_ticker,
@@ -555,6 +558,7 @@ class AlertEngine:
                             feed_type=str(data.get("feed_type") or "watchlist_monitor"),
                             dedup_key=dedup_key,
                             evidence_context={
+                                "owner_id": owner_id,
                                 "ticker": clean_ticker,
                                 "previous_price": prev_price,
                                 "latest_price": current_price,
@@ -573,6 +577,7 @@ class AlertEngine:
 
         update_watchlist_alert_state(
             clean_ticker,
+            owner_id=owner_id,
             baseline_price=current_price,
             above_triggered=new_above_triggered,
             below_triggered=new_below_triggered,
@@ -581,16 +586,27 @@ class AlertEngine:
         )
         return generated
 
-    def evaluate_all_watchlist_alerts(self) -> list[AlertRecord]:
-        """Evaluate all watchlisted securities with configured price thresholds."""
-        from src.market.watchlist import list_watchlist
-        wl = list_watchlist()
+    def evaluate_all_watchlist_alerts(self, *, owner_id: str | None = None) -> list[AlertRecord]:
+        """Evaluate watchlisted securities with configured price thresholds."""
+        from src.market.watchlist import list_all_armed_watchlist_entries, list_watchlist
+
+        if owner_id is not None:
+            entries = [
+                item for item in list_watchlist(owner_id=owner_id).get("items", [])
+                if item.get("alert_above") is not None or item.get("alert_below") is not None
+            ]
+        else:
+            entries = list_all_armed_watchlist_entries()
+
         generated: list[AlertRecord] = []
-        for item in wl.get("items", []):
-            if item.get("alert_above") is None and item.get("alert_below") is None:
-                continue
+        for item in entries:
             try:
-                generated.extend(self.evaluate_watchlist_alerts(item["ticker"]))
+                generated.extend(
+                    self.evaluate_watchlist_alerts(
+                        item["ticker"],
+                        owner_id=item.get("owner_id", "default"),
+                    )
+                )
             except Exception as exc:
                 logger.debug("Watchlist alert evaluation failed for %s: %s", item.get("ticker"), exc)
         return generated
@@ -615,8 +631,16 @@ class AlertEngine:
                 generated_alerts.append(alt)
 
         try:
-            wl_alerts = await asyncio.to_thread(self.evaluate_watchlist_alerts, clean_ticker, data)
-            generated_alerts.extend(wl_alerts)
+            from src.market.watchlist import list_all_armed_watchlist_entries
+            armed = await asyncio.to_thread(list_all_armed_watchlist_entries, ticker=clean_ticker)
+            for entry in armed:
+                wl_alerts = await asyncio.to_thread(
+                    self.evaluate_watchlist_alerts,
+                    clean_ticker,
+                    data,
+                    owner_id=entry.get("owner_id", "default"),
+                )
+                generated_alerts.extend(wl_alerts)
         except Exception as exc:
             logger.debug("Watchlist evaluation error in evaluate_ticker for %s: %s", clean_ticker, exc)
 
@@ -656,8 +680,8 @@ class AlertEngine:
                 # 1. Collect priority tickers: portfolio + watchlist + actively monitored
                 tickers = self._get_portfolio_tickers()
                 try:
-                    from src.market.watchlist import list_watchlist
-                    for w_item in list_watchlist().get("items", []):
+                    from src.market.watchlist import list_all_armed_watchlist_entries
+                    for w_item in list_all_armed_watchlist_entries():
                         tk = str(w_item.get("ticker", "")).upper().strip()
                         if tk:
                             tickers.add(tk)

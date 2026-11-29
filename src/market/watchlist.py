@@ -1,17 +1,28 @@
 """Persistent SQLite Watchlist Engine for Dakota.
 
 Stores user-tracked Indian equities in `data/dakota.db` (table `watchlist`),
-enriched with real-time assessment, alert crossing state, and market cache fields.
+scoped by `owner_id` and enriched with real-time assessment, alert crossing state,
+and market cache fields.
 """
 from __future__ import annotations
 
 import math
+import re
 from datetime import datetime, timezone
 from typing import Any
 
 from src.market.provenance import make_provenance, utc_now_iso
 from src.market.universe_manager import _get_connection, _is_known_equity_symbol
 from src.security.validation import validate_ticker
+
+
+def _clean_owner_id(owner_id: str | None) -> str:
+    raw = str(owner_id or "default").strip()
+    if not raw:
+        return "default"
+    if not re.fullmatch(r"[A-Za-z0-9_.\-]{1,64}", raw):
+        raise ValueError("Invalid owner_id format")
+    return raw
 
 
 def _validate_positive_price(value: float | None, field_name: str) -> float | None:
@@ -46,11 +57,11 @@ def _normalize_row(row: Any) -> dict[str, Any]:
     return item
 
 
-def _fetch_enriched_item(conn: Any, ticker: str) -> dict[str, Any] | None:
+def _fetch_enriched_item(conn: Any, ticker: str, owner_id: str = "default") -> dict[str, Any] | None:
     cur = conn.cursor()
     cur.execute(
         """
-        SELECT w.ticker, w.notes, w.target_price, w.alert_above, w.alert_below,
+        SELECT w.owner_id, w.ticker, w.notes, w.target_price, w.alert_above, w.alert_below,
                w.baseline_price, w.above_triggered, w.below_triggered,
                w.above_last_triggered_at, w.below_last_triggered_at, w.cooldown_seconds,
                w.added_at, w.updated_at,
@@ -61,44 +72,47 @@ def _fetch_enriched_item(conn: Any, ticker: str) -> dict[str, Any] | None:
                s.updated_at AS market_updated_at
         FROM watchlist w
         LEFT JOIN stock_assessments s ON w.ticker = s.ticker
-        WHERE w.ticker = ?
+        WHERE w.owner_id = ? AND w.ticker = ?
         """,
-        (ticker,),
+        (owner_id, ticker),
     )
     row = cur.fetchone()
     return _normalize_row(row) if row else None
 
 
-def is_in_watchlist(ticker: str) -> bool:
-    """Return True if ticker is currently tracked in the watchlist."""
+def is_in_watchlist(ticker: str, *, owner_id: str = "default") -> bool:
+    """Return True if ticker is currently tracked in the owner's watchlist."""
     clean = validate_ticker(ticker)
+    clean_owner = _clean_owner_id(owner_id)
     conn = _get_connection()
     try:
         cur = conn.cursor()
-        cur.execute("SELECT 1 FROM watchlist WHERE ticker = ?", (clean,))
+        cur.execute("SELECT 1 FROM watchlist WHERE owner_id = ? AND ticker = ?", (clean_owner, clean))
         return cur.fetchone() is not None
     finally:
         conn.close()
 
 
-def get_watchlist_entry(ticker: str) -> dict[str, Any] | None:
-    """Fetch a single enriched watchlist entry or None if not tracked."""
+def get_watchlist_entry(ticker: str, *, owner_id: str = "default") -> dict[str, Any] | None:
+    """Fetch a single enriched watchlist entry for an owner, or None if not tracked."""
     clean = validate_ticker(ticker)
+    clean_owner = _clean_owner_id(owner_id)
     conn = _get_connection()
     try:
-        return _fetch_enriched_item(conn, clean)
+        return _fetch_enriched_item(conn, clean, owner_id=clean_owner)
     finally:
         conn.close()
 
 
-def list_watchlist() -> dict[str, Any]:
-    """Return all watchlisted equities joined with latest assessment and market fields."""
+def list_watchlist(*, owner_id: str = "default") -> dict[str, Any]:
+    """Return all watchlisted equities for an owner joined with latest market/assessment fields."""
+    clean_owner = _clean_owner_id(owner_id)
     conn = _get_connection()
     try:
         cur = conn.cursor()
         cur.execute(
             """
-            SELECT w.ticker, w.notes, w.target_price, w.alert_above, w.alert_below,
+            SELECT w.owner_id, w.ticker, w.notes, w.target_price, w.alert_above, w.alert_below,
                    w.baseline_price, w.above_triggered, w.below_triggered,
                    w.above_last_triggered_at, w.below_last_triggered_at, w.cooldown_seconds,
                    w.added_at, w.updated_at,
@@ -109,12 +123,15 @@ def list_watchlist() -> dict[str, Any]:
                    s.updated_at AS market_updated_at
             FROM watchlist w
             LEFT JOIN stock_assessments s ON w.ticker = s.ticker
+            WHERE w.owner_id = ?
             ORDER BY w.added_at DESC, w.ticker ASC
-            """
+            """,
+            (clean_owner,),
         )
         items = [_normalize_row(raw) for raw in cur.fetchall()]
         return {
             "status": "ok",
+            "owner_id": clean_owner,
             "count": len(items),
             "items": items,
             "as_of": utc_now_iso(),
@@ -129,6 +146,35 @@ def list_watchlist() -> dict[str, Any]:
         conn.close()
 
 
+def list_all_armed_watchlist_entries(*, ticker: str | None = None) -> list[dict[str, Any]]:
+    """Internal helper for AlertEngine: return armed watchlist entries across owners."""
+    conn = _get_connection()
+    try:
+        cur = conn.cursor()
+        sql = """
+            SELECT w.owner_id, w.ticker, w.notes, w.target_price, w.alert_above, w.alert_below,
+                   w.baseline_price, w.above_triggered, w.below_triggered,
+                   w.above_last_triggered_at, w.below_last_triggered_at, w.cooldown_seconds,
+                   w.added_at, w.updated_at,
+                   s.name, s.exchange, s.segment, s.score, s.band, s.verdict,
+                   s.latest_price, s.change_pct, s.high_52w, s.low_52w, s.volume,
+                   s.is_surveillance, s.data_freshness, s.market_data_as_of,
+                   s.previous_score, s.score_change, s.change_reason,
+                   s.updated_at AS market_updated_at
+            FROM watchlist w
+            LEFT JOIN stock_assessments s ON w.ticker = s.ticker
+            WHERE (w.alert_above IS NOT NULL OR w.alert_below IS NOT NULL)
+        """
+        params: list[Any] = []
+        if ticker:
+            sql += " AND w.ticker = ?"
+            params.append(validate_ticker(ticker))
+        cur.execute(sql, params)
+        return [_normalize_row(raw) for raw in cur.fetchall()]
+    finally:
+        conn.close()
+
+
 def add_or_update_watchlist(
     ticker: str,
     *,
@@ -137,14 +183,16 @@ def add_or_update_watchlist(
     alert_above: float | None = None,
     alert_below: float | None = None,
     cooldown_seconds: int = 300,
+    owner_id: str = "default",
 ) -> dict[str, Any]:
-    """Add or update an equity on the user's persistent watchlist.
+    """Add or update an equity on the owner's persistent watchlist.
 
     Captures current validated market price as baseline_price when thresholds are
     initially armed or changed so an equity already beyond its threshold does not
     spuriously fire an immediate crossing alert.
     """
     clean = validate_ticker(ticker)
+    clean_owner = _clean_owner_id(owner_id)
     clean_target = _validate_positive_price(target_price, "target_price")
     clean_above = _validate_positive_price(alert_above, "alert_above")
     clean_below = _validate_positive_price(alert_below, "alert_below")
@@ -175,9 +223,9 @@ def add_or_update_watchlist(
             SELECT added_at, alert_above, alert_below, baseline_price,
                    above_triggered, below_triggered,
                    above_last_triggered_at, below_last_triggered_at
-            FROM watchlist WHERE ticker = ?
+            FROM watchlist WHERE owner_id = ? AND ticker = ?
             """,
-            (clean,),
+            (clean_owner, clean),
         )
         existing = cur.fetchone()
         if existing:
@@ -204,12 +252,12 @@ def add_or_update_watchlist(
         cur.execute(
             """
             INSERT INTO watchlist (
-                ticker, notes, target_price, alert_above, alert_below,
+                owner_id, ticker, notes, target_price, alert_above, alert_below,
                 baseline_price, above_triggered, below_triggered,
                 above_last_triggered_at, below_last_triggered_at, cooldown_seconds,
                 added_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(ticker) DO UPDATE SET
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(owner_id, ticker) DO UPDATE SET
                 notes = excluded.notes,
                 target_price = excluded.target_price,
                 alert_above = excluded.alert_above,
@@ -223,14 +271,14 @@ def add_or_update_watchlist(
                 updated_at = excluded.updated_at
             """,
             (
-                clean, clean_notes, clean_target, clean_above, clean_below,
+                clean_owner, clean, clean_notes, clean_target, clean_above, clean_below,
                 baseline_price, above_triggered, below_triggered,
                 above_last, below_last, clean_cooldown,
                 added_at, now_iso,
             ),
         )
         conn.commit()
-        enriched = _fetch_enriched_item(conn, clean)
+        enriched = _fetch_enriched_item(conn, clean, owner_id=clean_owner)
         assert enriched is not None
         return enriched
     finally:
@@ -240,14 +288,16 @@ def add_or_update_watchlist(
 def update_watchlist_alert_state(
     ticker: str,
     *,
+    owner_id: str = "default",
     baseline_price: float | None = None,
     above_triggered: bool | None = None,
     below_triggered: bool | None = None,
     above_last_triggered_at: str | None = None,
     below_last_triggered_at: str | None = None,
 ) -> None:
-    """Persist crossing baseline and armed/triggered state for a watchlisted ticker."""
+    """Persist crossing baseline and armed/triggered state for an owner's watchlisted ticker."""
     clean = validate_ticker(ticker)
+    clean_owner = _clean_owner_id(owner_id)
     updates: list[str] = []
     params: list[Any] = []
 
@@ -272,29 +322,31 @@ def update_watchlist_alert_state(
 
     updates.append("updated_at = ?")
     params.append(datetime.now(timezone.utc).isoformat())
-    params.append(clean)
+    params.extend([clean_owner, clean])
 
     conn = _get_connection()
     try:
-        conn.execute(f"UPDATE watchlist SET {', '.join(updates)} WHERE ticker = ?", params)
+        conn.execute(f"UPDATE watchlist SET {', '.join(updates)} WHERE owner_id = ? AND ticker = ?", params)
         conn.commit()
     finally:
         conn.close()
 
 
-def remove_from_watchlist(ticker: str) -> dict[str, Any]:
-    """Remove an equity from the persistent watchlist."""
+def remove_from_watchlist(ticker: str, *, owner_id: str = "default") -> dict[str, Any]:
+    """Remove an equity from the owner's persistent watchlist."""
     clean = validate_ticker(ticker)
+    clean_owner = _clean_owner_id(owner_id)
     conn = _get_connection()
     try:
         cur = conn.cursor()
-        cur.execute("DELETE FROM watchlist WHERE ticker = ?", (clean,))
+        cur.execute("DELETE FROM watchlist WHERE owner_id = ? AND ticker = ?", (clean_owner, clean))
         removed = cur.rowcount > 0
         conn.commit()
-        cur.execute("SELECT COUNT(*) FROM watchlist")
+        cur.execute("SELECT COUNT(*) FROM watchlist WHERE owner_id = ?", (clean_owner,))
         remaining = cur.fetchone()[0]
         return {
             "status": "ok",
+            "owner_id": clean_owner,
             "deleted": clean,
             "removed": removed,
             "count": remaining,

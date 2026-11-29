@@ -124,19 +124,21 @@ def build_watchlist_intelligence_context(
     *,
     include_news: bool = True,
     max_tickers: int = 15,
+    owner_id: str = "default",
 ) -> dict[str, Any]:
-    """Build normalized, provenance-tagged intelligence across the user's watchlist."""
+    """Build normalized, provenance-tagged intelligence across the authorized owner's watchlist."""
     from src.alerts.store import alert_store
     from src.market.universe_manager import get_stock_risk_history
     from src.market.watchlist import list_watchlist
 
-    wl = list_watchlist()
+    wl = list_watchlist(owner_id=owner_id)
     raw_items = wl.get("items", [])[:max(1, min(max_tickers, 25))]
     now_iso = utc_now_iso()
 
     if not raw_items:
         return {
             "status": "ok",
+            "owner_id": wl.get("owner_id", owner_id),
             "count": 0,
             "items": [],
             "events": [],
@@ -182,11 +184,14 @@ def build_watchlist_intelligence_context(
             if latest_rh.get("score_change"):
                 score_change = latest_rh.get("score_change")
 
-        # 2. Recent alerts from AlertStore
+        # 2. Recent alerts from AlertStore (scoped to this owner or non-watchlist ticker alerts)
         ticker_alerts: list[dict[str, Any]] = []
         try:
-            recs = alert_store.get_alerts(ticker=ticker, limit=5)
+            recs = alert_store.get_alerts(ticker=ticker, limit=8)
             for rec in recs:
+                ev_owner = (rec.evidence_context or {}).get("owner_id")
+                if ev_owner is not None and ev_owner != owner_id:
+                    continue
                 d = rec.model_dump()
                 ticker_alerts.append(d)
                 all_alerts.append(d)
@@ -299,6 +304,7 @@ def build_watchlist_intelligence_context(
 
     return {
         "status": "ok",
+        "owner_id": wl.get("owner_id", owner_id),
         "count": len(enriched_items),
         "items": enriched_items,
         "events": events[:40],

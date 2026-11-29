@@ -127,6 +127,7 @@ class IntelligenceRetriever:
                 w in q_lower
                 for w in [
                     "watchlist", "watch list", "tracked stock", "tracked stocks",
+                    "watched stock", "watched stocks", "watchlist stock",
                     "my target", "target price", "approaching target", "my alerts",
                 ]
             )
@@ -494,10 +495,40 @@ class IntelligenceRetriever:
         # 5b. Watchlist Intelligence Retrieval (authorized tracked equities, alerts, risk shifts, news)
         if entities.get("is_watchlist"):
             try:
-                from src.market.watchlist_intelligence import build_watchlist_intelligence_context
+                ctx = context or {}
+                if ctx.get("unauthenticated") is True or ctx.get("watchlist_authorized") is False:
+                    items.append(
+                        EvidenceItem(
+                            id=f"E{counter}",
+                            type=EvidenceType.MARKET,
+                            title="Dakota Watchlist Access Restricted",
+                            snippet="Authentication is required to access private watchlist targets and alerts.",
+                            source_name="Dakota Authorization Guard",
+                            source_url="/stocks",
+                            confidence=1.0,
+                            verified=True,
+                            observation_type=ObservationType.DIRECTLY_OBSERVED,
+                            metadata={"authorized": False},
+                        )
+                    )
+                    counter += 1
+                else:
+                    from src.market.watchlist_intelligence import build_watchlist_intelligence_context
 
-                wl_ctx = build_watchlist_intelligence_context(include_news=True, max_tickers=8)
-                wl_items = wl_ctx.get("items", [])
+                    authorized_owner = str(ctx.get("authorized_owner_id") or "default").strip() or "default"
+                    requested_owner = ctx.get("requested_owner_id") or ctx.get("watchlist_owner_id")
+                    if requested_owner and str(requested_owner).strip() != authorized_owner:
+                        logger.warning(
+                            "Blocked cross-user watchlist retrieval attempt: authorized=%s requested=%s",
+                            authorized_owner,
+                            requested_owner,
+                        )
+                    wl_ctx = build_watchlist_intelligence_context(
+                        include_news=True,
+                        max_tickers=8,
+                        owner_id=authorized_owner,
+                    )
+                    wl_items = wl_ctx.get("items", [])
                 if not wl_items:
                     items.append(
                         EvidenceItem(
@@ -552,7 +583,7 @@ class IntelligenceRetriever:
                             confidence=1.0,
                             verified=True,
                             observation_type=ObservationType.DIRECTLY_OBSERVED,
-                            metadata={"freshness_summary": fresh_sum},
+                            metadata={"freshness_summary": fresh_sum, "owner_id": authorized_owner},
                         )
                     )
                     counter += 1

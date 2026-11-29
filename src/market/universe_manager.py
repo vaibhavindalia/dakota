@@ -145,7 +145,8 @@ def _ensure_schema() -> None:
         """)
         cur.execute("""
         CREATE TABLE IF NOT EXISTS watchlist (
-            ticker TEXT PRIMARY KEY,
+            owner_id TEXT NOT NULL DEFAULT 'default',
+            ticker TEXT NOT NULL,
             notes TEXT DEFAULT '',
             target_price REAL,
             alert_above REAL,
@@ -157,7 +158,8 @@ def _ensure_schema() -> None:
             below_last_triggered_at TEXT,
             cooldown_seconds INTEGER NOT NULL DEFAULT 300,
             added_at TEXT NOT NULL,
-            updated_at TEXT NOT NULL
+            updated_at TEXT NOT NULL,
+            PRIMARY KEY (owner_id, ticker)
         );
         """)
         wl_cols = {
@@ -175,12 +177,48 @@ def _ensure_schema() -> None:
         for col_name, col_type in wl_migrations:
             if col_name not in wl_cols:
                 cur.execute(f"ALTER TABLE watchlist ADD COLUMN {col_name} {col_type};")
+        if "owner_id" not in wl_cols:
+            # Backward-compatible migration: preserve existing rows under owner_id='default'
+            cur.execute("""
+            CREATE TABLE watchlist_v2 (
+                owner_id TEXT NOT NULL DEFAULT 'default',
+                ticker TEXT NOT NULL,
+                notes TEXT DEFAULT '',
+                target_price REAL,
+                alert_above REAL,
+                alert_below REAL,
+                baseline_price REAL,
+                above_triggered INTEGER NOT NULL DEFAULT 0,
+                below_triggered INTEGER NOT NULL DEFAULT 0,
+                above_last_triggered_at TEXT,
+                below_last_triggered_at TEXT,
+                cooldown_seconds INTEGER NOT NULL DEFAULT 300,
+                added_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                PRIMARY KEY (owner_id, ticker)
+            );
+            """)
+            cur.execute("""
+            INSERT INTO watchlist_v2 (
+                owner_id, ticker, notes, target_price, alert_above, alert_below,
+                baseline_price, above_triggered, below_triggered,
+                above_last_triggered_at, below_last_triggered_at, cooldown_seconds,
+                added_at, updated_at
+            )
+            SELECT 'default', ticker, notes, target_price, alert_above, alert_below,
+                   baseline_price, above_triggered, below_triggered,
+                   above_last_triggered_at, below_last_triggered_at, cooldown_seconds,
+                   added_at, updated_at
+            FROM watchlist;
+            """)
+            cur.execute("DROP TABLE watchlist;")
+            cur.execute("ALTER TABLE watchlist_v2 RENAME TO watchlist;")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_segment ON stock_assessments(segment);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_band ON stock_assessments(band);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_status ON stock_assessments(status);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_stock_score ON stock_assessments(score DESC);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_risk_history_ticker ON stock_risk_history(ticker, id DESC);")
-        cur.execute("CREATE INDEX IF NOT EXISTS idx_watchlist_added ON watchlist(added_at DESC);")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_watchlist_added ON watchlist(owner_id, added_at DESC);")
         conn.commit()
     except Exception:
         _SCHEMA_ENSURED = False
@@ -238,10 +276,12 @@ def query_stocks(
     max_price: float | None = None,
     only_priced: bool = False,
     watchlist_only: bool = False,
+    owner_id: str = "default",
 ) -> dict[str, Any]:
     """Query stocks with multi-factor screening, watchlist enrichment, sorting, and pagination."""
     _validate_range(min_score, max_score, "score")
     _validate_range(min_price, max_price, "price")
+    owner_clean = str(owner_id or "default").strip() or "default"
 
     page = max(1, page)
     limit = max(1, min(limit, 200))
@@ -307,10 +347,10 @@ def query_stocks(
     count_sql = f"""
     SELECT COUNT(*)
     FROM stock_assessments s
-    LEFT JOIN watchlist w ON s.ticker = w.ticker
+    LEFT JOIN watchlist w ON s.ticker = w.ticker AND w.owner_id = ?
     {where_clause}
     """
-    cur.execute(count_sql, params)
+    cur.execute(count_sql, [owner_clean] + params)
     total_matching = cur.fetchone()[0]
 
     query_sql = f"""
@@ -327,12 +367,12 @@ def query_stocks(
            w.cooldown_seconds AS cooldown_seconds,
            w.notes AS watchlist_notes
     FROM stock_assessments s
-    LEFT JOIN watchlist w ON s.ticker = w.ticker
+    LEFT JOIN watchlist w ON s.ticker = w.ticker AND w.owner_id = ?
     {where_clause}
     {sort_clause}
     LIMIT ? OFFSET ?
     """
-    cur.execute(query_sql, params + [limit, offset])
+    cur.execute(query_sql, [owner_clean] + params + [limit, offset])
     rows: list[dict[str, Any]] = []
     for raw_row in cur.fetchall():
         rec = dict(raw_row)
@@ -345,7 +385,7 @@ def query_stocks(
     cur.execute("SELECT COUNT(*), COUNT(score) FROM stock_assessments")
     global_total, global_assessed = cur.fetchone()
 
-    cur.execute("SELECT COUNT(*) FROM watchlist")
+    cur.execute("SELECT COUNT(*) FROM watchlist WHERE owner_id = ?", (owner_clean,))
     watchlist_count = cur.fetchone()[0]
 
     conn.close()

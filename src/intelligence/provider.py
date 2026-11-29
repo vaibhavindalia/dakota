@@ -306,7 +306,7 @@ class DeterministicReasoningEngine(BaseAIProvider):
         )
 
         out_lines.append("#### Key Verified Findings\n")
-        for eid, etype, src, title, excerpt in evidence_lines[:6]:
+        for eid, etype, src, title, excerpt in evidence_lines[:10]:
             clean_src = src.strip()
             clean_title = title.strip()
             clean_excerpt = excerpt.strip()

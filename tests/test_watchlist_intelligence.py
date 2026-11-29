@@ -365,3 +365,95 @@ def test_fastapi_watchlist_intelligence_and_auth_enforcement(isolated_env, monke
     ack_resp = client.post(f"/api/alerts/{alert_id}/acknowledge", headers=headers)
     assert ack_resp.status_code == 200
     assert ack_resp.json()["alert_status"] == "acknowledged"
+
+
+def test_cross_user_watchlist_authorization_isolation(isolated_env, monkeypatch: pytest.MonkeyPatch):
+    """Ensure one authenticated user's private watchlist cannot leak to another user or spoofed context."""
+    import backend.main as bmain
+    from src.evidence import news_analyzer
+    from src.intelligence import engine as eng_mod
+    from src.intelligence import provider as prov_mod
+    from src.market import watchlist_intelligence as wi
+
+    monkeypatch.setenv("DAKOTA_USER_TOKENS", "tok_alice_secret:alice,tok_bob_secret:bob")
+    monkeypatch.setattr(news_analyzer, "fetch_yahoo_news", lambda tk, max_items=3: [])
+    monkeypatch.setattr(news_analyzer, "fetch_google_news", lambda tk, max_items=2: [])
+    monkeypatch.setattr(prov_mod, "get_ai_provider", lambda: prov_mod.DeterministicReasoningEngine())
+    monkeypatch.setattr(eng_mod, "get_ai_provider", lambda: prov_mod.DeterministicReasoningEngine())
+    wi.clear_watchlist_intelligence_cache()
+
+    client = TestClient(bmain.app)
+    alice_headers = {"Authorization": "Bearer tok_alice_secret"}
+    bob_headers = {"Authorization": "Bearer tok_bob_secret"}
+
+    assert client.post("/api/watchlist", json={"ticker": "CLOUD", "target_price": 60.0}, headers=alice_headers).status_code == 200
+    assert client.post("/api/watchlist", json={"ticker": "INFY", "target_price": 1950.0}, headers=bob_headers).status_code == 200
+
+    # Bob's watchlist and intelligence contain only INFY, never CLOUD
+    bob_wl = client.get("/api/watchlist", headers=bob_headers).json()
+    assert [i["ticker"] for i in bob_wl["items"]] == ["INFY"]
+
+    bob_intel = client.get("/api/watchlist/intelligence", headers=bob_headers).json()
+    assert [i["ticker"] for i in bob_intel["items"]] == ["INFY"]
+
+    # Even if Bob attempts to spoof active_context to Alice's owner_id, Copilot only retrieves Bob's INFY
+    spoof_resp = client.post(
+        "/api/intelligence/query",
+        json={
+            "query": "Summarize my watchlist stocks and target prices.",
+            "active_context": {
+                "authorized_owner_id": "alice",
+                "watchlist_owner_id": "alice",
+                "requested_owner_id": "alice",
+            },
+        },
+        headers=bob_headers,
+    )
+    assert spoof_resp.status_code == 200
+    body = spoof_resp.json()
+    assert "INFY" in body["detailed_text"]
+    assert "CLOUD" not in body["detailed_text"]
+
+
+def test_stale_intelligence_and_legacy_watchlist_migration(isolated_env, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Verify stale watchlist freshness surfaces in limitations and legacy schema migrates safely."""
+    from src.evidence import news_analyzer
+    from src.intelligence import engine as eng_mod
+    from src.intelligence import provider as prov_mod
+    from src.intelligence.models import IntelligenceQuery
+    from src.market import universe_manager, watchlist, watchlist_intelligence as wi
+
+    monkeypatch.setattr(news_analyzer, "fetch_yahoo_news", lambda tk, max_items=3: [])
+    monkeypatch.setattr(news_analyzer, "fetch_google_news", lambda tk, max_items=2: [])
+    monkeypatch.setattr(prov_mod, "get_ai_provider", lambda: prov_mod.DeterministicReasoningEngine())
+    monkeypatch.setattr(eng_mod, "get_ai_provider", lambda: prov_mod.DeterministicReasoningEngine())
+    wi.clear_watchlist_intelligence_cache()
+
+    watchlist.add_or_update_watchlist("STALECO", target_price=550.0)
+    ctx = wi.build_watchlist_intelligence_context(include_news=False)
+    assert ctx["freshness_summary"]["stale"] == 1
+
+    engine = eng_mod.IntelligenceEngine()
+    ans = engine.process_query(IntelligenceQuery(query="What happened to my watchlist today?"))
+    assert any("stale" in lim.lower() for lim in ans.unknowns_and_limitations)
+
+    # Legacy watchlist migration (without owner_id / baseline_price) preserves existing rows
+    legacy_db = tmp_path / "legacy.db"
+    conn = sqlite3.connect(str(legacy_db))
+    conn.execute("CREATE TABLE stock_assessments (ticker TEXT PRIMARY KEY, name TEXT, exchange TEXT, segment TEXT, role TEXT, score REAL, band TEXT, verdict TEXT, latest_price REAL, change_pct REAL, high_52w REAL, low_52w REAL, volume INTEGER, is_surveillance INTEGER, status TEXT, updated_at TEXT)")
+    conn.execute("INSERT INTO stock_assessments (ticker, name, exchange) VALUES ('TCS', 'TCS Ltd', 'NSE')")
+    conn.execute("CREATE TABLE watchlist (ticker TEXT PRIMARY KEY, notes TEXT DEFAULT '', target_price REAL, alert_above REAL, alert_below REAL, added_at TEXT NOT NULL, updated_at TEXT NOT NULL)")
+    conn.execute("INSERT INTO watchlist (ticker, notes, target_price, added_at, updated_at) VALUES ('TCS', 'Keep long term', 4200.0, '2026-10-01T00:00:00Z', '2026-10-01T00:00:00Z')")
+    conn.commit()
+    conn.close()
+
+    monkeypatch.setattr(universe_manager, "DB_PATH", legacy_db)
+    monkeypatch.setattr(universe_manager, "_SCHEMA_ENSURED", False)
+    monkeypatch.setattr(universe_manager, "_ENSURED_DB_PATH", None)
+    universe_manager._ensure_schema()
+
+    migrated = watchlist.list_watchlist(owner_id="default")
+    assert migrated["count"] == 1
+    assert migrated["items"][0]["ticker"] == "TCS"
+    assert migrated["items"][0]["target_price"] == 4200.0
+    assert migrated["items"][0]["notes"] == "Keep long term"

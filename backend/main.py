@@ -37,7 +37,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
 
-from src.security.auth import replay_cache, require_admin_auth, require_api_auth
+from src.security.auth import (
+    replay_cache,
+    require_admin_auth,
+    require_api_auth,
+    require_authenticated_owner,
+)
 from src.security.middleware import (
     RequestSizeLimitMiddleware,
     RequestTimeoutMiddleware,
@@ -1137,6 +1142,7 @@ def stocks(
     page: int = 1,
     limit: int = 50,
     sort: str = "score_desc",
+    owner_id: str = Depends(require_authenticated_owner),
 ) -> dict[str, Any]:
     from src.market.universe_manager import query_stocks
     try:
@@ -1154,34 +1160,46 @@ def stocks(
             page=page,
             limit=limit,
             sort_by=sort,
+            owner_id=owner_id,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.get("/api/watchlist", dependencies=[Depends(require_api_auth)])
-def get_watchlist() -> dict[str, Any]:
+def get_watchlist(owner_id: str = Depends(require_authenticated_owner)) -> dict[str, Any]:
     """Return user's tracked watchlist enriched with latest equity assessment and market quotes."""
     from src.market.watchlist import list_watchlist
-    return list_watchlist()
+    return list_watchlist(owner_id=owner_id)
 
 
 @app.get("/api/watchlist/intelligence", dependencies=[Depends(require_api_auth)])
-def get_watchlist_intelligence(include_news: bool = True, max_tickers: int = 15) -> dict[str, Any]:
+def get_watchlist_intelligence(
+    include_news: bool = True,
+    max_tickers: int = 15,
+    owner_id: str = Depends(require_authenticated_owner),
+) -> dict[str, Any]:
     """Return normalized watchlist intelligence: prices, alerts, risk shifts, and news."""
     from src.market.watchlist_intelligence import build_watchlist_intelligence_context
-    return build_watchlist_intelligence_context(include_news=include_news, max_tickers=max_tickers)
+    return build_watchlist_intelligence_context(
+        include_news=include_news,
+        max_tickers=max_tickers,
+        owner_id=owner_id,
+    )
 
 
 @app.post("/api/watchlist/evaluate", dependencies=[Depends(require_api_auth)])
-def evaluate_watchlist_targets(ticker: str | None = None) -> dict[str, Any]:
-    """Evaluate price target alerts across the watchlist (or a single ticker)."""
+def evaluate_watchlist_targets(
+    ticker: str | None = None,
+    owner_id: str = Depends(require_authenticated_owner),
+) -> dict[str, Any]:
+    """Evaluate price target alerts across the authenticated user's watchlist."""
     from src.alerts.engine import alert_engine
     if ticker:
         clean_ticker = _clean_ticker(ticker)
-        alerts = alert_engine.evaluate_watchlist_alerts(clean_ticker)
+        alerts = alert_engine.evaluate_watchlist_alerts(clean_ticker, owner_id=owner_id)
     else:
-        alerts = alert_engine.evaluate_all_watchlist_alerts()
+        alerts = alert_engine.evaluate_all_watchlist_alerts(owner_id=owner_id)
     return {
         "status": "ok",
         "alerts_generated": len(alerts),
@@ -1190,7 +1208,10 @@ def evaluate_watchlist_targets(ticker: str | None = None) -> dict[str, Any]:
 
 
 @app.post("/api/watchlist", dependencies=[Depends(require_api_auth)])
-def save_watchlist_item(request: WatchlistRequest) -> dict[str, Any]:
+def save_watchlist_item(
+    request: WatchlistRequest,
+    owner_id: str = Depends(require_authenticated_owner),
+) -> dict[str, Any]:
     """Add or update an equity in the user's persistent watchlist."""
     from src.market.watchlist import add_or_update_watchlist
     try:
@@ -1201,6 +1222,7 @@ def save_watchlist_item(request: WatchlistRequest) -> dict[str, Any]:
             alert_above=request.alert_above,
             alert_below=request.alert_below,
             cooldown_seconds=request.cooldown_seconds,
+            owner_id=owner_id,
         )
         return {"status": "ok", "item": item}
     except ValueError as exc:
@@ -1208,11 +1230,14 @@ def save_watchlist_item(request: WatchlistRequest) -> dict[str, Any]:
 
 
 @app.delete("/api/watchlist/{ticker}", dependencies=[Depends(require_api_auth)])
-def delete_watchlist_item(ticker: str) -> dict[str, Any]:
+def delete_watchlist_item(
+    ticker: str,
+    owner_id: str = Depends(require_authenticated_owner),
+) -> dict[str, Any]:
     """Remove an equity from the user's persistent watchlist."""
     from src.market.watchlist import remove_from_watchlist
     try:
-        return remove_from_watchlist(ticker)
+        return remove_from_watchlist(ticker, owner_id=owner_id)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -1225,6 +1250,7 @@ def stock_detail(
     ticker: str,
     force_refresh: bool = False,
     max_age_seconds: int | None = None,
+    owner_id: str = Depends(require_authenticated_owner),
 ) -> dict[str, Any]:
     ticker_clean = _clean_ticker(ticker)
     from src.market.universe_manager import get_or_assess_stock
@@ -1305,7 +1331,7 @@ def stock_detail(
     in_watchlist = False
     try:
         from src.market.watchlist import is_in_watchlist
-        in_watchlist = is_in_watchlist(ticker_clean)
+        in_watchlist = is_in_watchlist(ticker_clean, owner_id=owner_id)
     except Exception:
         pass
 
@@ -1946,10 +1972,19 @@ def intelligence_warmup_local_ai() -> dict[str, Any]:
 
 
 @app.post("/api/intelligence/query", dependencies=[Depends(require_api_auth)])
-def intelligence_query(request: IntelligenceQuery) -> dict[str, Any]:
+def intelligence_query(
+    request: IntelligenceQuery,
+    owner_id: str = Depends(require_authenticated_owner),
+) -> dict[str, Any]:
     """Execute grounded question-answering with citation binding."""
     try:
-        answer = _intelligence_engine.process_query(request)
+        sanitized_ctx = dict(request.active_context or {})
+        sanitized_ctx.pop("watchlist_owner_id", None)
+        sanitized_ctx.pop("requested_owner_id", None)
+        sanitized_ctx["authorized_owner_id"] = owner_id
+        sanitized_ctx["watchlist_authorized"] = True
+        scoped_req = request.model_copy(update={"active_context": sanitized_ctx})
+        answer = _intelligence_engine.process_query(scoped_req)
         return answer.model_dump()
     except Exception as exc:
         raise HTTPException(
@@ -1964,12 +1999,16 @@ def intelligence_query_stream(
     conversation_id: str | None = None,
     ticker: str | None = None,
     investigation_id: str | None = None,
+    owner_id: str = Depends(require_authenticated_owner),
 ) -> StreamingResponse:
     """Stream AI Copilot response using Server-Sent Events (SSE)."""
     if not query.strip():
         raise HTTPException(status_code=400, detail="Query cannot be empty")
 
-    ctx = {}
+    ctx: dict[str, Any] = {
+        "authorized_owner_id": owner_id,
+        "watchlist_authorized": True,
+    }
     if ticker:
         ctx["ticker"] = _clean_ticker(ticker)
     if investigation_id:

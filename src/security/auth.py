@@ -2,13 +2,32 @@
 from __future__ import annotations
 
 import hmac
+import os
 import threading
 import time
 from collections import OrderedDict
 
-from fastapi import HTTPException, Request
+from fastapi import Depends, HTTPException, Request
 
 from .config_guard import get_admin_token, get_api_token
+
+
+def _get_scoped_user_tokens() -> list[tuple[str, str]]:
+    """Parse optional `DAKOTA_USER_TOKENS` (`token:owner_id,...`) for multi-user isolation."""
+    raw = os.getenv("DAKOTA_USER_TOKENS", "").strip()
+    if not raw:
+        return []
+    pairs: list[tuple[str, str]] = []
+    for entry in raw.split(","):
+        part = entry.strip()
+        if ":" not in part:
+            continue
+        tok, owner = part.split(":", 1)
+        tok = tok.strip()
+        owner = owner.strip()
+        if tok and owner:
+            pairs.append((tok, owner))
+    return pairs
 
 
 def _extract_bearer_or_header(request: Request) -> tuple[str | None, str | None]:
@@ -27,11 +46,19 @@ async def require_api_auth(request: Request) -> str:
     expected_api = get_api_token()
     expected_admin = get_admin_token()
 
-    if supplied_api and hmac.compare_digest(supplied_api, expected_api):
-        return "user"
-    if supplied_api and hmac.compare_digest(supplied_api, expected_admin):
-        return "admin"
+    if supplied_api:
+        for scoped_tok, owner_id in _get_scoped_user_tokens():
+            if hmac.compare_digest(supplied_api, scoped_tok):
+                request.state.auth_owner_id = owner_id
+                return "user"
+        if hmac.compare_digest(supplied_api, expected_api):
+            request.state.auth_owner_id = "default"
+            return "user"
+        if hmac.compare_digest(supplied_api, expected_admin):
+            request.state.auth_owner_id = "default"
+            return "admin"
     if supplied_admin and hmac.compare_digest(supplied_admin, expected_admin):
+        request.state.auth_owner_id = "default"
         return "admin"
 
     raise HTTPException(
@@ -39,6 +66,14 @@ async def require_api_auth(request: Request) -> str:
         detail="Authentication required",
         headers={"WWW-Authenticate": "Bearer"},
     )
+
+
+async def require_authenticated_owner(
+    request: Request,
+    _role: str = Depends(require_api_auth),
+) -> str:
+    """Return the authenticated principal owner_id bound to the verified token."""
+    return str(getattr(request.state, "auth_owner_id", "default") or "default")
 
 
 async def require_admin_auth(request: Request) -> str:
