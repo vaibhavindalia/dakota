@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Dakota | Institutional Financial Intelligence & Forensic Terminal",
-  description: "Enterprise Indian equities forensic intelligence, market manipulation detection, coordinated campaign tracking, and technical risk analytics.",
+  title: "Dakota | Indian Equities & Financial Workstation",
+  description: "Indian equities screener, portfolio risk analytics, watchlist monitoring, and forensic research terminal.",
   icons: {
     icon: "/favicon.ico",
   },

@@ -150,89 +150,61 @@ export default function RiskRing({
   }
 
   return (
-    <div className={`w-full rounded-3xl border p-6 sm:p-8 transition-all duration-300 ${bgGradient}`}>
+    <div className={`w-full rounded-xl border p-5 sm:p-6 ${bgGradient}`}>
       {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
-        <div>
-          <span className="text-xs font-semibold uppercase tracking-widest text-zinc-400">
-            Dakota Unified Risk Assessment
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-mono font-semibold uppercase tracking-wider text-zinc-300">
+            5-Factor Risk Score
           </span>
-          {ticker && <span className="ml-2 font-bold text-white">({ticker})</span>}
+          {ticker && <span className="font-mono text-xs font-semibold text-white">({ticker})</span>}
         </div>
 
-        {/* Expansion Hint Badge */}
         <button
+          type="button"
           onClick={handleScoreClick}
-          className="flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-500/10 px-3 py-1 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/20"
+          className="rounded-md border border-white/15 bg-white/[0.04] px-2.5 py-1 text-xs font-mono text-sky-300 transition hover:border-sky-400/50 hover:bg-sky-500/10"
         >
-          <span>{isExpanded ? "▲ Hide Breakdown" : "▼ Click score to expand breakdown"}</span>
+          {isExpanded ? "Hide breakdown" : "Show breakdown"}
         </button>
       </div>
 
       {/* Main Score Center Stage */}
-      <div className="mt-6 flex flex-col items-center justify-center text-center">
-        {/* Interactive Clickable Score Ring */}
-        <div
+      <div className="mt-5 flex flex-col items-center justify-center text-center">
+        <button
+          type="button"
           onClick={handleScoreClick}
-          title="Click to expand full 5-pillar contribution breakdown"
-          className={`group relative flex h-40 w-40 cursor-pointer items-center justify-center rounded-full border-4 ${ringBorder} bg-black/60 shadow-[0_0_30px_rgba(0,0,0,0.8)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_40px_rgba(14,165,233,0.3)]`}
+          title="Toggle 5-factor risk contribution breakdown"
+          className={`flex h-32 w-32 cursor-pointer flex-col items-center justify-center rounded-full border-4 ${ringBorder} bg-black/60 transition hover:border-sky-400/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400`}
         >
-          {/* Subtle spinning glow on hover */}
-          <div className="absolute inset-0 rounded-full border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
-
-          <div className="flex flex-col items-center select-none">
-            {/* The Prominent Score Number (e.g. 78) */}
-            <div className={`text-6xl font-black tracking-tight ${color} group-hover:scale-110 transition-transform`}>
-              {score}
-            </div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-              out of 100
-            </div>
+          <div className={`text-4xl font-bold font-mono tabular-nums tracking-tight ${color}`}>
+            {score}
           </div>
-
-          {/* Interactive Click Prompt Chip */}
-          <span className="absolute -bottom-2.5 rounded-full border border-white/20 bg-zinc-900 px-2.5 py-0.5 text-[10px] font-bold text-zinc-300 shadow group-hover:border-sky-400 group-hover:text-sky-300">
-            {isExpanded ? "Expanded" : "Click to unpack"}
-          </span>
-        </div>
+          <div className="text-[11px] font-mono text-zinc-500">/ 100</div>
+        </button>
 
         {/* Band Verdict Text */}
-        <div className="mt-5">
-          <p className={`text-xl font-bold tracking-tight ${color}`}>
+        <div className="mt-4">
+          <p className={`text-base font-semibold tracking-tight ${color}`}>
             {isHigh
-              ? "HIGH RISK: SCAM / PUMP SETUP"
+              ? "High Risk — Elevated Manipulation Indicators"
               : isElevated
-              ? "ELEVATED RISK: UNUSUAL SIGNALS"
-              : "LOW RISK / SAFE PROFILE"}
-          </p>
-          <p className="mt-1 max-w-md text-xs text-zinc-400">
-            Converts isolated findings into an evidence argument. Click above to view how coordination,
-            promoter activity, market footprint, and regulatory factors build this score.
+              ? "Elevated Risk — Unusual Market Signals"
+              : "Low Risk — Normal Profile"}
           </p>
         </div>
       </div>
 
       {/* EXPANDED CONTRIBUTION BREAKDOWN (Opens on click) */}
       {isExpanded && (
-        <div className="mt-8 pt-6 border-t border-white/10 space-y-6 animate-fadeIn">
-          {/* Section Heading & Trust Goal */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h4 className="text-base font-bold text-white flex items-center gap-2">
-                <span>Score Contribution Breakdown</span>
-                <span className="rounded bg-sky-500/20 text-sky-300 text-xs px-2 py-0.5 font-mono">
-                  {score} / 100 pts
-                </span>
-              </h4>
-              <p className="text-xs text-zinc-400 mt-0.5">
-                Horizontal contribution spectrum showing exact points triggered against statutory model weights.
-              </p>
-            </div>
-
-            {/* Expansion Metric Badge */}
-            <div className="text-[11px] text-zinc-400 bg-white/[0.03] border border-white/10 px-2.5 py-1 rounded-lg">
-              Score expanded • <span className="text-sky-300 font-semibold">Trust verified</span>
-            </div>
+        <div className="mt-6 pt-5 border-t border-white/[0.08] space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h4 className="text-sm font-semibold text-white flex items-center gap-2">
+              <span>Factor Breakdown</span>
+              <span className="rounded bg-white/[0.06] border border-white/10 text-zinc-200 text-xs px-2 py-0.5 font-mono tabular-nums">
+                {score} / 100
+              </span>
+            </h4>
           </div>
 
           {/* 1. HORIZONTAL MULTI-SEGMENT STACKED BAR */}

@@ -429,21 +429,18 @@ function StockDetailContent() {
   }
 
   return (
-    <main className="min-h-screen bg-[#05070a] text-slate-100 flex flex-col bg-terminal-grid">
+    <main className="min-h-screen bg-[#05070a] text-slate-100 flex flex-col">
       <Navbar />
 
-      <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12 flex-1">
-        {/* Breadcrumb Navigation & Top Telemetry */}
+      <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 flex-1">
+        {/* Breadcrumb Navigation & Actions */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 font-mono">
           <div className="flex items-center gap-2">
             <Link href="/stocks" className="flex items-center gap-1 hover:text-cyan-400 transition">
-              <ArrowLeft className="h-3.5 w-3.5" /> Equities Screener
+              <ArrowLeft className="h-3.5 w-3.5" /> Screener
             </Link>
             <ChevronRight className="h-3 w-3 text-zinc-600" />
-            <span className="text-white font-bold tracking-wider">{ticker}</span>
-            <span className="rounded bg-sky-500/10 border border-sky-500/30 px-1.5 py-0.5 text-[10px] text-sky-400 font-semibold">
-              QUANT TERMINAL
-            </span>
+            <span className="text-white font-semibold tracking-wider">{ticker}</span>
           </div>
 
           {/* Live Sync Status Pill */}
@@ -518,22 +515,22 @@ function StockDetailContent() {
         )}
 
         {!loading && !error && (
-          <div className="space-y-8">
-            {/* Header info */}
-            <div className="flex flex-wrap items-start justify-between gap-6 border-b border-zinc-900 pb-8">
+          <div className="space-y-6">
+            {/* Security Header */}
+            <div className="flex flex-wrap items-start justify-between gap-5 border-b border-white/[0.08] pb-5">
               <div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <h1 className="text-4xl font-extrabold tracking-tight text-white font-mono">{ticker}</h1>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white font-mono">{ticker}</h1>
                   <span
-                    className={`inline-flex rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wider ${bandClass(
+                    className={`inline-flex rounded-md border px-2.5 py-0.5 text-xs font-mono font-semibold uppercase ${bandClass(
                       detail?.risk?.band
                     )}`}
                   >
-                    Risk Band: {detail?.risk?.band || "Unknown"}
+                    {detail?.risk?.band || "Unknown"} Risk
                   </span>
                   {detail?.risk?.score_change != null && detail.risk.score_change !== 0 && (
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold font-mono ${
+                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium font-mono tabular-nums ${
                         detail.risk.score_change > 0
                           ? "border-rose-500/40 bg-rose-500/10 text-rose-300"
                           : "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
@@ -548,60 +545,57 @@ function StockDetailContent() {
                     </span>
                   )}
                 </div>
-                <p className="mt-2 text-lg text-zinc-300 font-medium">
-                  {detail?.meta?.name || "Configured Universe Stock"}
+                <p className="mt-1 text-sm text-zinc-300">
+                  {detail?.meta?.name || ticker}
                 </p>
 
-                <div className="mt-3 flex flex-wrap gap-4 text-xs text-zinc-400 font-mono">
-                  <span className="flex items-center gap-1.5 rounded-lg border border-white/5 bg-zinc-900/60 px-2.5 py-1">
-                    <Building2 className="h-3 w-3 text-sky-400" /> Exchange: <strong className="text-white">{detail?.meta?.exchange || "NSE"}</strong>
+                <div className="mt-3 flex flex-wrap gap-2.5 text-xs text-zinc-400 font-mono">
+                  <span className="flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#0a0e17] px-2.5 py-1">
+                    <Building2 className="h-3 w-3 text-slate-400" /> {detail?.meta?.exchange || "NSE"}
                   </span>
-                  <span className="flex items-center gap-1.5 rounded-lg border border-white/5 bg-zinc-900/60 px-2.5 py-1">
-                    <Layers className="h-3 w-3 text-sky-400" /> Segment: <strong className="text-white">{detail?.meta?.segment || "Main"}</strong>
+                  <span className="flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#0a0e17] px-2.5 py-1">
+                    <Layers className="h-3 w-3 text-slate-400" /> {detail?.meta?.segment || "Main"}
                   </span>
-                  <span className="flex items-center gap-1.5 rounded-lg border border-white/5 bg-zinc-900/60 px-2.5 py-1">
-                    <Clock className="h-3 w-3 text-sky-400" /> Calculated: <strong className="text-zinc-200">{formatIsoTime(detail?.risk?.calculated_at)}</strong>
+                  <span className="flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#0a0e17] px-2.5 py-1">
+                    <Clock className="h-3 w-3 text-slate-400" /> Scored: {formatIsoTime(detail?.risk?.calculated_at)}
                   </span>
                   {detail?.risk?.market_data_as_of && (
-                    <span className="flex items-center gap-1.5 rounded-lg border border-white/5 bg-zinc-900/60 px-2.5 py-1">
-                      <Activity className="h-3 w-3 text-emerald-400" /> Market Data: <strong className="text-zinc-200">{formatIsoTime(detail?.risk?.market_data_as_of)}</strong>
+                    <span className="flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#0a0e17] px-2.5 py-1">
+                      <Activity className="h-3 w-3 text-slate-400" /> Market: {formatIsoTime(detail?.risk?.market_data_as_of)}
                     </span>
                   )}
                 </div>
               </div>
 
-              {/* Dynamic Score Box with Flash Transition */}
-              <div
+              {/* Risk Score Box */}
+              <button
+                type="button"
                 onClick={() => {
                   const el = document.getElementById("risk-breakdown-section");
                   if (el) el.scrollIntoView({ behavior: "smooth" });
                 }}
-                className={`cursor-pointer rounded-2xl border p-5 text-right min-w-[210px] transition-all group shadow-sm ${
+                className={`cursor-pointer rounded-xl border p-4 text-right min-w-[190px] transition ${
                   scoreFlash === "up"
-                    ? "border-rose-500 bg-rose-950/40 ring-2 ring-rose-500/50 scale-105"
+                    ? "border-rose-500 bg-rose-950/40"
                     : scoreFlash === "down"
-                    ? "border-emerald-500 bg-emerald-950/40 ring-2 ring-emerald-500/50 scale-105"
-                    : "border-zinc-800 bg-zinc-950/80 hover:border-sky-500/50 hover:bg-zinc-900"
+                    ? "border-emerald-500 bg-emerald-950/40"
+                    : "border-white/[0.1] bg-[#0a0e17] hover:border-cyan-500/40"
                 }`}
-                title="Click to unpack contribution breakdown with weights"
+                title="Jump to 5-factor risk breakdown"
               >
-                <div className="flex items-center justify-end gap-1.5 text-xs uppercase tracking-wider text-zinc-500 group-hover:text-sky-300 transition-colors font-semibold">
-                  <span className="h-1.5 w-1.5 rounded-full bg-sky-400 animate-ping" />
-                  Live Dakota Score
+                <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                  Risk Score
                 </div>
-                <div className="mt-1 font-mono text-4xl font-extrabold text-white group-hover:scale-105 transition-transform tabular-nums">
+                <div className="mt-0.5 font-mono text-3xl font-semibold text-white tabular-nums">
                   {detail?.risk?.score != null ? detail.risk.score : "—"}
-                  <span className="text-sm font-normal text-zinc-600">/100</span>
+                  <span className="text-sm font-normal text-zinc-500">/100</span>
                 </div>
                 {detail?.risk?.change_reason && (
-                  <div className="mt-1 text-[11px] text-zinc-400 max-w-[200px] truncate" title={detail.risk.change_reason}>
+                  <div className="mt-1 text-[11px] text-zinc-400 max-w-[190px] truncate" title={detail.risk.change_reason}>
                     {detail.risk.change_reason}
                   </div>
                 )}
-                <div className="mt-1.5 text-[11px] font-semibold text-sky-400 group-hover:underline">
-                  Click to unpack breakdown →
-                </div>
-              </div>
+              </button>
             </div>
 
             {/* Risk History Timeline Drawer (Expandable) */}

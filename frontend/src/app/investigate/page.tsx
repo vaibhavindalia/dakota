@@ -720,41 +720,32 @@ export default function InvestigatePage() {
   const providerStatuses = getProviders(latestScored);
 
   return (
-    <main className="min-h-screen bg-[#05070a] text-slate-100 flex flex-col bg-terminal-grid">
+    <main className="min-h-screen bg-[#05070a] text-slate-100 flex flex-col">
       <Navbar />
 
-      <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12 flex-1">
-        <header className="mb-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/[0.08] pb-6">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-xs font-mono font-semibold text-cyan-300 mb-3">
-                <Radio className="h-3.5 w-3.5" />
-                <span>REAL-TIME FORENSIC INTELLIGENCE WIRE</span>
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-black text-white">
-                Live Evidence Terminal
+      <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 flex-1">
+        <header className="mb-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
+            <div className="flex flex-wrap items-baseline gap-3">
+              <h1 className="text-xl font-semibold text-white tracking-tight">
+                Evidence Wire
               </h1>
-              <p className="mt-2 max-w-2xl text-sm text-slate-400">
-                Multi-channel intake → classification → exact company impact → news &amp; social footprint → explainable risk scoring.
-              </p>
+              <span className="text-xs font-mono text-slate-400">
+                Channel intake, classification, and risk audit feed
+              </span>
             </div>
 
-            <div className="flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-mono font-semibold text-emerald-300">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-              </span>
-              <span>LIVE WIRE POLLING (3s)</span>
-            </div>
+            <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-mono text-emerald-300">
+              Auto-refresh: 10s
+            </span>
           </div>
         </header>
 
-        <section className="mb-8 rounded-2xl border border-white/[0.08] bg-[#0a0e17] p-5 sm:p-6 shadow-xl">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <section className="mb-6 rounded-xl border border-white/[0.08] bg-[#0a0e17] p-4 sm:p-5">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <div className="text-xs uppercase tracking-[0.22em] text-white/30">Source coverage</div>
-              <div className="mt-1 text-lg font-semibold">Connected intelligence layer</div>
-              <div className="mt-1 text-xs text-white/35">Provider gaps are surfaced explicitly.</div>
+              <div className="text-xs font-semibold text-white">Source Coverage</div>
+              <div className="text-[11px] text-slate-400">Unavailable or unconfigured feeds are explicitly marked.</div>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               {providerStatuses.length ? providerStatuses.map((provider) => <ProviderPill key={provider.key} provider={provider} />) : (

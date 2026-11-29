@@ -534,61 +534,52 @@ function SurveillanceContent() {
   const PRESET_TICKERS = ["CLOUD", "ASRL", "TRAFIKSOL", "AFCOM", "BRIGHTCOM", "RELIANCE", "TCS", "INFY", "CDSL"];
 
   return (
-    <main className="min-h-screen bg-[#05070a] text-slate-100 flex flex-col bg-terminal-grid">
+    <main className="min-h-screen bg-[#05070a] text-slate-100 flex flex-col">
       <Navbar />
 
-      <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 flex-1">
+      <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 flex-1">
         {/* Terminal Header */}
-        <header className="mb-8 border-b border-white/[0.08] pb-6">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <header className="mb-6 border-b border-white/[0.08] pb-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-xs font-mono font-semibold text-rose-300 mb-3 shadow-sm">
-                <Activity className="h-3.5 w-3.5 animate-pulse text-rose-400" />
-                <span>QN SURVEILLANCE &amp; JAV INTELLIGENCE PIPELINE</span>
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-                Indian Stock Manipulation Surveillance
+              <h1 className="text-xl font-semibold text-white tracking-tight">
+                Quantitative Surveillance (QN &amp; JAV)
               </h1>
-              <p className="mt-2 max-w-3xl text-sm text-slate-400 leading-relaxed">
-                500-equity Indian stock universe • Tabular Quantitative Network (QN) Random Forest • Joint Expected-Value (JAV) Qwen Causal Logits on NVIDIA RTX 4060 GPU • SEBI Regulatory Orders.
+              <p className="mt-1 text-xs text-slate-400">
+                500-stock cohort · QN Random Forest · Qwen causal logit scoring · SEBI regulatory archive
               </p>
             </div>
 
             {/* Live Model & Hardware Status Badges */}
-            <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-              <div className="rounded-lg border border-white/[0.08] bg-[#0a0f18] px-3 py-2">
-                <div className="text-[10px] text-slate-500 uppercase">UNIVERSE</div>
-                <div className="font-bold text-white">500 Equities</div>
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
+              <div className="rounded-lg border border-white/[0.08] bg-[#0a0e17] px-3 py-1.5">
+                <span className="text-[10px] text-slate-400 mr-1.5">UNIVERSE</span>
+                <span className="font-semibold text-white">500</span>
               </div>
 
-              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-emerald-300">
-                <div className="text-[10px] text-emerald-400/80 uppercase">QN TABULAR RF</div>
-                <div className="font-bold">v1.0.0 CALIBRATED</div>
+              <div className="rounded-lg border border-white/[0.08] bg-[#0a0e17] px-3 py-1.5 text-emerald-300">
+                <span className="text-[10px] text-slate-400 mr-1.5">QN RF</span>
+                <span className="font-semibold">v1.0.0</span>
               </div>
 
               {/* JAV Hardware Execution Badge */}
               <div
-                className={`rounded-lg border px-3 py-2 transition-all ${
+                className={`rounded-lg border px-3 py-1.5 ${
                   modelDiagnostics?.execution_mode === "CUDA"
-                    ? "border-emerald-500/40 bg-emerald-950/40 text-emerald-300"
+                    ? "border-emerald-500/40 bg-emerald-950/30 text-emerald-300"
                     : modelDiagnostics?.execution_mode === "MOCK"
-                    ? "border-amber-500/40 bg-amber-950/40 text-amber-300"
-                    : "border-sky-500/40 bg-sky-950/40 text-sky-300"
+                    ? "border-amber-500/40 bg-amber-950/30 text-amber-300"
+                    : "border-white/[0.1] bg-[#0a0e17] text-slate-300"
                 }`}
                 title={`Device: ${modelDiagnostics?.device_name || "Detecting runtime..."} | PID: ${modelDiagnostics?.process_id ?? "—"}`}
               >
-                <div className="text-[10px] uppercase flex items-center gap-1 opacity-80">
-                  <Zap className={`h-3 w-3 ${modelDiagnostics?.execution_mode === "CUDA" ? "text-emerald-400 animate-pulse" : "text-slate-400"}`} />
-                  JAV QWEN GPU
-                </div>
-                <div className="font-bold flex items-center gap-1.5">
-                  <span>{modelDiagnostics?.execution_mode || "CHECKING"}</span>
-                  <span className="text-[10px] font-normal text-slate-400">
-                    ({typeof modelDiagnostics?.vram_allocated_mb === "number" && modelDiagnostics.vram_allocated_mb > 0
-                      ? `${modelDiagnostics.vram_allocated_mb.toFixed(0)}MB`
-                      : "VRAM Pending"})
-                  </span>
-                </div>
+                <span className="text-[10px] text-slate-400 mr-1.5">JAV</span>
+                <span className="font-semibold mr-1.5">{modelDiagnostics?.execution_mode || "CHECKING"}</span>
+                <span className="text-[10px] font-normal text-slate-400">
+                  ({typeof modelDiagnostics?.vram_allocated_mb === "number" && modelDiagnostics.vram_allocated_mb > 0
+                    ? `${modelDiagnostics.vram_allocated_mb.toFixed(0)}MB`
+                    : "VRAM Pending"})
+                </span>
               </div>
             </div>
           </div>

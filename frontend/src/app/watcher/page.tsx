@@ -313,38 +313,35 @@ export default function WatcherPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#05070a] text-zinc-100 bg-terminal-grid">
+    <main className="min-h-screen bg-[#05070a] text-zinc-100">
       <Navbar />
 
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {/* Header Ribbon */}
-        <div className="mb-6 flex flex-col justify-between gap-4 border-b border-zinc-800 pb-5 md:flex-row md:items-end">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-mono tracking-wider text-rose-400 uppercase">
-              <Radar className="h-4 w-4 animate-spin text-rose-500" style={{ animationDuration: "6s" }} />
-              DAKOTA INTELLIGENT SURVEILLANCE & ALERTING TERMINAL
-            </div>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl font-mono">
-              Surveillance Watcher & Alert Center
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+        {/* Workstation Header */}
+        <div className="mb-5 flex flex-col justify-between gap-4 border-b border-white/[0.08] pb-4 md:flex-row md:items-center">
+          <div className="flex flex-wrap items-baseline gap-3">
+            <h1 className="text-xl font-semibold tracking-tight text-white">
+              Alerts &amp; Surveillance Rules
             </h1>
-            <p className="mt-1 text-xs text-zinc-400 font-mono">
-              Deterministic threshold crossing monitoring, market anomaly detection, and JEV forensic integration.
-            </p>
+            <span className="text-xs font-mono text-zinc-400">
+              Threshold monitoring &amp; anomaly notifications
+            </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
+              type="button"
               onClick={handleEvaluateNow}
               disabled={evaluating}
-              className="flex items-center gap-2 rounded-lg border border-rose-500/30 bg-rose-950/40 px-3.5 py-1.5 text-xs font-mono font-semibold text-rose-300 hover:bg-rose-900/60 disabled:opacity-50 transition"
+              className="flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-950/30 px-3 py-1.5 text-xs font-mono font-medium text-rose-300 hover:bg-rose-900/40 disabled:opacity-50 transition"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${evaluating ? "animate-spin" : ""}`} />
-              {evaluating ? "Evaluating..." : "Evaluate Rules Now"}
+              {evaluating ? "Evaluating..." : "Evaluate Rules"}
             </button>
 
-            <div className="flex items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900/80 px-3 py-1.5 text-xs font-mono text-zinc-400">
+            <div className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0a0e17] px-3 py-1.5 text-xs font-mono text-zinc-400">
               <Clock className="h-3.5 w-3.5 text-zinc-500" />
-              <span>{lastRefreshed || "Syncing..."}</span>
+              <span>{lastRefreshed || "Syncing"}</span>
             </div>
           </div>
         </div>

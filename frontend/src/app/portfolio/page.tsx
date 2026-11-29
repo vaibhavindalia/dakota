@@ -383,131 +383,100 @@ export default function PortfolioPage() {
   const lowRiskPositions = portfolio?.holdings.filter((h) => h.risk?.band === "Low").length ?? 0;
 
   return (
-    <main className="min-h-screen bg-[#05070a] text-slate-100 flex flex-col bg-terminal-grid">
+    <main className="min-h-screen bg-[#05070a] text-slate-100 flex flex-col">
       <Navbar />
 
-      <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12 flex-1">
-        {/* Header Section */}
-        <header className="mb-8">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-white/[0.08] pb-6">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-xs font-mono font-semibold text-cyan-300 mb-3">
-                <Briefcase className="h-3.5 w-3.5" />
-                <span>DAKOTA PORTFOLIO SURVEILLANCE &amp; MULTI-HOLDING ENGINE</span>
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-                Portfolio Valuation &amp; Risk Station
-              </h1>
-              <p className="mt-2 max-w-2xl text-sm text-slate-400">
-                Audited multi-asset valuation across Indian equities. Accurately distinguishes verified historical cost basis from live estimated market valuation, synchronized with Dakota&apos;s forensic risk radar.
-              </p>
+      <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 flex-1">
+        {/* Workstation Header */}
+        <header className="mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
+            <div className="flex items-baseline gap-3">
+              <h1 className="text-xl font-semibold text-white tracking-tight">Portfolio</h1>
+              <span className="text-xs font-mono text-slate-400 tabular-nums">
+                {totalPositions} positions{unpricedCount > 0 ? ` · ${unpricedCount} unpriced` : ""}
+              </span>
             </div>
 
-            {/* Quick Actions */}
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => loadPortfolio(true)}
-                disabled={refreshing || loading}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.03] px-3.5 py-2 text-xs font-mono font-medium text-slate-300 hover:border-cyan-500/40 hover:text-cyan-300 transition disabled:opacity-50"
-                title="Refresh market quotes and valuation"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin text-cyan-400" : ""}`} />
-                <span>{refreshing ? "Refreshing Quotes..." : "Refresh Quotes"}</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => loadPortfolio(true)}
+              disabled={refreshing || loading}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#0a0e17] px-3 py-1.5 text-xs font-mono text-slate-300 hover:border-cyan-500/40 hover:text-cyan-300 transition disabled:opacity-50"
+              title="Refresh market quotes and valuation"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin text-cyan-400" : ""}`} />
+              <span>{refreshing ? "Refreshing..." : "Refresh Quotes"}</span>
+            </button>
           </div>
 
-          {/* Persistent Summary Stats Bar */}
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 mt-6">
-            {/* Total Positions */}
-            <div className="rounded-xl border border-white/[0.08] bg-[#0a0e17] p-3.5 shadow-sm">
-              <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Total Holdings</div>
-              <div className="text-xl font-bold font-mono text-white mt-1">
-                {totalPositions} <span className="text-xs font-normal text-slate-500">Scrips</span>
-              </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">
-                {unpricedCount > 0 ? (
-                  <span className="text-amber-400">{unpricedCount} unpriced quote(s)</span>
-                ) : (
-                  <span>All positions quoted</span>
-                )}
-              </div>
-            </div>
-
-            {/* Current Market Value */}
-            <div className="rounded-xl border border-cyan-500/20 bg-cyan-950/20 p-3.5 shadow-sm">
-              <div className="text-[10px] font-mono uppercase tracking-wider text-cyan-400 flex items-center justify-between">
-                <span>Current Market Value</span>
-              </div>
-              <div className="text-xl font-bold font-mono text-white mt-1">
+          {/* Priority Valuation & Risk Strip */}
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 mt-4 tabular-nums">
+            <div className="rounded-lg border border-white/[0.08] bg-[#0a0e17] p-3">
+              <div className="text-[11px] font-mono text-slate-400">Total Value</div>
+              <div className="text-lg font-semibold font-mono text-white mt-0.5">
                 ₹{totalMarketVal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </div>
-              <div className="text-[10px] text-cyan-300/70 mt-0.5">
-                Qty × Live Market Price
-              </div>
+              <div className="text-[11px] text-slate-500 mt-0.5">{totalPositions} holdings</div>
             </div>
 
-            {/* Actual Cost Basis */}
-            <div className="rounded-xl border border-white/[0.08] bg-[#0a0e17] p-3.5 shadow-sm">
-              <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 flex items-center justify-between">
-                <span>Actual Cost Basis</span>
-                <span className="rounded bg-emerald-500/10 px-1 py-0.2 text-[9px] font-mono text-emerald-400">
-                  {verifiedCount} Verified
-                </span>
-              </div>
-              <div className="text-xl font-bold font-mono text-emerald-400 mt-1">
-                ₹{totalActualCost.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">
-                Qty × Verified Buy Price
-              </div>
-            </div>
-
-            {/* Estimated Cost Basis */}
-            <div className="rounded-xl border border-white/[0.08] bg-[#0a0e17] p-3.5 shadow-sm">
-              <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 flex items-center justify-between">
-                <span>Est. Cost Basis</span>
-                {missingBuyCount > 0 && (
-                  <span className="rounded bg-amber-500/10 px-1 py-0.2 text-[9px] font-mono text-amber-400">
-                    {missingBuyCount} Unrecorded
-                  </span>
-                )}
-              </div>
-              <div className="text-xl font-bold font-mono text-amber-300 mt-1">
-                ₹{totalEstCost.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">
-                Qty × Market Price (Estimate)
-              </div>
-            </div>
-
-            {/* Unrealized P/L */}
-            <div className="rounded-xl border border-white/[0.08] bg-[#0a0e17] p-3.5 shadow-sm">
-              <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                Unrealized P/L
-              </div>
-              <div className="text-xl font-bold font-mono mt-1">
+            <div className="rounded-lg border border-white/[0.08] bg-[#0a0e17] p-3">
+              <div className="text-[11px] font-mono text-slate-400">Overall P&amp;L</div>
+              <div className="text-lg font-semibold font-mono mt-0.5">
                 {totalUnrealizedPnl != null ? (
                   <span className={totalUnrealizedPnl >= 0 ? "text-emerald-400" : "text-rose-400"}>
                     {totalUnrealizedPnl >= 0 ? "+" : ""}₹{totalUnrealizedPnl.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 ) : (
-                  <span className="text-slate-500 text-sm">N/A (No Buy Price)</span>
+                  <span className="text-slate-500 text-sm">No buy cost</span>
                 )}
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">
+              <div className="text-[11px] font-mono text-slate-500 mt-0.5">
                 {totalReturnPct != null ? (
-                  <span className={totalReturnPct >= 0 ? "text-emerald-400 font-semibold" : "text-rose-400 font-semibold"}>
-                    {totalReturnPct >= 0 ? "+" : ""}{totalReturnPct.toFixed(2)}% Return
+                  <span className={totalReturnPct >= 0 ? "text-emerald-400" : "text-rose-400"}>
+                    {totalReturnPct >= 0 ? "+" : ""}{totalReturnPct.toFixed(2)}%
                   </span>
                 ) : (
-                  "Verified Positions Only"
+                  "Verified positions"
                 )}
               </div>
             </div>
 
+            <div className="rounded-lg border border-white/[0.08] bg-[#0a0e17] p-3">
+              <div className="text-[11px] font-mono text-slate-400 flex items-center justify-between">
+                <span>Cost Basis</span>
+                <span className="text-[10px] text-emerald-400">{verifiedCount} verified</span>
+              </div>
+              <div className="text-lg font-semibold font-mono text-slate-100 mt-0.5">
+                ₹{totalActualCost.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </div>
+              <div className="text-[11px] text-slate-500 mt-0.5">Historical purchase</div>
+            </div>
+
+            <div className="rounded-lg border border-white/[0.08] bg-[#0a0e17] p-3">
+              <div className="text-[11px] font-mono text-slate-400 flex items-center justify-between">
+                <span>Est. Cost</span>
+                {missingBuyCount > 0 && (
+                  <span className="text-[10px] text-amber-400">{missingBuyCount} unrecorded</span>
+                )}
+              </div>
+              <div className="text-lg font-semibold font-mono text-slate-200 mt-0.5">
+                ₹{totalEstCost.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </div>
+              <div className="text-[11px] text-slate-500 mt-0.5">Market proxy</div>
+            </div>
+
+            <div className="rounded-lg border border-white/[0.08] bg-[#0a0e17] p-3">
+              <div className="text-[11px] font-mono text-slate-400">Quoted Status</div>
+              <div className="text-lg font-semibold font-mono text-white mt-0.5">
+                {totalPositions - unpricedCount}/{totalPositions}
+              </div>
+              <div className="text-[11px] text-slate-500 mt-0.5">
+                {unpricedCount > 0 ? `${unpricedCount} unavailable` : "All quoted"}
+              </div>
+            </div>
+
             {/* Risk Profile */}
-            <div className="rounded-xl border border-white/[0.08] bg-[#0a0e17] p-3.5 shadow-sm">
+            <div className="rounded-lg border border-white/[0.08] bg-[#0a0e17] p-3">
               <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
                 Forensic Risk
               </div>

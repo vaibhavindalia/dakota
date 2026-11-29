@@ -17,7 +17,6 @@ const WatchlistIntelligencePanel = dynamic(
 import {
   Search,
   RefreshCw,
-  TrendingUp,
   ExternalLink,
   X,
   Star,
@@ -305,44 +304,25 @@ export default function StocksPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#05070a] text-slate-100 flex flex-col bg-terminal-grid">
+    <main className="min-h-screen bg-[#05070a] text-slate-100 flex flex-col">
       <Navbar />
 
-      <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 flex-1">
-        <header className="mb-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/[0.08] pb-5">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-xs font-mono font-semibold text-cyan-300 mb-3">
-                <TrendingUp className="h-3.5 w-3.5" />
-                <span>NSE &amp; BSE EQUITIES SCREENER</span>
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-                Indian Equities Screener &amp; Watchlist
+      <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 flex-1">
+        <header className="mb-5">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
+            <div className="flex flex-wrap items-baseline gap-3">
+              <h1 className="text-xl font-semibold text-white tracking-tight">
+                Equities Screener
               </h1>
-              <p className="mt-2 max-w-2xl text-sm text-slate-400">
-                Screen{" "}
-                <span className="font-semibold text-white">
-                  {globalTotal.toLocaleString("en-IN")} Indian securities
-                </span>{" "}
-                by risk tier, exchange, price range, volume, and tracked watchlist.
-              </p>
+              <span className="text-xs font-mono text-slate-400 tabular-nums">
+                {globalTotal.toLocaleString("en-IN")} securities · {watchlistCount} watchlisted
+              </span>
             </div>
 
-            {/* Live Database & Sync Status Badge */}
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/[0.08] bg-[#0a0e17] p-3 shadow-lg">
-              <div className="flex items-center gap-2.5 pr-2">
-                <span className="relative flex h-2.5 w-2.5">
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
-                </span>
-                <div>
-                  <div className="text-xs font-mono font-bold text-white tabular-nums">
-                    {globalAssessed.toLocaleString("en-IN")} / {globalTotal.toLocaleString("en-IN")} Assessed
-                  </div>
-                  <div className="text-[10px] text-slate-500 font-mono">
-                    SQLite Cache • {watchlistCount} Watchlisted
-                  </div>
-                </div>
-              </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="rounded-md border border-white/[0.08] bg-[#0a0e17] px-2.5 py-1 text-xs font-mono text-slate-300 tabular-nums">
+                {globalAssessed.toLocaleString("en-IN")} / {globalTotal.toLocaleString("en-IN")} Assessed
+              </span>
 
               <button
                 type="button"
@@ -673,11 +653,11 @@ export default function StocksPage() {
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left">
                 <thead>
-                  <tr className="border-b border-white/[0.08] bg-white/[0.01] text-[11px] font-mono uppercase tracking-wider text-slate-400">
-                    <th scope="col" className="w-10 pl-4 pr-2 py-3.5 text-center">
+                  <tr className="border-b border-white/[0.08] bg-white/[0.02] text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                    <th scope="col" className="w-10 pl-4 pr-2 py-2.5 text-center">
                       <span className="sr-only">Watchlist</span>★
                     </th>
-                    <th scope="col" className="px-4 py-3.5">
+                    <th scope="col" className="px-4 py-2.5">
                       <button
                         type="button"
                         onClick={() => cycleSort("ticker_asc", "ticker_desc")}
@@ -686,8 +666,8 @@ export default function StocksPage() {
                         Security {renderSortIcon("ticker_asc", "ticker_desc")}
                       </button>
                     </th>
-                    <th scope="col" className="px-3 py-3.5">Exch / Seg</th>
-                    <th scope="col" className="px-4 py-3.5 text-right">
+                    <th scope="col" className="px-3 py-2.5">Exch / Seg</th>
+                    <th scope="col" className="px-4 py-2.5 text-right">
                       <button
                         type="button"
                         onClick={() => cycleSort("price_asc", "price_desc")}
@@ -696,7 +676,7 @@ export default function StocksPage() {
                         Price {renderSortIcon("price_asc", "price_desc")}
                       </button>
                     </th>
-                    <th scope="col" className="px-4 py-3.5 text-right">
+                    <th scope="col" className="px-4 py-2.5 text-right">
                       <button
                         type="button"
                         onClick={() => cycleSort("change_asc", "change_desc")}
@@ -705,7 +685,7 @@ export default function StocksPage() {
                         24h % {renderSortIcon("change_asc", "change_desc")}
                       </button>
                     </th>
-                    <th scope="col" className="px-4 py-3.5 text-right">
+                    <th scope="col" className="px-4 py-2.5 text-right">
                       <button
                         type="button"
                         onClick={() => cycleSort("volume_asc", "volume_desc")}
@@ -714,7 +694,7 @@ export default function StocksPage() {
                         Volume {renderSortIcon("volume_asc", "volume_desc")}
                       </button>
                     </th>
-                    <th scope="col" className="px-4 py-3.5 text-right">
+                    <th scope="col" className="px-4 py-2.5 text-right">
                       <button
                         type="button"
                         onClick={() => cycleSort("score_asc", "score_desc")}
@@ -723,8 +703,8 @@ export default function StocksPage() {
                         Risk {renderSortIcon("score_asc", "score_desc")}
                       </button>
                     </th>
-                    <th scope="col" className="px-4 py-3.5">Tier</th>
-                    <th scope="col" className="px-4 py-3.5 text-right">Actions</th>
+                    <th scope="col" className="px-4 py-2.5">Tier</th>
+                    <th scope="col" className="px-4 py-2.5 text-right">Actions</th>
                   </tr>
                 </thead>
 

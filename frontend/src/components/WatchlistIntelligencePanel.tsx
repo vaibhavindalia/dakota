@@ -627,16 +627,16 @@ export default function WatchlistIntelligencePanel({ onWatchlistUpdated, refresh
             className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5 text-xs font-mono font-semibold text-cyan-300 hover:bg-cyan-500/20 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Ask AI Copilot</span>
+            <span>Ask Copilot</span>
           </Link>
         </div>
       </div>
 
       {/* Event-Driven Monitoring Status Strip */}
-      <div className="rounded-xl border border-white/[0.07] bg-black/40 px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3 text-[11px] font-mono">
+      <div className="rounded-lg border border-white/[0.07] bg-black/40 px-4 py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-3 text-[11px] font-mono">
         <div className="flex flex-wrap items-center gap-2.5">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-semibold ${
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-semibold ${
               monitoringEnabled
                 ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
                 : "border-slate-500/35 bg-slate-500/10 text-slate-300"
@@ -644,7 +644,7 @@ export default function WatchlistIntelligencePanel({ onWatchlistUpdated, refresh
           >
             <span
               className={`h-1.5 w-1.5 rounded-full ${
-                monitoringEnabled ? "bg-emerald-400 animate-pulse" : "bg-slate-400"
+                monitoringEnabled ? "bg-emerald-400" : "bg-slate-400"
               }`}
             />
             {monitoringEnabled ? "Monitoring Active" : "Monitoring Paused"}

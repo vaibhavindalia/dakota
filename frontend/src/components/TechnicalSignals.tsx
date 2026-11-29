@@ -163,32 +163,26 @@ export default function TechnicalSignals({
       : allIndicators;
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#070b14] p-6 shadow-2xl backdrop-blur-xl">
-      {/* Top Header & TradingView-style Meter */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
+    <div className="rounded-xl border border-white/[0.08] bg-[#0a0e17] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs uppercase tracking-[0.2em] text-sky-400 font-semibold">
-              TradingView Technical Consensus
-            </span>
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-          </div>
-          <h3 className="mt-1 text-2xl font-bold text-white flex items-center gap-3">
-            {data.ticker}
-            <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-bold ${theme.badge}`}>
-              <span className={`h-2 w-2 rounded-full ${theme.dot}`} />
+          <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+            Technical Indicators
+          </span>
+          <h3 className="mt-1 text-lg font-semibold text-white flex items-center gap-2.5">
+            <span>{data.ticker}</span>
+            <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-mono font-semibold ${theme.badge}`}>
               {data.verdict}
             </span>
           </h3>
-          <p className="mt-1 text-xs text-white/40">
-            {data.counts.buy} Buy · {data.counts.neutral} Neutral · {data.counts.sell} Sell (Total {data.counts.total} Technical Indicators)
+          <p className="mt-1 text-xs font-mono text-slate-400 tabular-nums">
+            {data.counts.buy} Buy · {data.counts.neutral} Neutral · {data.counts.sell} Sell ({data.counts.total} total)
           </p>
         </div>
 
-        {/* Segmented Meter Bar */}
-        <div className="min-w-[260px] max-w-sm flex-1">
-          <div className="text-[10px] uppercase tracking-wider text-white/40 text-right mb-1.5">
-            Technical Momentum Gauge
+        <div className="min-w-[240px] max-w-sm flex-1">
+          <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 text-right mb-1.5">
+            Indicator Summary
           </div>
           <div className="grid grid-cols-5 gap-1.5">
             {segments.map((seg) => {

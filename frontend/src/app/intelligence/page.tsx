@@ -639,59 +639,46 @@ export default function IntelligencePage() {
     <div className="flex min-h-screen flex-col bg-[#05070a] text-slate-100 font-sans">
       <Navbar />
       <div className="flex h-[calc(100vh-64px)] w-full flex-col overflow-hidden">
-        {/* Top Intelligence Banner */}
-        <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#070b12]/90 px-4 py-2 backdrop-blur-md shrink-0">
+        {/* Workstation Research Header */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[#070b12] px-4 py-2 shrink-0">
           <div className="flex items-center gap-3">
-            {/* Back to Dashboard Button */}
             <Link
               href="/"
-              className="flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:bg-white/[0.08] hover:text-white transition-all shadow-sm group"
-              title="Return to Main Dakota Terminal & Overview"
+              className="flex items-center gap-1.5 rounded-md border border-white/[0.1] bg-white/[0.03] px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-white/[0.08] hover:text-white transition"
+              title="Back to Market Overview"
             >
-              <ArrowLeft className="h-3.5 w-3.5 text-cyan-400 group-hover:-translate-x-0.5 transition-transform" />
-              <span>Back to Dashboard</span>
+              <ArrowLeft className="h-3.5 w-3.5 text-slate-400" />
+              <span>Overview</span>
             </Link>
 
             <div className="h-4 w-px bg-white/[0.1] hidden sm:block" />
 
             <div className="flex items-center gap-2.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-tr from-cyan-600 to-indigo-600 shadow-lg shadow-cyan-500/20">
-                <Cpu className="h-3.5 w-3.5 text-white" />
-              </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold tracking-wider text-white">INTELLIGENCE CORE</span>
-                  {systemStatus?.provider?.is_live ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[9px] font-mono font-bold text-emerald-400 border border-emerald-500/30">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      REAL AI ACTIVE
-                    </span>
-                  ) : (
-                    <span className="rounded-full bg-cyan-500/10 px-2 py-0.5 text-[9px] font-mono font-semibold text-cyan-400 border border-cyan-500/20">
-                      GROUNDED
-                    </span>
-                  )}
+                  <span className="text-xs font-semibold text-white">Research &amp; Copilot</span>
+                  <span className="rounded border border-white/[0.1] bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-mono text-slate-300">
+                    {systemStatus?.provider?.is_live ? "External LLM" : "Grounded Core"}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2 text-[10px] text-slate-400 font-mono">
                   <span>
-                    Provider:{" "}
-                    <span className="text-cyan-300 font-medium">
-                      {systemStatus?.provider?.provider === "local_qwen_gpu"
-                        ? `Local Qwen3.5-9B (${systemStatus?.provider?.device_name || "RTX 4060 GPU"})`
-                        : systemStatus?.provider?.provider === "mesh_api"
-                        ? `Mesh API (${systemStatus?.provider?.model || "google/gemini-2.5-flash"})`
-                        : systemStatus?.provider?.provider === "google_gemini"
-                        ? `Google Gemini (${systemStatus?.provider?.model || "gemini-3.8-flash"})`
-                        : "Grounded Synthesizer"}
-                    </span>
+                    {systemStatus?.provider?.provider === "local_qwen_gpu"
+                      ? `Qwen3.5-9B (${systemStatus?.provider?.device_name || "RTX 4060"})`
+                      : systemStatus?.provider?.provider === "mesh_api"
+                      ? `Mesh (${systemStatus?.provider?.model || "gemini-2.5-flash"})`
+                      : systemStatus?.provider?.provider === "google_gemini"
+                      ? `Gemini (${systemStatus?.provider?.model || "gemini-3.8-flash"})`
+                      : "Deterministic Synthesizer"}
                   </span>
                   <button
+                    type="button"
                     onClick={openDiagnostics}
-                    className="inline-flex items-center gap-1 rounded border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 text-[9px] font-sans font-semibold text-cyan-300 hover:bg-cyan-500/20 transition-all cursor-pointer"
-                    title="Inspect Mesh API & Gemini connection parameters"
+                    className="inline-flex items-center gap-1 rounded border border-white/15 bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-mono text-slate-300 hover:border-cyan-500/40 hover:text-white transition"
+                    title="Inspect provider connection and diagnostics"
                   >
                     <Activity className="h-2.5 w-2.5" />
-                    Diagnostics / Check Mesh
+                    Status
                   </button>
                 </div>
               </div>
@@ -701,51 +688,52 @@ export default function IntelligencePage() {
         {/* View Switcher Tabs */}
         <div className="flex items-center gap-1 rounded-lg border border-white/[0.08] bg-black/40 p-1">
           <button
+            type="button"
             onClick={() => setActiveTab("research")}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-all ${
+            className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition ${
               activeTab === "research"
-                ? "bg-cyan-500/20 text-cyan-300 shadow-sm border border-cyan-500/30 font-bold"
-                : "text-slate-400 hover:text-white"
+                ? "bg-white/[0.1] text-white border border-white/15"
+                : "text-slate-400 hover:text-white border border-transparent"
             }`}
           >
             <Layers className="h-3.5 w-3.5 text-cyan-400" />
-            <span>Unified Research</span>
-            <span className="rounded bg-cyan-500/20 px-1 py-0.2 text-[9px] font-mono font-bold text-cyan-300">
-              MULTI-MODEL
-            </span>
+            <span>Research</span>
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab("copilot")}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-all ${
+            className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition ${
               activeTab === "copilot"
-                ? "bg-cyan-500/20 text-cyan-300 shadow-sm border border-cyan-500/30"
-                : "text-slate-400 hover:text-white"
+                ? "bg-white/[0.1] text-white border border-white/15"
+                : "text-slate-400 hover:text-white border border-transparent"
             }`}
           >
-            <Bot className="h-3.5 w-3.5" />
-            AI Copilot
+            <Bot className="h-3.5 w-3.5 text-cyan-400" />
+            <span>Copilot</span>
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab("search")}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-all ${
+            className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition ${
               activeTab === "search"
-                ? "bg-cyan-500/20 text-cyan-300 shadow-sm border border-cyan-500/30"
-                : "text-slate-400 hover:text-white"
+                ? "bg-white/[0.1] text-white border border-white/15"
+                : "text-slate-400 hover:text-white border border-transparent"
             }`}
           >
             <Search className="h-3.5 w-3.5" />
-            Cross-Module Search
+            <span>Search</span>
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab("report")}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-all ${
+            className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition ${
               activeTab === "report"
-                ? "bg-cyan-500/20 text-cyan-300 shadow-sm border border-cyan-500/30"
-                : "text-slate-400 hover:text-white"
+                ? "bg-white/[0.1] text-white border border-white/15"
+                : "text-slate-400 hover:text-white border border-transparent"
             }`}
           >
             <FileText className="h-3.5 w-3.5" />
-            Intelligence Reports
+            <span>Reports</span>
           </button>
         </div>
 
@@ -1566,25 +1554,22 @@ export default function IntelligencePage() {
               {/* Message List */}
               <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
                 {messages.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-full max-w-2xl mx-auto text-center px-4">
-                    <div className="h-12 w-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center mb-4 text-cyan-400">
-                      <Sparkles className="h-6 w-6" />
-                    </div>
-                    <h2 className="text-lg font-bold text-white mb-2">Dakota Forensic Copilot</h2>
-                    <p className="text-xs text-slate-400 mb-6 max-w-md">
-                      Ask natural language questions grounded directly in Dakota's market data, 
-                      regulatory risk engine, RSS news, and syndicate intake channels.
+                  <div className="flex flex-col justify-center h-full max-w-2xl mx-auto px-4">
+                    <h2 className="text-base font-semibold text-white mb-1">Research Session</h2>
+                    <p className="text-xs text-slate-400 mb-4">
+                      Query equities, portfolio exposure, watchlist monitoring events, and regulatory orders. Responses cite retrieved source records.
                     </p>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full text-left">
-                      {SAMPLE_PROMPTS.map((prompt, i) => (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full text-left">
+                      {SAMPLE_PROMPTS.slice(0, 4).map((prompt, i) => (
                         <button
+                          type="button"
                           key={i}
                           onClick={() => handleSendMessage(prompt)}
-                          className="rounded-lg border border-white/[0.08] bg-white/[0.02] p-3 text-xs text-slate-300 hover:border-cyan-500/40 hover:bg-cyan-500/[0.04] transition-all group flex items-start justify-between"
+                          className="rounded-lg border border-white/[0.08] bg-[#0a0e17] p-2.5 text-xs text-slate-300 hover:border-cyan-500/40 hover:text-white transition flex items-start justify-between"
                         >
                           <span>{prompt}</span>
-                          <ChevronRight className="h-4 w-4 text-slate-600 group-hover:text-cyan-400 shrink-0 ml-2" />
+                          <ChevronRight className="h-3.5 w-3.5 text-slate-500 shrink-0 ml-2 mt-0.5" />
                         </button>
                       ))}
                     </div>
@@ -1598,16 +1583,16 @@ export default function IntelligencePage() {
                       }`}
                     >
                       {msg.role === "assistant" && (
-                        <div className="h-8 w-8 rounded-lg bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center shrink-0 text-cyan-400 mt-1">
-                          <Bot className="h-4 w-4" />
+                        <div className="h-7 w-7 rounded-md bg-white/[0.05] border border-white/[0.1] flex items-center justify-center shrink-0 text-cyan-400 mt-1">
+                          <Bot className="h-3.5 w-3.5" />
                         </div>
                       )}
 
                       <div
-                        className={`rounded-2xl p-4 sm:p-5 text-sm ${
+                        className={`rounded-lg p-4 text-sm ${
                           msg.role === "user"
-                            ? "bg-gradient-to-r from-cyan-600 to-indigo-600 text-white max-w-lg shadow-lg"
-                            : "bg-[#0b1019] border border-white/[0.08] text-slate-200 w-full shadow-md"
+                            ? "border border-cyan-500/30 bg-cyan-950/35 text-slate-100 max-w-lg"
+                            : "bg-[#0a0e17] border border-white/[0.08] text-slate-200 w-full"
                         }`}
                       >
                         {msg.role === "user" ? (

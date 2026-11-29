@@ -282,38 +282,31 @@ export default function StockChart({
   }
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-sky-500/30 bg-[#090d16] p-6 shadow-2xl backdrop-blur-xl transition-all">
-      {/* Background ambient glow */}
-      <div
-        className="pointer-events-none absolute -top-24 -left-24 h-64 w-64 rounded-full blur-3xl opacity-20"
-        style={{ backgroundColor: strokeColor }}
-      />
-
+    <div className="rounded-xl border border-white/[0.08] bg-[#0a0e17] p-5">
       {/* Top Header */}
-      <div className="relative z-10 flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-5">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/[0.08] pb-4">
         <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-2xl font-bold tracking-tight text-white">{ticker}</span>
-            {stockName && <span className="text-sm font-medium text-white/50">{stockName}</span>}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="text-lg font-semibold font-mono tracking-tight text-white">{ticker}</span>
+            {stockName && <span className="text-xs text-slate-400">{stockName}</span>}
             {riskInfo && (
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-semibold ${bandBadgeClass(
+                className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-mono font-semibold tabular-nums ${bandBadgeClass(
                   riskInfo.band
                 )}`}
               >
-                <span>Risk: {riskInfo.score != null ? `${riskInfo.score}/100` : "—"}</span>
+                <span>Risk {riskInfo.score != null ? `${riskInfo.score}/100` : "—"}</span>
                 <span className="opacity-75">({riskInfo.band})</span>
               </span>
             )}
           </div>
 
-          <div className="mt-2 flex flex-wrap items-baseline gap-3">
-            {/* Price with Live Flash highlight */}
+          <div className="mt-1.5 flex flex-wrap items-baseline gap-2.5 tabular-nums">
             <span
-              className={`text-3xl font-extrabold tracking-tight transition-all duration-300 ${priceFlash === "up"
-                ? "text-emerald-400 bg-emerald-500/20 px-1 rounded scale-105"
+              className={`text-2xl font-semibold font-mono tracking-tight transition-colors ${priceFlash === "up"
+                ? "text-emerald-400"
                 : priceFlash === "down"
-                  ? "text-rose-400 bg-rose-500/20 px-1 rounded scale-105"
+                  ? "text-rose-400"
                   : "text-white"
                 }`}
             >

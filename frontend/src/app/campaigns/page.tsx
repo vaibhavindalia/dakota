@@ -327,36 +327,31 @@ export default function CampaignsPage() {
   }, [campaigns]);
 
   return (
-    <main className="min-h-screen bg-[#05070a] text-slate-100 flex flex-col bg-terminal-grid">
+    <main className="min-h-screen bg-[#05070a] text-slate-100 flex flex-col">
       <Navbar />
 
-      <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 flex-1">
-        {/* Header */}
-        <header className="mb-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/[0.08] pb-6">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-xs font-mono font-semibold text-cyan-300 mb-3">
-                <Users className="h-3.5 w-3.5" />
-                <span>CROSS-SCRIP SYNDICATE CORRELATION &amp; FORENSIC CAMPAIGNS</span>
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-                Forensic Campaigns Workspace
+      <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 flex-1">
+        {/* Compact Workstation Header */}
+        <header className="mb-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
+            <div className="flex flex-wrap items-baseline gap-3">
+              <h1 className="text-xl font-semibold text-white tracking-tight">
+                Syndicate Campaigns
               </h1>
-              <p className="mt-2 max-w-3xl text-sm text-slate-400">
-                Detects, correlates, and tracks multi-scrip promotional syndicates across public actors, repeated copy templates, shared URLs, and corroborating exchange alerts.
-              </p>
+              <span className="text-xs font-mono text-slate-400">
+                Multi-scrip promotion correlation &amp; actor mapping
+              </span>
             </div>
 
-            <div className="flex items-center gap-3">
-              <button
-                onClick={handleRebuild}
-                disabled={isRebuilding}
-                className="inline-flex items-center gap-2 rounded-lg border border-cyan-500/30 bg-cyan-950/40 hover:bg-cyan-900/50 px-3.5 py-2 text-xs font-mono text-cyan-300 transition-colors shadow-sm disabled:opacity-50"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${isRebuilding ? "animate-spin text-cyan-400" : ""}`} />
-                <span>{isRebuilding ? "Scanning Evidence..." : "Rebuild Correlation Scan"}</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleRebuild}
+              disabled={isRebuilding}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#0a0e17] hover:border-cyan-500/40 px-3 py-1.5 text-xs font-mono text-cyan-300 transition disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isRebuilding ? "animate-spin text-cyan-400" : ""}`} />
+              <span>{isRebuilding ? "Scanning..." : "Rebuild Scan"}</span>
+            </button>
           </div>
         </header>
 
