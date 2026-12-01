@@ -1,0 +1,142 @@
+{
+  "all_assertions_passed": true,
+  "checks": {
+    "reconciliation_242_rows": {
+      "passed": true,
+      "detail": {
+        "master_rows": 242,
+        "partitioned_rows_sum": 242,
+        "missing_ids": [],
+        "extra_ids": [],
+        "label_or_group_mismatches": []
+      }
+    },
+    "suspicious_label_purity": {
+      "passed": true,
+      "detail": {
+        "SUSPICIOUS_UNCONFIRMED": 21,
+        "NO_KNOWN_CONFIRMED_CASE": 191
+      }
+    },
+    "protocol_2_train_strictly_before_val_and_test": {
+      "passed": true,
+      "detail": {
+        "max_train_cutoff": "2026-08-31T10:00:00+00:00",
+        "min_val_cutoff": "2026-09-30T10:00:00+00:00",
+        "min_test_cutoff": "2026-09-30T10:00:00+00:00"
+      }
+    },
+    "pairwise_ticker_disjoint_train_val": {
+      "passed": true,
+      "detail": []
+    },
+    "pairwise_group_disjoint_train_val": {
+      "passed": true,
+      "detail": []
+    },
+    "pairwise_url_hash_disjoint_train_val": {
+      "passed": true,
+      "detail": []
+    },
+    "pairwise_norm_headline_disjoint_train_val": {
+      "passed": true,
+      "detail": []
+    },
+    "pairwise_ticker_disjoint_train_test": {
+      "passed": true,
+      "detail": []
+    },
+    "pairwise_group_disjoint_train_test": {
+      "passed": true,
+      "detail": []
+    },
+    "pairwise_url_hash_disjoint_train_test": {
+      "passed": true,
+      "detail": []
+    },
+    "pairwise_norm_headline_disjoint_train_test": {
+      "passed": true,
+      "detail": []
+    },
+    "pairwise_ticker_disjoint_val_test": {
+      "passed": true,
+      "detail": []
+    },
+    "pairwise_group_disjoint_val_test": {
+      "passed": true,
+      "detail": []
+    },
+    "pairwise_url_hash_disjoint_val_test": {
+      "passed": true,
+      "detail": []
+    },
+    "pairwise_norm_headline_disjoint_val_test": {
+      "passed": true,
+      "detail": []
+    },
+    "loeo_all_fold_pairs_disjoint": {
+      "passed": true,
+      "detail": {
+        "max_ticker_overlap": 0,
+        "max_url_overlap": 0,
+        "max_hl_overlap": 0
+      }
+    },
+    "point_in_time_news_no_future_leak": {
+      "passed": true,
+      "detail": {
+        "future_news_links": 0
+      }
+    },
+    "point_in_time_stock_no_future_leak": {
+      "passed": true,
+      "detail": {
+        "future_stock_rows": 0
+      }
+    },
+    "model_inputs_strict_exclusion_and_schema": {
+      "passed": true,
+      "detail": []
+    },
+    "model_inputs_parity_and_manifest_alignment": {
+      "passed": true,
+      "detail": []
+    },
+    "model_inputs_zero_missing_numeric_values": {
+      "passed": true,
+      "detail": []
+    },
+    "model_inputs_zero_universe_identity_in_masked_text": {
+      "passed": true,
+      "detail": []
+    },
+    "sensitivity_low_media_preserves_splits": {
+      "passed": true,
+      "detail": {
+        "p1_loeo": 49,
+        "p2_train": 15,
+        "p2_val": 5,
+        "p2_test": 5
+      }
+    }
+  },
+  "counts_summary": {
+    "protocol_2": {
+      "train": 47,
+      "val": 12,
+      "test": 12,
+      "excluded_temporal_overlap": 70
+    },
+    "protocol_1_loeo_rows": 141,
+    "sensitivity_low_media": {
+      "p1_loeo": 49,
+      "p2_train": 15,
+      "p2_val": 5,
+      "p2_test": 5
+    },
+    "excluded_prior_offenders": 6,
+    "historical_pre_news": 13,
+    "unlabeled_live_eval": 82,
+    "total_reconciled": 242
+  }
+}

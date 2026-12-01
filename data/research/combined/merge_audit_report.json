@@ -1,0 +1,161 @@
+{
+  "generated_at": "2026-12-01T06:44:21.843423+00:00",
+  "news_cleaning_stats": {
+    "raw_checkpoint_articles": 7134,
+    "dropped_by_strict_filter": {
+      "weak_token_rejected": 174,
+      "noise_pattern": 86,
+      "weak_yf_summary": 16
+    },
+    "total_dropped_noise": 276,
+    "per_ticker_duplicates_removed": 252,
+    "cleaned_unique_articles": 6606,
+    "unique_canonical_tickers_with_news": 70
+  },
+  "source_record_counts": {
+    "surveillance_event": 18,
+    "surveillance_window_2026": 142,
+    "annotation_inventory": 82
+  },
+  "merge_audit": {
+    "dataset_split_status": "UNSPLIT (per user request; no train/val/test split generated)",
+    "total_combined_records": 242,
+    "total_article_event_links": 8646,
+    "records_with_pre_cutoff_news": 164,
+    "records_with_pre_cutoff_stock_data": 23,
+    "news_match_status_breakdown": {
+      "pre_news_coverage_period": 13,
+      "matched": 164,
+      "only_post_cutoff_news": 7,
+      "no_news_in_window": 2,
+      "non_equity_unmapped": 56
+    },
+    "stock_match_status_breakdown": {
+      "missing_stock_data": 20,
+      "only_post_cutoff_stock_available": 143,
+      "matched": 23,
+      "non_equity_unmapped": 56
+    },
+    "missing_and_unmatched_summary": {
+      "unmatched_record_count": 78,
+      "unmatched_by_reason": {
+        "pre_news_coverage_period": 13,
+        "only_post_cutoff_news": 7,
+        "no_news_in_window": 2,
+        "non_equity_unmapped": 56
+      },
+      "unmatched_surveillance_events": [
+        {
+          "record_id": "EVT-SEBI-2024-CLOUD",
+          "record_source": "surveillance_event",
+          "canonical_ticker": "CLOUD",
+          "reason": "pre_news_coverage_period"
+        },
+        {
+          "record_id": "EVT-SEBI-2024-ASRL",
+          "record_source": "surveillance_event",
+          "canonical_ticker": "ASRL",
+          "reason": "pre_news_coverage_period"
+        },
+        {
+          "record_id": "EVT-SEBI-2024-TRAFIKSOL",
+          "record_source": "surveillance_event",
+          "canonical_ticker": "TRAFIKSOL",
+          "reason": "pre_news_coverage_period"
+        },
+        {
+          "record_id": "EVT-SEBI-2023-BRIGHTCOM",
+          "record_source": "surveillance_event",
+          "canonical_ticker": "BCG",
+          "reason": "pre_news_coverage_period"
+        },
+        {
+          "record_id": "EVT-SEBI-2023-SADHNA",
+          "record_source": "surveillance_event",
+          "canonical_ticker": "SADHNANIQ",
+          "reason": "pre_news_coverage_period"
+        },
+        {
+          "record_id": "EVT-SEBI-2023-SHARPLINE",
+          "record_source": "surveillance_event",
+          "canonical_ticker": "SHARPLINE",
+          "reason": "pre_news_coverage_period"
+        },
+        {
+          "record_id": "EVT-SEBI-2015-RADFORD",
+          "record_source": "surveillance_event",
+          "canonical_ticker": "RADFORD",
+          "reason": "pre_news_coverage_period"
+        },
+        {
+          "record_id": "EVT-SEBI-2020-MANPASAND",
+          "record_source": "surveillance_event",
+          "canonical_ticker": "MANPASAND",
+          "reason": "pre_news_coverage_period"
+        },
+        {
+          "record_id": "EVT-SEBI-2023-EROSMEDIA",
+          "record_source": "surveillance_event",
+          "canonical_ticker": "EROSMEDIA",
+          "reason": "pre_news_coverage_period"
+        },
+        {
+          "record_id": "EVT-SEBI-2022-GICL",
+          "record_source": "surveillance_event",
+          "canonical_ticker": "GICL",
+          "reason": "pre_news_coverage_period"
+        },
+        {
+          "record_id": "EVT-SEBI-2025-ZEELEARN",
+          "record_source": "surveillance_event",
+          "canonical_ticker": "ZEELEARN",
+          "reason": "pre_news_coverage_period"
+        },
+        {
+          "record_id": "EVT-SEBI-2025-ALOKTEXT",
+          "record_source": "surveillance_event",
+          "canonical_ticker": "ALOKINDS",
+          "reason": "pre_news_coverage_period"
+        },
+        {
+          "record_id": "EVT-SURV-2025-RUCHISOYA",
+          "record_source": "surveillance_event",
+          "canonical_ticker": "PATANJALI",
+          "reason": "pre_news_coverage_period"
+        }
+      ],
+      "missing_news_tickers_in_coverage_window": [
+        "ASRL"
+      ],
+      "missing_stock_data_tickers": [
+        "CLOUD",
+        "EROSMEDIA",
+        "JBCHEPHARM",
+        "MANPASAND",
+        "RADFORD",
+        "TATAMOTORS",
+        "TRAFIKSOL",
+        "ZOMATO"
+      ],
+      "unused_news_tickers": [
+        "ADANIPORTS"
+      ],
+      "annotation_records_pending_human_label": 81
+    },
+    "leakage_invariants": {
+      "post_cutoff_news_leaked": 0,
+      "post_cutoff_stock_leaked": 0
+    }
+  },
+  "manifest_validation": {
+    "manifest_event_count": 186,
+    "validation_issue_count": 0,
+    "validation_issues": []
+  },
+  "outputs": {
+    "cleaned_news_csv": "C:\\Users\\Divisha Johri\\Downloads\\dakota-dakota-rescue-20261010 (1)\\dakota-dakota-rescue-20261010\\data\\research\\combined\\news_dataset_cleaned.csv",
+    "combined_csv": "C:\\Users\\Divisha Johri\\Downloads\\dakota-dakota-rescue-20261010 (1)\\dakota-dakota-rescue-20261010\\data\\research\\combined\\combined_manipulation_news_events.csv",
+    "combined_news_stock_links_csv": "C:\\Users\\Divisha Johri\\Downloads\\dakota-dakota-rescue-20261010 (1)\\dakota-dakota-rescue-20261010\\data\\research\\combined\\combined_news_stock_links.csv",
+    "combined_event_manifest_jsonl": "C:\\Users\\Divisha Johri\\Downloads\\dakota-dakota-rescue-20261010 (1)\\dakota-dakota-rescue-20261010\\data\\research\\combined\\combined_event_manifest.jsonl"
+  }
+}

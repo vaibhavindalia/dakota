@@ -1,0 +1,141 @@
+{
+  "collection_start_date": "2025-11-30",
+  "collection_end_date": "2026-11-30",
+  "generated_at": "2026-11-30T18:31:53.820912+00:00",
+  "total_companies_processed": 3,
+  "total_articles_collected": 0,
+  "duplicate_articles_removed": 0,
+  "failed_company_searches": [],
+  "rate_limited_companies": [],
+  "empty_result_companies": [
+    "ITC",
+    "CLOUD",
+    "CDSL"
+  ],
+  "api_stats": {
+    "totals": {
+      "rate_limited_requests": 0,
+      "failed_requests": 0,
+      "empty_searches": 0,
+      "successful_searches": 0
+    },
+    "per_company": {
+      "ITC": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 0,
+        "successful_searches": 0
+      },
+      "CLOUD": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 0,
+        "successful_searches": 0
+      },
+      "CDSL": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 0,
+        "successful_searches": 0
+      }
+    }
+  },
+  "articles_per_company": {},
+  "articles_per_provider": {},
+  "date_coverage_per_company": {},
+  "monthly_counts_per_company": {
+    "ITC": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0
+    },
+    "CLOUD": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0
+    },
+    "CDSL": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0
+    }
+  },
+  "missing_months_per_company": {
+    "ITC": [
+      "2025-11",
+      "2025-12",
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11"
+    ],
+    "CLOUD": [
+      "2025-11",
+      "2025-12",
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11"
+    ],
+    "CDSL": [
+      "2025-11",
+      "2025-12",
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11"
+    ]
+  },
+  "coverage_note": "Google News RSS supports after:/before: operators and provided the best date range. Yahoo Finance RSS returns only recent items (~3 months) with no date filter. GDELT supports date ranges but enforces strict rate limits (1 req/5 s). Actual coverage depends on each company's news prominence."
+}
