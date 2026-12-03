@@ -115,7 +115,7 @@ def _nse_bhavcopy(path: Path) -> pd.DataFrame:
     ticker_col = _first_existing(df, ["TckrSymb", "Symbol"])
     series_col = _first_existing(df, ["SctySrs", "Series"])
     isin_col = _first_existing(df, ["ISIN"])
-    date = _date_from_columns(df, ["TradDt", "Date", "DATE1"])
+    date = _date_from_columns(df, ["TradDt", "Date", "DATE1", "TIMESTAMP"])
 
     if ticker_col is None:
         return pd.DataFrame(columns=CANONICAL_COLUMNS)
@@ -137,8 +137,8 @@ def _nse_bhavcopy(path: Path) -> pd.DataFrame:
         "high": ["HghPric", "HIGH_PRICE", "High"],
         "low": ["LwPric", "LOW_PRICE", "Low"],
         "close": ["ClsPric", "CLOSE_PRICE", "Close"],
-        "previous_close": ["PrvsClsgPric", "PREV_CLOSE", "Previous Close"],
-        "volume": ["TtlTradgVol", "TTL_TRD_QNTY", "Volume"],
+        "previous_close": ["PrvsClsgPric", "PREV_CLOSE", "Previous Close", "PREVCLOSE"],
+        "volume": ["TtlTradgVol", "TTL_TRD_QNTY", "Volume", "TOTTRDQTY"],
     }
 
     for target, names in mapping.items():
@@ -405,6 +405,7 @@ def build_market_history(
         for p in nse_bhav
         if "BhavCopy_NSE_CM" in p.name
         or "bhavcopy" in p.name.lower()
+        or re.fullmatch(r"cm\d{2}[A-Z]{3}\d{4}bhav\.csv", p.name, re.IGNORECASE)
     ]
     nse_delivery = sorted(nse_root.glob("sec_bhavdata_full_*.csv"))
     nse_priceband = sorted(nse_root.glob("sec_list_*.csv"))

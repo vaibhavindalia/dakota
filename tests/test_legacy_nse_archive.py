@@ -1,6 +1,8 @@
 """Regression checks for the historical NSE archive research intake."""
 from datetime import date
 from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from zipfile import ZipFile
 
@@ -28,3 +30,20 @@ class LegacyArchiveTest(unittest.TestCase):
         data = archive_with(self.header + "TEST,EQ,5,6,4,5,1,25-APR-2022,TESTISIN,\n")
         with self.assertRaisesRegex(ValueError, "session"):
             validate_archive(data, date(2022, 4, 26))
+
+    def test_market_store_reads_legacy_columns(self):
+        from src.market.history_store import build_market_history
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "nse").mkdir()
+            (root / "nse" / "cm26APR2022bhav.csv").write_text(
+                "SYMBOL,SERIES,OPEN,HIGH,LOW,CLOSE,PREVCLOSE,TOTTRDQTY,TIMESTAMP,ISIN\n"
+                "TEST,EQ,5,6,4,5,4.5,100,26-APR-2022,TESTISIN\n",
+                encoding="utf-8",
+            )
+            market = build_market_history(root, root / "history.csv")
+            self.assertEqual(len(market), 1)
+            self.assertEqual(market.iloc[0]["trade_date"].date(), date(2022, 4, 26))
+            self.assertEqual(market.iloc[0]["volume"], 100)
+            self.assertEqual(market.iloc[0]["previous_close"], 4.5)
