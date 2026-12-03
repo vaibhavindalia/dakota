@@ -11,11 +11,13 @@ Acquired on 4 December 2026. The six official archives produced **13,197 raw row
 | [2022-03-08](https://archives.nseindia.com/content/historical/EQUITIES/2022/MAR/cm08MAR2022bhav.csv.zip) | 2,188 | `d77fb6b1a6a53e49f054adc2e42acc6d16ae4dddc25c9c7a67d94dee28a1f33f` |
 | [2022-04-26](https://archives.nseindia.com/content/historical/EQUITIES/2022/APR/cm26APR2022bhav.csv.zip) | 2,210 | `7263fd85ccdde0e84c9ac562aaeadee5795655fc757131c274ffd0b9e372e69d` |
 
-Dakota's market store normalized these sources into 11,632 NSE rows across all six sessions with zero duplicate exchange–ticker–date keys. The local panel is `data/raw/jev_market_pilot.csv`. The 2026 NSE UDiFF URL timed out during the initial download attempt. The separate BSE spot check below establishes instrument coverage for specific sessions. [Case intake](CASE_INTAKE.md)
+Dakota's market store normalized these sources into 11,632 NSE rows across six sessions. With the four BSE files below it produced 26,434 rows with zero duplicate exchange–ticker–date keys. The local panel is `data/raw/jev_market_pilot.csv`. The 2026 NSE UDiFF URL timed out during the initial download attempt. [Case intake](CASE_INTAKE.md)
 
 ## BSE case coverage spot check
 
 Read the legacy BSE ZIP members directly and matched the historical security code `540821`. These files use the session in the archive member name and have no row-level date column. The archived March 7 file has no row for that code. This is missing observed trading data for that session, and requires verification across the full lookback before constructing a forecast packet.
+
+To reproduce the mixed pilot, place each matching `EQddmmyy.CSV` member in `data/raw/bse/`, verify its fingerprint below, and run `build_market_history("data/raw", "data/raw/jev_market_pilot.csv")` from `src.market.history_store`. The parser retains the historical BSE security code as the ticker key when the source has no ticker field. Use a point-in-time instrument master for subsequent ISIN mapping and historical universe membership.
 
 | Session | Raw rows | Sadhna row present | SHA-256 of the raw CSV |
 |---|---:|---|---|

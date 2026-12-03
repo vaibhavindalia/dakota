@@ -47,3 +47,21 @@ class LegacyArchiveTest(unittest.TestCase):
             self.assertEqual(market.iloc[0]["trade_date"].date(), date(2022, 4, 26))
             self.assertEqual(market.iloc[0]["volume"], 100)
             self.assertEqual(market.iloc[0]["previous_close"], 4.5)
+
+    def test_market_store_retains_distinct_legacy_bse_codes(self):
+        from src.market.history_store import build_market_history
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "bse").mkdir()
+            (root / "bse" / "EQ080322.CSV").write_text(
+                "SC_CODE,SC_NAME,SC_GROUP,OPEN,HIGH,LOW,CLOSE,PREVCLOSE,NO_OF_SHRS\n"
+                "540821,ONE,X ,5,6,4,5,4.5,100\n"
+                "543341,TWO,B,5,6,4,5,4.5,200\n",
+                encoding="utf-8",
+            )
+            market = build_market_history(root, root / "history.csv")
+            self.assertEqual(market["bse_code"].tolist(), ["540821", "543341"])
+            self.assertEqual(market["ticker"].tolist(), ["540821", "543341"])
+            self.assertEqual(market["volume"].tolist(), [100, 200])
+            self.assertEqual(market.iloc[0]["trade_date"].date(), date(2022, 3, 8))
