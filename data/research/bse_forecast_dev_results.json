@@ -1,0 +1,124 @@
+{
+  "scope": "development pilot: raw BSE market forecasts",
+  "seed": 42,
+  "numpy_version": "2.3.5",
+  "scikit_learn_version": "1.8.0",
+  "targets": [
+    "log_return",
+    "realized_log_volatility",
+    "log1p_mean_shares"
+  ],
+  "lookback_sessions": 60,
+  "horizon_sessions": 5,
+  "archive_coverage": [
+    "2021-09-01",
+    "2022-03-07"
+  ],
+  "archive_session_count": 128,
+  "complete_windows": 174144,
+  "possible_windows_after_lookback": 262336,
+  "preprocessing_seconds": 2.455974999999853,
+  "splits": {
+    "train": {
+      "rows": 80095,
+      "dates": 30,
+      "first_origin": "2021-11-29",
+      "last_origin": "2022-01-07"
+    },
+    "validation": {
+      "rows": 30104,
+      "dates": 11,
+      "first_origin": "2022-01-17",
+      "last_origin": "2022-02-01"
+    },
+    "test": {
+      "rows": 36501,
+      "dates": 13,
+      "first_origin": "2022-02-09",
+      "last_origin": "2022-02-25"
+    }
+  },
+  "persistence": {
+    "validation_mae": [
+      0.09776433557271957,
+      0.029479406774044037,
+      0.6078319549560547
+    ],
+    "test_mae": [
+      0.09041278809309006,
+      0.036294687539339066,
+      0.5718124508857727
+    ]
+  },
+  "models": {
+    "ridge_1": {
+      "validation_mae": [
+        0.08086170256137848,
+        0.023754430934786797,
+        0.5619521141052246
+      ],
+      "validation_relative_mae": 0.8524749279022217,
+      "fit_seconds": 0.04294889999982843,
+      "test_mae": [
+        0.08593159914016724,
+        0.03172701224684715,
+        0.5273381471633911
+      ],
+      "single_row_warm_p95_ms": 0.6320649997633154
+    },
+    "ridge_100": {
+      "validation_mae": [
+        0.0808388888835907,
+        0.0237403716892004,
+        0.5620921850204468
+      ],
+      "validation_relative_mae": 0.8523149490356445,
+      "fit_seconds": 0.04039790000024368,
+      "test_mae": [
+        0.08591332286596298,
+        0.03172358125448227,
+        0.5274417400360107
+      ],
+      "single_row_warm_p95_ms": 0.6524600007196565
+    },
+    "boosted_trees": {
+      "validation_mae": [
+        0.07960257960701923,
+        0.02300720897252605,
+        0.5636309015806029
+      ],
+      "validation_relative_mae": 0.8406534105130904,
+      "fit_seconds": 3.7663369000001694,
+      "test_mae": [
+        0.09090098224134388,
+        0.028358832913086655,
+        0.5240618455473677
+      ],
+      "single_row_warm_p95_ms": 6.532084999435027
+    },
+    "mlp_32": {
+      "validation_mae": [
+        0.08012840896844864,
+        0.022991644218564034,
+        0.5639436841011047
+      ],
+      "validation_relative_mae": 0.8424417972564697,
+      "fit_seconds": 6.342949300000328,
+      "test_mae": [
+        0.08981653302907944,
+        0.028785936534404755,
+        0.5244532227516174
+      ],
+      "single_row_warm_p95_ms": 0.6893799997669702
+    }
+  },
+  "validation_selected": "boosted_trees",
+  "model_saved": "data\\raw\\bse_forecast_dev.joblib",
+  "fused_ridge": {
+    "model": "ridge_100",
+    "artifact": "data\\raw\\bse_forecast_dev.ridge.npz",
+    "max_absolute_prediction_difference": 2.327654264888679e-06,
+    "single_row_warm_p95_ms": 0.011799999856521026
+  },
+  "input_manifest_normalized_sha256": "8f8b0fb098b5732a78e7d5dbd81a9056eab5b33b9bc8abb4794291f383a52e7a"
+}
