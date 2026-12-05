@@ -8,6 +8,8 @@
 
 For the episode-onset forecasting study, the [binding study record](MEMORY.md) identifies the frozen methodology, dataset purposes and validation status. The [full operating protocol](docs/JEV_MANIPULATION_STUDY_PROTOCOL.md) specifies the experiments. The plan below covers the related financial-evidence annotation and stance experiments.
 
+The [research handoff](docs/JEV_RESEARCH_HANDOFF.md) brings together the acquired data, forecast results, forward audit and evidence required before approving a merge.
+
 ---
 
 ## 1. Research Question & Primary Hypotheses
