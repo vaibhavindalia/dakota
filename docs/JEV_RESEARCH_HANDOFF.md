@@ -1,6 +1,6 @@
 # Jev research handoff
 
-**Status on December 5, 2026.** The market-forecast pipeline has produced reproducible development and forward benchmarks. The Jev manipulation study is still experimental. The research branch is `research/jev-manipulation`. A merge to main requires the project owner's explicit instruction. [Research memory](../MEMORY.md) · [Binding study protocol](JEV_MANIPULATION_STUDY_PROTOCOL.md)
+**Status on December 5, 2026.** The market-forecast pipeline has produced reproducible development and forward benchmarks. The Jev manipulation study is still experimental. The active handoff branch is `research/jev-handoff`, pushed to `origin`; it includes the full history from `research/jev-manipulation`. A merge to main requires the project owner's explicit instruction. [Research memory](../MEMORY.md) · [Binding study protocol](JEV_MANIPULATION_STUDY_PROTOCOL.md)
 
 ## What the study tests
 
@@ -47,3 +47,6 @@ The linked case, training and audit documents contain the commands, checked inpu
 | `cace0a5`, `d612c5d` | Sadhna archive backfill and cutoff-safe packet |
 | `fea238c`, `664b3c9`, `0f516b5` | Forecast development panel, classical runs, latency optimization and Informer pilot |
 | `f785a7a`, `dfc39bf` | Supplemental archive and frozen forward audit |
+| `837c8d4` | Consolidated handoff and documentation index, pushed on `research/jev-handoff` |
+
+The branch is pushed and tracks `origin/research/jev-handoff`. It has not been merged to `main`. Raw exchange archives and fitted model artifacts under `data/raw/` are intentionally ignored by Git; the tracked manifests, hashes, run reports, and reproduction commands document the inputs and results. The handoff summarizes the completed pipeline work, not a completed manipulation-prediction validation. Campaign adjudication, point-in-time adjusted data, and a sealed holdout are still prerequisites for any accuracy claim about manipulation onset.
