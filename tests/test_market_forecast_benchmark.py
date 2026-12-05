@@ -25,6 +25,19 @@ class MarketForecastTest(unittest.TestCase):
         self.assertLess(origin[train].max() + 5, origin[validation].min())
         self.assertLess(origin[validation].max() + 5, origin[test].min())
 
+    def test_informer_input_uses_only_history_and_matches_baseline_rows(self):
+        close = np.exp(np.arange(67, dtype=float) * 0.01)[:, None]
+        volume = np.arange(67, dtype=float)[:, None] + 1
+        features, targets, origins = make_windows(close, volume)
+        daily, daily_targets, daily_origins = make_windows(close, volume, daily=True)
+        self.assertEqual(daily.shape, (len(features), 59, 2))
+        np.testing.assert_array_equal(daily_targets, targets)
+        np.testing.assert_array_equal(daily_origins, origins)
+        self.assertAlmostEqual(float(daily[0, -1, 1]), np.log1p(volume[59, 0]), places=6)
+        volume[60, 0] = 999
+        changed, _, _ = make_windows(close, volume, daily=True)
+        np.testing.assert_array_equal(changed[0], daily[0])
+
     def test_fused_ridge_preserves_scaled_pipeline_predictions(self):
         from sklearn.compose import TransformedTargetRegressor
         from sklearn.linear_model import Ridge

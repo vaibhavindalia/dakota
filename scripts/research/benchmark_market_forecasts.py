@@ -17,7 +17,7 @@ HORIZON = 5
 TARGETS = ("log_return", "realized_log_volatility", "log1p_mean_shares")
 
 
-def make_windows(close, volume):
+def make_windows(close, volume, *, daily=False):
     width = LOOKBACK + HORIZON
     prices = sliding_window_view(close, width, axis=0)
     shares = sliding_window_view(volume, width, axis=0)
@@ -26,6 +26,15 @@ def make_windows(close, volume):
     log_price = np.log(prices[valid])
     shares = shares[valid]
     returns = np.diff(log_price, axis=1)
+    future = returns[:, LOOKBACK - 1:]
+    targets = np.column_stack((
+        future.sum(axis=1),
+        np.sqrt(np.square(future).sum(axis=1)),
+        np.log1p(shares[:, LOOKBACK:].mean(axis=1)),
+    )).astype(np.float32)
+    if daily:
+        sequence = np.stack((returns[:, :LOOKBACK - 1], np.log1p(shares[:, 1:LOOKBACK])), axis=-1)
+        return sequence.astype(np.float32), targets, origins
     features = []
     for length in (5, 20, 59):
         recent = returns[:, LOOKBACK - 1 - length:LOOKBACK - 1]
@@ -35,13 +44,7 @@ def make_windows(close, volume):
             np.sqrt(np.square(recent).sum(axis=1)),
             np.log1p(recent_volume.mean(axis=1)),
         ))
-    future = returns[:, LOOKBACK - 1:]
-    targets = np.column_stack((
-        future.sum(axis=1),
-        np.sqrt(np.square(future).sum(axis=1)),
-        np.log1p(shares[:, LOOKBACK:].mean(axis=1)),
-    ))
-    return np.column_stack(features).astype(np.float32), targets.astype(np.float32), origins
+    return np.column_stack(features).astype(np.float32), targets, origins
 
 
 def chronological_split(origins):

@@ -1,0 +1,49 @@
+{
+  "scope": "development pilot: Informer encoder and direct regression head",
+  "device": "cpu",
+  "seed": 42,
+  "torch_version": "2.13.0+cpu",
+  "transformers_version": "5.16.1",
+  "targets": [
+    "log_return",
+    "realized_log_volatility",
+    "log1p_mean_shares"
+  ],
+  "epochs": 4,
+  "selected_epoch": 4,
+  "training_rows": 16384,
+  "validation_rows": 4096,
+  "test_rows": 36501,
+  "validation_mae_by_epoch": [
+    [
+      0.07538007199764252,
+      0.026705089956521988,
+      0.7209762334823608
+    ],
+    [
+      0.07338369637727737,
+      0.02534731663763523,
+      0.6272803544998169
+    ],
+    [
+      0.07415243983268738,
+      0.023335479199886322,
+      0.6377235054969788
+    ],
+    [
+      0.07521479576826096,
+      0.022671116515994072,
+      0.6083186864852905
+    ]
+  ],
+  "test_mae": [
+    0.08609355986118317,
+    0.03190891444683075,
+    0.6583202481269836
+  ],
+  "fit_and_validation_seconds": 22.241901499999585,
+  "single_row_warm_p95_ms": 4.461285000388668,
+  "checkpoint": "data\\raw\\bse_informer_dev.pt",
+  "checkpoint_sha256": "53e6952543b313d4499223368da2678ba7b1d51db92ed12665cfae7b830eb425",
+  "input_manifest_normalized_sha256": "8f8b0fb098b5732a78e7d5dbd81a9056eab5b33b9bc8abb4794291f383a52e7a"
+}
