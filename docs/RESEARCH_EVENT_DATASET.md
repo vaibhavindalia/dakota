@@ -13,6 +13,8 @@ Each line of `data/research/event_manifest.jsonl` is one JSON object. A model-re
 - a reviewed label with an outcome, the time that label became available, and linked source IDs; and
 - documented sources with authority, URL, publication time, source type, and whether each is primary.
 
+For the Jev onset study, set `"task": "onset_forecast"`. Its prediction cutoff must precede the episode start. Records with an omitted task use the existing event-detection convention, which places the cutoff at or after the event starts. The onset study derives its five-session risk set from the exchange calendar and historical universe. Manifest validation checks timestamp ordering at the record level.
+
 Use `confirmed_manipulation` only when its `label.source_ids` includes a primary regulatory order, exchange notice, or court filing. Use `non_manipulation_control` only for a reviewed control record with its rationale and source record. Keep pending or inconclusive matters as `candidate`; they are intentionally excluded from training and evaluation.
 
 The source that establishes a final label may have been published after the market window. That is valid because it is a label, not a model feature. Any source with `used_as_feature: true` must have been public at or before `prediction_cutoff_at`.

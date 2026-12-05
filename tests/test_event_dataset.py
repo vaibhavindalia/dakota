@@ -67,6 +67,18 @@ def test_feature_data_after_cutoff_is_rejected():
     assert any("look-ahead leakage" in issue.message for issue in issues)
 
 
+def test_onset_forecast_requires_cutoff_before_event():
+    record = event_record(1)
+    record["task"] = "onset_forecast"
+    assert any(issue.field == "prediction_cutoff_at" for issue in validate_manifest([record]))
+
+    cutoff = "2024-01-01T18:00:00+05:30"
+    record["prediction_cutoff_at"] = cutoff
+    for name in ("market", "news_social"):
+        record["feature_windows"][name] = {"start_at": cutoff, "end_at": cutoff}
+    assert validate_manifest([record]) == []
+
+
 def test_related_events_stay_in_one_chronological_split():
     records = [event_record(index) for index in range(1, 9)]
     related = deepcopy(records[1])
