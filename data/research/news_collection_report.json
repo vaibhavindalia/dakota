@@ -1,0 +1,2293 @@
+{
+  "collection_start_date": "2025-11-30",
+  "collection_end_date": "2026-11-30",
+  "generated_at": "2026-12-01T06:31:08.401381+00:00",
+  "total_companies_processed": 72,
+  "total_articles_collected": 6793,
+  "duplicate_articles_removed": 341,
+  "failed_company_searches": [
+    "CIPLA",
+    "ICICIBANK"
+  ],
+  "rate_limited_companies": [
+    "ROUTE",
+    "HFCL",
+    "JBCHEPHARM",
+    "ICICIBANK",
+    "SBIN",
+    "AXISBANK",
+    "BAJFINANCE",
+    "ITC",
+    "BHARTIARTL",
+    "ONGC",
+    "POWERGRID",
+    "NTPC",
+    "CIPLA",
+    "DIVISLAB",
+    "MARUTI",
+    "M&M",
+    "HEROMOTOCO",
+    "INDUSINDBK",
+    "BANKBARODA",
+    "PNB",
+    "VARANIUM",
+    "SUZLON"
+  ],
+  "empty_result_companies": [
+    "ASRL"
+  ],
+  "api_stats": {
+    "totals": {
+      "rate_limited_requests": 30,
+      "failed_requests": 4,
+      "empty_searches": 322,
+      "successful_searches": 1264
+    },
+    "per_company": {
+      "CLOUD": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 0,
+        "successful_searches": 0
+      },
+      "ASRL": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 0,
+        "successful_searches": 0
+      },
+      "TRAFIKSOL": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 0,
+        "successful_searches": 0
+      },
+      "AFCOM": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 0,
+        "successful_searches": 0
+      },
+      "DRONACHRYA": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 0,
+        "successful_searches": 0
+      },
+      "BAHETI": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 0,
+        "successful_searches": 0
+      },
+      "BASILIC": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 0,
+        "successful_searches": 0
+      },
+      "EXHICON": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 0,
+        "successful_searches": 0
+      },
+      "CDSL": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 0,
+        "successful_searches": 0
+      },
+      "IEX": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 0,
+        "successful_searches": 0
+      },
+      "RITES": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 0,
+        "successful_searches": 0
+      },
+      "REDINGTON": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 0,
+        "successful_searches": 0
+      },
+      "TANLA": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 13,
+        "successful_searches": 14
+      },
+      "ROUTE": {
+        "rate_limited_requests": 1,
+        "failed_requests": 0,
+        "empty_searches": 16,
+        "successful_searches": 10
+      },
+      "BLS": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 17,
+        "successful_searches": 10
+      },
+      "HFCL": {
+        "rate_limited_requests": 2,
+        "failed_requests": 0,
+        "empty_searches": 3,
+        "successful_searches": 22
+      },
+      "TRIDENT": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 8,
+        "successful_searches": 19
+      },
+      "CESC": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 8,
+        "successful_searches": 19
+      },
+      "JBCHEPHARM": {
+        "rate_limited_requests": 1,
+        "failed_requests": 0,
+        "empty_searches": 11,
+        "successful_searches": 15
+      },
+      "FSL": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 5,
+        "successful_searches": 22
+      },
+      "RELIANCE": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 2,
+        "successful_searches": 25
+      },
+      "INFY": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 1,
+        "successful_searches": 26
+      },
+      "TCS": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 1,
+        "successful_searches": 26
+      },
+      "HDFCBANK": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 2,
+        "successful_searches": 25
+      },
+      "ICICIBANK": {
+        "rate_limited_requests": 4,
+        "failed_requests": 3,
+        "empty_searches": 2,
+        "successful_searches": 18
+      },
+      "SBIN": {
+        "rate_limited_requests": 1,
+        "failed_requests": 0,
+        "empty_searches": 1,
+        "successful_searches": 25
+      },
+      "TATAPOWER": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 6,
+        "successful_searches": 21
+      },
+      "TATAMOTORS": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 1,
+        "successful_searches": 26
+      },
+      "TATASTEEL": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 3,
+        "successful_searches": 24
+      },
+      "WIPRO": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 2,
+        "successful_searches": 25
+      },
+      "AXISBANK": {
+        "rate_limited_requests": 1,
+        "failed_requests": 0,
+        "empty_searches": 4,
+        "successful_searches": 22
+      },
+      "BAJFINANCE": {
+        "rate_limited_requests": 2,
+        "failed_requests": 0,
+        "empty_searches": 6,
+        "successful_searches": 19
+      },
+      "ADANIENT": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 2,
+        "successful_searches": 25
+      },
+      "ADANIPORTS": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 14,
+        "successful_searches": 13
+      },
+      "ADANIGREEN": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 2,
+        "successful_searches": 25
+      },
+      "ADANIPOWER": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 2,
+        "successful_searches": 25
+      },
+      "LT": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 6,
+        "successful_searches": 21
+      },
+      "SUNPHARMA": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 4,
+        "successful_searches": 23
+      },
+      "HINDUNILVR": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 3,
+        "successful_searches": 24
+      },
+      "ITC": {
+        "rate_limited_requests": 1,
+        "failed_requests": 0,
+        "empty_searches": 1,
+        "successful_searches": 25
+      },
+      "KOTAKBANK": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 3,
+        "successful_searches": 24
+      },
+      "BHARTIARTL": {
+        "rate_limited_requests": 1,
+        "failed_requests": 0,
+        "empty_searches": 3,
+        "successful_searches": 23
+      },
+      "ZOMATO": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 9,
+        "successful_searches": 18
+      },
+      "PAYTM": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 6,
+        "successful_searches": 21
+      },
+      "NYKAA": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 8,
+        "successful_searches": 19
+      },
+      "DMART": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 6,
+        "successful_searches": 21
+      },
+      "ONGC": {
+        "rate_limited_requests": 1,
+        "failed_requests": 0,
+        "empty_searches": 2,
+        "successful_searches": 24
+      },
+      "POWERGRID": {
+        "rate_limited_requests": 2,
+        "failed_requests": 0,
+        "empty_searches": 1,
+        "successful_searches": 24
+      },
+      "NTPC": {
+        "rate_limited_requests": 1,
+        "failed_requests": 0,
+        "empty_searches": 2,
+        "successful_searches": 24
+      },
+      "COALINDIA": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 2,
+        "successful_searches": 25
+      },
+      "BPCL": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 2,
+        "successful_searches": 25
+      },
+      "IOC": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 3,
+        "successful_searches": 24
+      },
+      "HCLTECH": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 7,
+        "successful_searches": 20
+      },
+      "TECHM": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 2,
+        "successful_searches": 25
+      },
+      "DRREDDY": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 16,
+        "successful_searches": 11
+      },
+      "CIPLA": {
+        "rate_limited_requests": 2,
+        "failed_requests": 1,
+        "empty_searches": 4,
+        "successful_searches": 20
+      },
+      "DIVISLAB": {
+        "rate_limited_requests": 1,
+        "failed_requests": 0,
+        "empty_searches": 20,
+        "successful_searches": 6
+      },
+      "MARUTI": {
+        "rate_limited_requests": 2,
+        "failed_requests": 0,
+        "empty_searches": 1,
+        "successful_searches": 24
+      },
+      "M&M": {
+        "rate_limited_requests": 1,
+        "failed_requests": 0,
+        "empty_searches": 10,
+        "successful_searches": 16
+      },
+      "HEROMOTOCO": {
+        "rate_limited_requests": 1,
+        "failed_requests": 0,
+        "empty_searches": 8,
+        "successful_searches": 18
+      },
+      "BAJAJ-AUTO": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 5,
+        "successful_searches": 22
+      },
+      "ULTRACEMCO": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 5,
+        "successful_searches": 22
+      },
+      "GRASIM": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 8,
+        "successful_searches": 19
+      },
+      "VEDL": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 0,
+        "successful_searches": 27
+      },
+      "JSWSTEEL": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 4,
+        "successful_searches": 23
+      },
+      "HINDALCO": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 3,
+        "successful_searches": 24
+      },
+      "INDUSINDBK": {
+        "rate_limited_requests": 1,
+        "failed_requests": 0,
+        "empty_searches": 5,
+        "successful_searches": 21
+      },
+      "BANKBARODA": {
+        "rate_limited_requests": 1,
+        "failed_requests": 0,
+        "empty_searches": 1,
+        "successful_searches": 25
+      },
+      "PNB": {
+        "rate_limited_requests": 1,
+        "failed_requests": 0,
+        "empty_searches": 1,
+        "successful_searches": 25
+      },
+      "VARANIUM": {
+        "rate_limited_requests": 1,
+        "failed_requests": 0,
+        "empty_searches": 23,
+        "successful_searches": 3
+      },
+      "IRCTC": {
+        "rate_limited_requests": 0,
+        "failed_requests": 0,
+        "empty_searches": 4,
+        "successful_searches": 23
+      },
+      "SUZLON": {
+        "rate_limited_requests": 1,
+        "failed_requests": 0,
+        "empty_searches": 2,
+        "successful_searches": 24
+      }
+    }
+  },
+  "articles_per_company": {
+    "CLOUD": 1,
+    "TRAFIKSOL": 1,
+    "AFCOM": 23,
+    "DRONACHRYA": 5,
+    "BAHETI": 6,
+    "BASILIC": 2,
+    "EXHICON": 21,
+    "CDSL": 45,
+    "IEX": 38,
+    "RITES": 76,
+    "REDINGTON": 60,
+    "TANLA": 16,
+    "ROUTE": 23,
+    "BLS": 23,
+    "HFCL": 86,
+    "TRIDENT": 34,
+    "CESC": 35,
+    "JBCHEPHARM": 20,
+    "FSL": 24,
+    "RELIANCE": 354,
+    "INFY": 127,
+    "TCS": 100,
+    "HDFCBANK": 144,
+    "ICICIBANK": 71,
+    "SBIN": 514,
+    "TATAPOWER": 95,
+    "TATAMOTORS": 107,
+    "TATASTEEL": 130,
+    "WIPRO": 119,
+    "AXISBANK": 82,
+    "BAJFINANCE": 72,
+    "ADANIENT": 82,
+    "ADANIPORTS": 3,
+    "ADANIGREEN": 104,
+    "ADANIPOWER": 110,
+    "LT": 27,
+    "SUNPHARMA": 79,
+    "HINDUNILVR": 75,
+    "ITC": 163,
+    "KOTAKBANK": 65,
+    "BHARTIARTL": 82,
+    "ZOMATO": 14,
+    "PAYTM": 34,
+    "NYKAA": 33,
+    "DMART": 78,
+    "ONGC": 138,
+    "POWERGRID": 271,
+    "NTPC": 167,
+    "COALINDIA": 449,
+    "BPCL": 190,
+    "IOC": 104,
+    "HCLTECH": 36,
+    "TECHM": 60,
+    "DRREDDY": 12,
+    "CIPLA": 75,
+    "DIVISLAB": 4,
+    "MARUTI": 397,
+    "M&M": 9,
+    "HEROMOTOCO": 46,
+    "BAJAJ-AUTO": 51,
+    "ULTRACEMCO": 65,
+    "GRASIM": 56,
+    "VEDL": 210,
+    "JSWSTEEL": 83,
+    "HINDALCO": 71,
+    "INDUSINDBK": 60,
+    "BANKBARODA": 378,
+    "PNB": 243,
+    "IRCTC": 62,
+    "SUZLON": 153
+  },
+  "articles_per_provider": {
+    "google_news": 6682,
+    "yahoo_finance": 111
+  },
+  "date_coverage_per_company": {
+    "CLOUD": {
+      "earliest": "2026-08-25T07:00:00+00:00",
+      "latest": "2026-08-25T07:00:00+00:00"
+    },
+    "TRAFIKSOL": {
+      "earliest": "2026-08-31T07:00:00+00:00",
+      "latest": "2026-08-31T07:00:00+00:00"
+    },
+    "AFCOM": {
+      "earliest": "2026-01-02T08:00:00+00:00",
+      "latest": "2026-11-30T14:44:24+00:00"
+    },
+    "DRONACHRYA": {
+      "earliest": "2025-12-01T08:00:00+00:00",
+      "latest": "2026-11-26T08:00:00+00:00"
+    },
+    "BAHETI": {
+      "earliest": "2026-04-29T07:00:00+00:00",
+      "latest": "2026-11-11T11:04:58+00:00"
+    },
+    "BASILIC": {
+      "earliest": "2026-06-08T07:00:00+00:00",
+      "latest": "2026-11-06T08:00:00+00:00"
+    },
+    "EXHICON": {
+      "earliest": "2025-12-18T08:00:00+00:00",
+      "latest": "2026-11-25T04:36:19+00:00"
+    },
+    "CDSL": {
+      "earliest": "2025-12-09T08:00:00+00:00",
+      "latest": "2026-11-29T11:22:02+00:00"
+    },
+    "IEX": {
+      "earliest": "2025-12-02T08:00:00+00:00",
+      "latest": "2026-11-30T07:10:05+00:00"
+    },
+    "RITES": {
+      "earliest": "2025-12-09T08:00:00+00:00",
+      "latest": "2026-11-26T11:35:03+00:00"
+    },
+    "REDINGTON": {
+      "earliest": "2025-12-02T08:00:00+00:00",
+      "latest": "2026-11-29T11:02:28+00:00"
+    },
+    "TANLA": {
+      "earliest": "2026-01-15T08:00:00+00:00",
+      "latest": "2026-11-30T11:28:00+00:00"
+    },
+    "ROUTE": {
+      "earliest": "2026-05-15T07:00:00+00:00",
+      "latest": "2026-11-30T10:55:34+00:00"
+    },
+    "BLS": {
+      "earliest": "2026-02-16T08:00:00+00:00",
+      "latest": "2026-11-29T10:25:49+00:00"
+    },
+    "HFCL": {
+      "earliest": "2026-01-05T08:00:00+00:00",
+      "latest": "2026-11-27T12:49:29+00:00"
+    },
+    "TRIDENT": {
+      "earliest": "2026-01-08T08:00:00+00:00",
+      "latest": "2026-11-30T07:59:59+00:00"
+    },
+    "CESC": {
+      "earliest": "2025-12-14T08:00:00+00:00",
+      "latest": "2026-11-26T12:14:00+00:00"
+    },
+    "JBCHEPHARM": {
+      "earliest": "2026-01-23T08:00:00+00:00",
+      "latest": "2026-11-28T05:01:05+00:00"
+    },
+    "FSL": {
+      "earliest": "2026-01-20T08:00:00+00:00",
+      "latest": "2026-11-28T19:47:40+00:00"
+    },
+    "RELIANCE": {
+      "earliest": "2025-11-30T08:00:00+00:00",
+      "latest": "2026-11-30T15:03:56+00:00"
+    },
+    "INFY": {
+      "earliest": "2025-12-01T08:00:00+00:00",
+      "latest": "2026-11-27T22:25:36+00:00"
+    },
+    "TCS": {
+      "earliest": "2025-12-10T08:00:00+00:00",
+      "latest": "2026-11-30T13:51:00+00:00"
+    },
+    "HDFCBANK": {
+      "earliest": "2025-12-03T08:00:00+00:00",
+      "latest": "2026-11-30T19:57:27+00:00"
+    },
+    "ICICIBANK": {
+      "earliest": "2025-12-01T08:00:00+00:00",
+      "latest": "2026-11-30T12:15:00+00:00"
+    },
+    "SBIN": {
+      "earliest": "2025-11-30T08:00:00+00:00",
+      "latest": "2026-11-30T15:49:28+00:00"
+    },
+    "TATAPOWER": {
+      "earliest": "2025-12-05T08:32:08+00:00",
+      "latest": "2026-11-30T08:58:00+00:00"
+    },
+    "TATAMOTORS": {
+      "earliest": "2025-12-01T08:00:00+00:00",
+      "latest": "2026-11-27T14:10:00+00:00"
+    },
+    "TATASTEEL": {
+      "earliest": "2025-12-02T08:00:00+00:00",
+      "latest": "2026-11-29T17:08:33+00:00"
+    },
+    "WIPRO": {
+      "earliest": "2025-12-02T08:00:00+00:00",
+      "latest": "2026-11-30T11:33:30+00:00"
+    },
+    "AXISBANK": {
+      "earliest": "2025-12-06T06:58:13+00:00",
+      "latest": "2026-11-30T04:25:14+00:00"
+    },
+    "BAJFINANCE": {
+      "earliest": "2025-12-02T08:00:00+00:00",
+      "latest": "2026-11-30T12:47:00+00:00"
+    },
+    "ADANIENT": {
+      "earliest": "2026-01-02T08:00:00+00:00",
+      "latest": "2026-11-30T13:29:00+00:00"
+    },
+    "ADANIPORTS": {
+      "earliest": "2026-08-13T07:00:00+00:00",
+      "latest": "2026-11-23T08:00:00+00:00"
+    },
+    "ADANIGREEN": {
+      "earliest": "2025-12-01T08:00:00+00:00",
+      "latest": "2026-11-30T14:31:49+00:00"
+    },
+    "ADANIPOWER": {
+      "earliest": "2025-12-15T08:00:00+00:00",
+      "latest": "2026-11-30T16:10:08+00:00"
+    },
+    "LT": {
+      "earliest": "2026-01-05T08:00:00+00:00",
+      "latest": "2026-11-25T15:14:00+00:00"
+    },
+    "SUNPHARMA": {
+      "earliest": "2025-12-10T08:00:00+00:00",
+      "latest": "2026-11-27T14:06:00+00:00"
+    },
+    "HINDUNILVR": {
+      "earliest": "2025-12-01T08:00:00+00:00",
+      "latest": "2026-11-29T13:21:23+00:00"
+    },
+    "ITC": {
+      "earliest": "2025-12-04T08:00:00+00:00",
+      "latest": "2026-11-30T09:18:52+00:00"
+    },
+    "KOTAKBANK": {
+      "earliest": "2025-12-02T08:00:00+00:00",
+      "latest": "2026-11-30T13:19:00+00:00"
+    },
+    "BHARTIARTL": {
+      "earliest": "2025-12-17T12:56:11+00:00",
+      "latest": "2026-11-30T11:22:42+00:00"
+    },
+    "ZOMATO": {
+      "earliest": "2026-01-21T08:00:00+00:00",
+      "latest": "2026-10-16T07:00:00+00:00"
+    },
+    "PAYTM": {
+      "earliest": "2026-01-18T08:00:00+00:00",
+      "latest": "2026-11-19T08:00:00+00:00"
+    },
+    "NYKAA": {
+      "earliest": "2026-01-29T08:00:00+00:00",
+      "latest": "2026-11-28T06:02:25+00:00"
+    },
+    "DMART": {
+      "earliest": "2026-01-02T08:00:00+00:00",
+      "latest": "2026-11-24T12:52:00+00:00"
+    },
+    "ONGC": {
+      "earliest": "2025-12-05T08:00:00+00:00",
+      "latest": "2026-11-30T07:42:08+00:00"
+    },
+    "POWERGRID": {
+      "earliest": "2025-11-30T08:00:00+00:00",
+      "latest": "2026-11-30T19:51:23+00:00"
+    },
+    "NTPC": {
+      "earliest": "2025-11-30T08:00:00+00:00",
+      "latest": "2026-11-30T02:37:25+00:00"
+    },
+    "COALINDIA": {
+      "earliest": "2025-12-01T08:00:00+00:00",
+      "latest": "2026-11-30T18:32:25+00:00"
+    },
+    "BPCL": {
+      "earliest": "2025-11-30T08:00:00+00:00",
+      "latest": "2026-11-28T09:30:03+00:00"
+    },
+    "IOC": {
+      "earliest": "2025-11-30T08:00:00+00:00",
+      "latest": "2026-11-30T04:56:04+00:00"
+    },
+    "HCLTECH": {
+      "earliest": "2026-01-11T08:00:00+00:00",
+      "latest": "2026-11-29T09:41:59+00:00"
+    },
+    "TECHM": {
+      "earliest": "2025-12-23T08:00:00+00:00",
+      "latest": "2026-11-30T16:40:11+00:00"
+    },
+    "DRREDDY": {
+      "earliest": "2025-12-03T08:00:00+00:00",
+      "latest": "2026-11-30T20:51:10+00:00"
+    },
+    "CIPLA": {
+      "earliest": "2025-12-03T08:00:00+00:00",
+      "latest": "2026-11-30T07:26:00+00:00"
+    },
+    "DIVISLAB": {
+      "earliest": "2026-02-10T08:00:00+00:00",
+      "latest": "2026-11-24T12:29:00+00:00"
+    },
+    "MARUTI": {
+      "earliest": "2025-12-01T08:00:00+00:00",
+      "latest": "2026-11-30T09:15:00+00:00"
+    },
+    "M&M": {
+      "earliest": "2026-03-02T08:00:00+00:00",
+      "latest": "2026-11-30T11:57:45+00:00"
+    },
+    "HEROMOTOCO": {
+      "earliest": "2025-12-02T08:00:00+00:00",
+      "latest": "2026-11-30T06:04:31+00:00"
+    },
+    "BAJAJ-AUTO": {
+      "earliest": "2025-12-01T08:00:00+00:00",
+      "latest": "2026-11-30T07:52:00+00:00"
+    },
+    "ULTRACEMCO": {
+      "earliest": "2025-12-22T08:00:00+00:00",
+      "latest": "2026-11-29T12:46:34+00:00"
+    },
+    "GRASIM": {
+      "earliest": "2025-12-05T08:00:00+00:00",
+      "latest": "2026-11-30T11:33:38+00:00"
+    },
+    "VEDL": {
+      "earliest": "2025-11-30T09:20:12+00:00",
+      "latest": "2026-11-30T06:42:23+00:00"
+    },
+    "JSWSTEEL": {
+      "earliest": "2025-12-03T08:00:00+00:00",
+      "latest": "2026-11-28T22:08:46+00:00"
+    },
+    "HINDALCO": {
+      "earliest": "2025-12-16T08:00:00+00:00",
+      "latest": "2026-11-27T01:07:13+00:00"
+    },
+    "INDUSINDBK": {
+      "earliest": "2025-12-02T08:00:00+00:00",
+      "latest": "2026-11-30T13:38:05+00:00"
+    },
+    "BANKBARODA": {
+      "earliest": "2025-12-01T08:00:00+00:00",
+      "latest": "2026-11-30T17:18:36+00:00"
+    },
+    "PNB": {
+      "earliest": "2025-12-01T08:00:00+00:00",
+      "latest": "2026-11-30T19:49:22+00:00"
+    },
+    "IRCTC": {
+      "earliest": "2025-12-11T08:00:00+00:00",
+      "latest": "2026-11-30T06:12:47+00:00"
+    },
+    "SUZLON": {
+      "earliest": "2025-12-02T08:00:00+00:00",
+      "latest": "2026-11-28T05:44:46+00:00"
+    }
+  },
+  "monthly_counts_per_company": {
+    "CLOUD": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 1,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0
+    },
+    "ASRL": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0
+    },
+    "TRAFIKSOL": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 1,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0
+    },
+    "AFCOM": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 1,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 4,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 2,
+      "2026-09": 7,
+      "2026-10": 1,
+      "2026-11": 8
+    },
+    "DRONACHRYA": {
+      "2025-11": 0,
+      "2025-12": 2,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 3
+    },
+    "BAHETI": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 1,
+      "2026-05": 0,
+      "2026-06": 1,
+      "2026-07": 1,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 1,
+      "2026-11": 2
+    },
+    "BASILIC": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 1,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 1
+    },
+    "EXHICON": {
+      "2025-11": 0,
+      "2025-12": 1,
+      "2026-01": 2,
+      "2026-02": 2,
+      "2026-03": 3,
+      "2026-04": 3,
+      "2026-05": 2,
+      "2026-06": 0,
+      "2026-07": 2,
+      "2026-08": 0,
+      "2026-09": 1,
+      "2026-10": 0,
+      "2026-11": 5
+    },
+    "CDSL": {
+      "2025-11": 0,
+      "2025-12": 1,
+      "2026-01": 3,
+      "2026-02": 1,
+      "2026-03": 1,
+      "2026-04": 1,
+      "2026-05": 3,
+      "2026-06": 3,
+      "2026-07": 9,
+      "2026-08": 2,
+      "2026-09": 3,
+      "2026-10": 9,
+      "2026-11": 9
+    },
+    "IEX": {
+      "2025-11": 0,
+      "2025-12": 2,
+      "2026-01": 3,
+      "2026-02": 1,
+      "2026-03": 1,
+      "2026-04": 3,
+      "2026-05": 2,
+      "2026-06": 1,
+      "2026-07": 5,
+      "2026-08": 2,
+      "2026-09": 4,
+      "2026-10": 5,
+      "2026-11": 9
+    },
+    "RITES": {
+      "2025-11": 0,
+      "2025-12": 5,
+      "2026-01": 3,
+      "2026-02": 3,
+      "2026-03": 6,
+      "2026-04": 6,
+      "2026-05": 5,
+      "2026-06": 4,
+      "2026-07": 10,
+      "2026-08": 8,
+      "2026-09": 9,
+      "2026-10": 4,
+      "2026-11": 13
+    },
+    "REDINGTON": {
+      "2025-11": 0,
+      "2025-12": 3,
+      "2026-01": 1,
+      "2026-02": 2,
+      "2026-03": 8,
+      "2026-04": 1,
+      "2026-05": 3,
+      "2026-06": 4,
+      "2026-07": 11,
+      "2026-08": 5,
+      "2026-09": 6,
+      "2026-10": 4,
+      "2026-11": 12
+    },
+    "TANLA": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 1,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 2,
+      "2026-08": 1,
+      "2026-09": 4,
+      "2026-10": 5,
+      "2026-11": 3
+    },
+    "ROUTE": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 1,
+      "2026-06": 0,
+      "2026-07": 3,
+      "2026-08": 2,
+      "2026-09": 4,
+      "2026-10": 8,
+      "2026-11": 5
+    },
+    "BLS": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 1,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 6,
+      "2026-09": 3,
+      "2026-10": 1,
+      "2026-11": 12
+    },
+    "HFCL": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 2,
+      "2026-02": 6,
+      "2026-03": 7,
+      "2026-04": 7,
+      "2026-05": 14,
+      "2026-06": 7,
+      "2026-07": 8,
+      "2026-08": 4,
+      "2026-09": 9,
+      "2026-10": 13,
+      "2026-11": 9
+    },
+    "TRIDENT": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 2,
+      "2026-02": 3,
+      "2026-03": 3,
+      "2026-04": 2,
+      "2026-05": 4,
+      "2026-06": 2,
+      "2026-07": 2,
+      "2026-08": 1,
+      "2026-09": 4,
+      "2026-10": 2,
+      "2026-11": 9
+    },
+    "CESC": {
+      "2025-11": 0,
+      "2025-12": 2,
+      "2026-01": 1,
+      "2026-02": 0,
+      "2026-03": 1,
+      "2026-04": 1,
+      "2026-05": 0,
+      "2026-06": 2,
+      "2026-07": 1,
+      "2026-08": 6,
+      "2026-09": 9,
+      "2026-10": 1,
+      "2026-11": 11
+    },
+    "JBCHEPHARM": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 2,
+      "2026-02": 3,
+      "2026-03": 0,
+      "2026-04": 2,
+      "2026-05": 1,
+      "2026-06": 1,
+      "2026-07": 7,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 3,
+      "2026-11": 1
+    },
+    "FSL": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 1,
+      "2026-02": 3,
+      "2026-03": 1,
+      "2026-04": 1,
+      "2026-05": 1,
+      "2026-06": 1,
+      "2026-07": 0,
+      "2026-08": 4,
+      "2026-09": 2,
+      "2026-10": 5,
+      "2026-11": 5
+    },
+    "RELIANCE": {
+      "2025-11": 1,
+      "2025-12": 23,
+      "2026-01": 24,
+      "2026-02": 35,
+      "2026-03": 30,
+      "2026-04": 22,
+      "2026-05": 35,
+      "2026-06": 57,
+      "2026-07": 20,
+      "2026-08": 18,
+      "2026-09": 30,
+      "2026-10": 48,
+      "2026-11": 11
+    },
+    "INFY": {
+      "2025-11": 0,
+      "2025-12": 8,
+      "2026-01": 11,
+      "2026-02": 10,
+      "2026-03": 11,
+      "2026-04": 8,
+      "2026-05": 8,
+      "2026-06": 12,
+      "2026-07": 9,
+      "2026-08": 12,
+      "2026-09": 11,
+      "2026-10": 18,
+      "2026-11": 9
+    },
+    "TCS": {
+      "2025-11": 0,
+      "2025-12": 10,
+      "2026-01": 10,
+      "2026-02": 6,
+      "2026-03": 10,
+      "2026-04": 6,
+      "2026-05": 7,
+      "2026-06": 6,
+      "2026-07": 6,
+      "2026-08": 7,
+      "2026-09": 7,
+      "2026-10": 15,
+      "2026-11": 10
+    },
+    "HDFCBANK": {
+      "2025-11": 0,
+      "2025-12": 2,
+      "2026-01": 8,
+      "2026-02": 7,
+      "2026-03": 7,
+      "2026-04": 10,
+      "2026-05": 4,
+      "2026-06": 8,
+      "2026-07": 15,
+      "2026-08": 21,
+      "2026-09": 18,
+      "2026-10": 23,
+      "2026-11": 21
+    },
+    "ICICIBANK": {
+      "2025-11": 0,
+      "2025-12": 4,
+      "2026-01": 1,
+      "2026-02": 4,
+      "2026-03": 4,
+      "2026-04": 3,
+      "2026-05": 1,
+      "2026-06": 7,
+      "2026-07": 6,
+      "2026-08": 9,
+      "2026-09": 9,
+      "2026-10": 10,
+      "2026-11": 13
+    },
+    "SBIN": {
+      "2025-11": 1,
+      "2025-12": 65,
+      "2026-01": 9,
+      "2026-02": 25,
+      "2026-03": 64,
+      "2026-04": 19,
+      "2026-05": 19,
+      "2026-06": 17,
+      "2026-07": 26,
+      "2026-08": 99,
+      "2026-09": 33,
+      "2026-10": 82,
+      "2026-11": 55
+    },
+    "TATAPOWER": {
+      "2025-11": 0,
+      "2025-12": 7,
+      "2026-01": 7,
+      "2026-02": 5,
+      "2026-03": 1,
+      "2026-04": 4,
+      "2026-05": 9,
+      "2026-06": 8,
+      "2026-07": 9,
+      "2026-08": 7,
+      "2026-09": 7,
+      "2026-10": 8,
+      "2026-11": 23
+    },
+    "TATAMOTORS": {
+      "2025-11": 0,
+      "2025-12": 3,
+      "2026-01": 5,
+      "2026-02": 6,
+      "2026-03": 9,
+      "2026-04": 6,
+      "2026-05": 9,
+      "2026-06": 10,
+      "2026-07": 5,
+      "2026-08": 8,
+      "2026-09": 16,
+      "2026-10": 14,
+      "2026-11": 16
+    },
+    "TATASTEEL": {
+      "2025-11": 0,
+      "2025-12": 9,
+      "2026-01": 9,
+      "2026-02": 9,
+      "2026-03": 7,
+      "2026-04": 9,
+      "2026-05": 6,
+      "2026-06": 8,
+      "2026-07": 8,
+      "2026-08": 18,
+      "2026-09": 8,
+      "2026-10": 10,
+      "2026-11": 29
+    },
+    "WIPRO": {
+      "2025-11": 0,
+      "2025-12": 8,
+      "2026-01": 12,
+      "2026-02": 5,
+      "2026-03": 10,
+      "2026-04": 12,
+      "2026-05": 10,
+      "2026-06": 12,
+      "2026-07": 9,
+      "2026-08": 9,
+      "2026-09": 6,
+      "2026-10": 13,
+      "2026-11": 13
+    },
+    "AXISBANK": {
+      "2025-11": 0,
+      "2025-12": 3,
+      "2026-01": 0,
+      "2026-02": 9,
+      "2026-03": 3,
+      "2026-04": 6,
+      "2026-05": 1,
+      "2026-06": 4,
+      "2026-07": 9,
+      "2026-08": 9,
+      "2026-09": 11,
+      "2026-10": 10,
+      "2026-11": 17
+    },
+    "BAJFINANCE": {
+      "2025-11": 0,
+      "2025-12": 5,
+      "2026-01": 3,
+      "2026-02": 3,
+      "2026-03": 1,
+      "2026-04": 4,
+      "2026-05": 1,
+      "2026-06": 6,
+      "2026-07": 8,
+      "2026-08": 10,
+      "2026-09": 9,
+      "2026-10": 10,
+      "2026-11": 12
+    },
+    "ADANIENT": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 4,
+      "2026-02": 6,
+      "2026-03": 4,
+      "2026-04": 1,
+      "2026-05": 6,
+      "2026-06": 1,
+      "2026-07": 12,
+      "2026-08": 8,
+      "2026-09": 9,
+      "2026-10": 15,
+      "2026-11": 16
+    },
+    "ADANIPORTS": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 1,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 2
+    },
+    "ADANIGREEN": {
+      "2025-11": 0,
+      "2025-12": 7,
+      "2026-01": 4,
+      "2026-02": 5,
+      "2026-03": 4,
+      "2026-04": 11,
+      "2026-05": 8,
+      "2026-06": 4,
+      "2026-07": 11,
+      "2026-08": 12,
+      "2026-09": 6,
+      "2026-10": 12,
+      "2026-11": 20
+    },
+    "ADANIPOWER": {
+      "2025-11": 0,
+      "2025-12": 1,
+      "2026-01": 5,
+      "2026-02": 4,
+      "2026-03": 8,
+      "2026-04": 8,
+      "2026-05": 5,
+      "2026-06": 3,
+      "2026-07": 8,
+      "2026-08": 9,
+      "2026-09": 19,
+      "2026-10": 22,
+      "2026-11": 18
+    },
+    "LT": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 2,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 1,
+      "2026-05": 0,
+      "2026-06": 1,
+      "2026-07": 1,
+      "2026-08": 6,
+      "2026-09": 2,
+      "2026-10": 6,
+      "2026-11": 8
+    },
+    "SUNPHARMA": {
+      "2025-11": 0,
+      "2025-12": 3,
+      "2026-01": 4,
+      "2026-02": 8,
+      "2026-03": 8,
+      "2026-04": 12,
+      "2026-05": 3,
+      "2026-06": 3,
+      "2026-07": 2,
+      "2026-08": 6,
+      "2026-09": 10,
+      "2026-10": 9,
+      "2026-11": 11
+    },
+    "HINDUNILVR": {
+      "2025-11": 0,
+      "2025-12": 5,
+      "2026-01": 5,
+      "2026-02": 8,
+      "2026-03": 7,
+      "2026-04": 4,
+      "2026-05": 3,
+      "2026-06": 9,
+      "2026-07": 6,
+      "2026-08": 4,
+      "2026-09": 7,
+      "2026-10": 7,
+      "2026-11": 10
+    },
+    "ITC": {
+      "2025-11": 0,
+      "2025-12": 8,
+      "2026-01": 13,
+      "2026-02": 13,
+      "2026-03": 5,
+      "2026-04": 9,
+      "2026-05": 13,
+      "2026-06": 10,
+      "2026-07": 14,
+      "2026-08": 32,
+      "2026-09": 16,
+      "2026-10": 9,
+      "2026-11": 21
+    },
+    "KOTAKBANK": {
+      "2025-11": 0,
+      "2025-12": 1,
+      "2026-01": 5,
+      "2026-02": 2,
+      "2026-03": 8,
+      "2026-04": 1,
+      "2026-05": 3,
+      "2026-06": 5,
+      "2026-07": 8,
+      "2026-08": 6,
+      "2026-09": 5,
+      "2026-10": 10,
+      "2026-11": 11
+    },
+    "BHARTIARTL": {
+      "2025-11": 0,
+      "2025-12": 1,
+      "2026-01": 4,
+      "2026-02": 5,
+      "2026-03": 2,
+      "2026-04": 4,
+      "2026-05": 6,
+      "2026-06": 10,
+      "2026-07": 4,
+      "2026-08": 12,
+      "2026-09": 8,
+      "2026-10": 7,
+      "2026-11": 19
+    },
+    "ZOMATO": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 1,
+      "2026-02": 0,
+      "2026-03": 1,
+      "2026-04": 2,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 3,
+      "2026-08": 4,
+      "2026-09": 2,
+      "2026-10": 1,
+      "2026-11": 0
+    },
+    "PAYTM": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 1,
+      "2026-02": 1,
+      "2026-03": 3,
+      "2026-04": 1,
+      "2026-05": 3,
+      "2026-06": 0,
+      "2026-07": 3,
+      "2026-08": 6,
+      "2026-09": 2,
+      "2026-10": 4,
+      "2026-11": 10
+    },
+    "NYKAA": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 1,
+      "2026-02": 3,
+      "2026-03": 0,
+      "2026-04": 1,
+      "2026-05": 2,
+      "2026-06": 2,
+      "2026-07": 4,
+      "2026-08": 4,
+      "2026-09": 1,
+      "2026-10": 4,
+      "2026-11": 11
+    },
+    "DMART": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 8,
+      "2026-02": 0,
+      "2026-03": 2,
+      "2026-04": 7,
+      "2026-05": 6,
+      "2026-06": 8,
+      "2026-07": 10,
+      "2026-08": 9,
+      "2026-09": 9,
+      "2026-10": 10,
+      "2026-11": 9
+    },
+    "ONGC": {
+      "2025-11": 0,
+      "2025-12": 3,
+      "2026-01": 13,
+      "2026-02": 4,
+      "2026-03": 6,
+      "2026-04": 7,
+      "2026-05": 2,
+      "2026-06": 6,
+      "2026-07": 11,
+      "2026-08": 24,
+      "2026-09": 16,
+      "2026-10": 16,
+      "2026-11": 30
+    },
+    "POWERGRID": {
+      "2025-11": 1,
+      "2025-12": 12,
+      "2026-01": 11,
+      "2026-02": 15,
+      "2026-03": 10,
+      "2026-04": 14,
+      "2026-05": 8,
+      "2026-06": 17,
+      "2026-07": 14,
+      "2026-08": 19,
+      "2026-09": 17,
+      "2026-10": 57,
+      "2026-11": 76
+    },
+    "NTPC": {
+      "2025-11": 1,
+      "2025-12": 7,
+      "2026-01": 10,
+      "2026-02": 8,
+      "2026-03": 9,
+      "2026-04": 16,
+      "2026-05": 16,
+      "2026-06": 12,
+      "2026-07": 17,
+      "2026-08": 16,
+      "2026-09": 20,
+      "2026-10": 7,
+      "2026-11": 28
+    },
+    "COALINDIA": {
+      "2025-11": 0,
+      "2025-12": 33,
+      "2026-01": 40,
+      "2026-02": 13,
+      "2026-03": 25,
+      "2026-04": 23,
+      "2026-05": 59,
+      "2026-06": 43,
+      "2026-07": 64,
+      "2026-08": 17,
+      "2026-09": 18,
+      "2026-10": 32,
+      "2026-11": 82
+    },
+    "BPCL": {
+      "2025-11": 1,
+      "2025-12": 3,
+      "2026-01": 16,
+      "2026-02": 11,
+      "2026-03": 31,
+      "2026-04": 21,
+      "2026-05": 13,
+      "2026-06": 13,
+      "2026-07": 16,
+      "2026-08": 13,
+      "2026-09": 12,
+      "2026-10": 22,
+      "2026-11": 18
+    },
+    "IOC": {
+      "2025-11": 1,
+      "2025-12": 3,
+      "2026-01": 7,
+      "2026-02": 7,
+      "2026-03": 7,
+      "2026-04": 9,
+      "2026-05": 6,
+      "2026-06": 5,
+      "2026-07": 8,
+      "2026-08": 13,
+      "2026-09": 8,
+      "2026-10": 14,
+      "2026-11": 16
+    },
+    "HCLTECH": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 2,
+      "2026-02": 1,
+      "2026-03": 1,
+      "2026-04": 4,
+      "2026-05": 0,
+      "2026-06": 2,
+      "2026-07": 4,
+      "2026-08": 4,
+      "2026-09": 5,
+      "2026-10": 9,
+      "2026-11": 4
+    },
+    "TECHM": {
+      "2025-11": 0,
+      "2025-12": 2,
+      "2026-01": 4,
+      "2026-02": 2,
+      "2026-03": 5,
+      "2026-04": 3,
+      "2026-05": 1,
+      "2026-06": 3,
+      "2026-07": 3,
+      "2026-08": 8,
+      "2026-09": 4,
+      "2026-10": 12,
+      "2026-11": 13
+    },
+    "DRREDDY": {
+      "2025-11": 0,
+      "2025-12": 3,
+      "2026-01": 0,
+      "2026-02": 1,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 2,
+      "2026-08": 0,
+      "2026-09": 1,
+      "2026-10": 3,
+      "2026-11": 2
+    },
+    "CIPLA": {
+      "2025-11": 0,
+      "2025-12": 9,
+      "2026-01": 6,
+      "2026-02": 6,
+      "2026-03": 5,
+      "2026-04": 3,
+      "2026-05": 0,
+      "2026-06": 4,
+      "2026-07": 7,
+      "2026-08": 11,
+      "2026-09": 5,
+      "2026-10": 8,
+      "2026-11": 11
+    },
+    "DIVISLAB": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 1,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 1,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 2
+    },
+    "MARUTI": {
+      "2025-11": 0,
+      "2025-12": 23,
+      "2026-01": 35,
+      "2026-02": 36,
+      "2026-03": 3,
+      "2026-04": 30,
+      "2026-05": 43,
+      "2026-06": 30,
+      "2026-07": 48,
+      "2026-08": 20,
+      "2026-09": 56,
+      "2026-10": 36,
+      "2026-11": 37
+    },
+    "M&M": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 1,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 1,
+      "2026-08": 0,
+      "2026-09": 4,
+      "2026-10": 0,
+      "2026-11": 3
+    },
+    "HEROMOTOCO": {
+      "2025-11": 0,
+      "2025-12": 1,
+      "2026-01": 0,
+      "2026-02": 3,
+      "2026-03": 1,
+      "2026-04": 0,
+      "2026-05": 5,
+      "2026-06": 2,
+      "2026-07": 5,
+      "2026-08": 7,
+      "2026-09": 5,
+      "2026-10": 7,
+      "2026-11": 10
+    },
+    "BAJAJ-AUTO": {
+      "2025-11": 0,
+      "2025-12": 3,
+      "2026-01": 5,
+      "2026-02": 2,
+      "2026-03": 3,
+      "2026-04": 2,
+      "2026-05": 6,
+      "2026-06": 10,
+      "2026-07": 2,
+      "2026-08": 0,
+      "2026-09": 1,
+      "2026-10": 8,
+      "2026-11": 9
+    },
+    "ULTRACEMCO": {
+      "2025-11": 0,
+      "2025-12": 1,
+      "2026-01": 7,
+      "2026-02": 4,
+      "2026-03": 4,
+      "2026-04": 6,
+      "2026-05": 3,
+      "2026-06": 5,
+      "2026-07": 6,
+      "2026-08": 5,
+      "2026-09": 6,
+      "2026-10": 9,
+      "2026-11": 9
+    },
+    "GRASIM": {
+      "2025-11": 0,
+      "2025-12": 2,
+      "2026-01": 4,
+      "2026-02": 5,
+      "2026-03": 1,
+      "2026-04": 4,
+      "2026-05": 7,
+      "2026-06": 6,
+      "2026-07": 3,
+      "2026-08": 6,
+      "2026-09": 5,
+      "2026-10": 4,
+      "2026-11": 9
+    },
+    "VEDL": {
+      "2025-11": 1,
+      "2025-12": 18,
+      "2026-01": 15,
+      "2026-02": 13,
+      "2026-03": 15,
+      "2026-04": 37,
+      "2026-05": 14,
+      "2026-06": 24,
+      "2026-07": 22,
+      "2026-08": 12,
+      "2026-09": 15,
+      "2026-10": 15,
+      "2026-11": 9
+    },
+    "JSWSTEEL": {
+      "2025-11": 0,
+      "2025-12": 7,
+      "2026-01": 4,
+      "2026-02": 3,
+      "2026-03": 4,
+      "2026-04": 11,
+      "2026-05": 10,
+      "2026-06": 3,
+      "2026-07": 7,
+      "2026-08": 6,
+      "2026-09": 3,
+      "2026-10": 11,
+      "2026-11": 14
+    },
+    "HINDALCO": {
+      "2025-11": 0,
+      "2025-12": 2,
+      "2026-01": 5,
+      "2026-02": 9,
+      "2026-03": 4,
+      "2026-04": 2,
+      "2026-05": 6,
+      "2026-06": 6,
+      "2026-07": 3,
+      "2026-08": 11,
+      "2026-09": 7,
+      "2026-10": 5,
+      "2026-11": 11
+    },
+    "INDUSINDBK": {
+      "2025-11": 0,
+      "2025-12": 4,
+      "2026-01": 7,
+      "2026-02": 2,
+      "2026-03": 3,
+      "2026-04": 3,
+      "2026-05": 3,
+      "2026-06": 2,
+      "2026-07": 2,
+      "2026-08": 7,
+      "2026-09": 7,
+      "2026-10": 9,
+      "2026-11": 11
+    },
+    "BANKBARODA": {
+      "2025-11": 0,
+      "2025-12": 15,
+      "2026-01": 6,
+      "2026-02": 47,
+      "2026-03": 35,
+      "2026-04": 25,
+      "2026-05": 38,
+      "2026-06": 10,
+      "2026-07": 61,
+      "2026-08": 21,
+      "2026-09": 18,
+      "2026-10": 40,
+      "2026-11": 62
+    },
+    "PNB": {
+      "2025-11": 0,
+      "2025-12": 20,
+      "2026-01": 22,
+      "2026-02": 6,
+      "2026-03": 9,
+      "2026-04": 18,
+      "2026-05": 14,
+      "2026-06": 9,
+      "2026-07": 34,
+      "2026-08": 25,
+      "2026-09": 13,
+      "2026-10": 24,
+      "2026-11": 49
+    },
+    "VARANIUM": {
+      "2025-11": 0,
+      "2025-12": 0,
+      "2026-01": 0,
+      "2026-02": 0,
+      "2026-03": 0,
+      "2026-04": 0,
+      "2026-05": 0,
+      "2026-06": 0,
+      "2026-07": 0,
+      "2026-08": 0,
+      "2026-09": 0,
+      "2026-10": 0,
+      "2026-11": 0
+    },
+    "IRCTC": {
+      "2025-11": 0,
+      "2025-12": 5,
+      "2026-01": 1,
+      "2026-02": 6,
+      "2026-03": 2,
+      "2026-04": 2,
+      "2026-05": 6,
+      "2026-06": 4,
+      "2026-07": 5,
+      "2026-08": 6,
+      "2026-09": 10,
+      "2026-10": 3,
+      "2026-11": 12
+    },
+    "SUZLON": {
+      "2025-11": 0,
+      "2025-12": 10,
+      "2026-01": 9,
+      "2026-02": 12,
+      "2026-03": 10,
+      "2026-04": 14,
+      "2026-05": 14,
+      "2026-06": 21,
+      "2026-07": 14,
+      "2026-08": 13,
+      "2026-09": 12,
+      "2026-10": 17,
+      "2026-11": 7
+    }
+  },
+  "missing_months_per_company": {
+    "CLOUD": [
+      "2025-11",
+      "2025-12",
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-09",
+      "2026-10",
+      "2026-11"
+    ],
+    "ASRL": [
+      "2025-11",
+      "2025-12",
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11"
+    ],
+    "TRAFIKSOL": [
+      "2025-11",
+      "2025-12",
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-09",
+      "2026-10",
+      "2026-11"
+    ],
+    "AFCOM": [
+      "2025-11",
+      "2025-12",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-06",
+      "2026-07"
+    ],
+    "DRONACHRYA": [
+      "2025-11",
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10"
+    ],
+    "BAHETI": [
+      "2025-11",
+      "2025-12",
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-05",
+      "2026-08",
+      "2026-09"
+    ],
+    "BASILIC": [
+      "2025-11",
+      "2025-12",
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10"
+    ],
+    "EXHICON": [
+      "2025-11",
+      "2026-06",
+      "2026-08",
+      "2026-10"
+    ],
+    "CDSL": [
+      "2025-11"
+    ],
+    "IEX": [
+      "2025-11"
+    ],
+    "RITES": [
+      "2025-11"
+    ],
+    "REDINGTON": [
+      "2025-11"
+    ],
+    "TANLA": [
+      "2025-11",
+      "2025-12",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06"
+    ],
+    "ROUTE": [
+      "2025-11",
+      "2025-12",
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-06"
+    ],
+    "BLS": [
+      "2025-11",
+      "2025-12",
+      "2026-01",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07"
+    ],
+    "HFCL": [
+      "2025-11",
+      "2025-12"
+    ],
+    "TRIDENT": [
+      "2025-11",
+      "2025-12"
+    ],
+    "CESC": [
+      "2025-11",
+      "2026-02",
+      "2026-05"
+    ],
+    "JBCHEPHARM": [
+      "2025-11",
+      "2025-12",
+      "2026-03",
+      "2026-08",
+      "2026-09"
+    ],
+    "FSL": [
+      "2025-11",
+      "2025-12",
+      "2026-07"
+    ],
+    "RELIANCE": [],
+    "INFY": [
+      "2025-11"
+    ],
+    "TCS": [
+      "2025-11"
+    ],
+    "HDFCBANK": [
+      "2025-11"
+    ],
+    "ICICIBANK": [
+      "2025-11"
+    ],
+    "SBIN": [],
+    "TATAPOWER": [
+      "2025-11"
+    ],
+    "TATAMOTORS": [
+      "2025-11"
+    ],
+    "TATASTEEL": [
+      "2025-11"
+    ],
+    "WIPRO": [
+      "2025-11"
+    ],
+    "AXISBANK": [
+      "2025-11",
+      "2026-01"
+    ],
+    "BAJFINANCE": [
+      "2025-11"
+    ],
+    "ADANIENT": [
+      "2025-11",
+      "2025-12"
+    ],
+    "ADANIPORTS": [
+      "2025-11",
+      "2025-12",
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-09",
+      "2026-10"
+    ],
+    "ADANIGREEN": [
+      "2025-11"
+    ],
+    "ADANIPOWER": [
+      "2025-11"
+    ],
+    "LT": [
+      "2025-11",
+      "2025-12",
+      "2026-02",
+      "2026-03",
+      "2026-05"
+    ],
+    "SUNPHARMA": [
+      "2025-11"
+    ],
+    "HINDUNILVR": [
+      "2025-11"
+    ],
+    "ITC": [
+      "2025-11"
+    ],
+    "KOTAKBANK": [
+      "2025-11"
+    ],
+    "BHARTIARTL": [
+      "2025-11"
+    ],
+    "ZOMATO": [
+      "2025-11",
+      "2025-12",
+      "2026-02",
+      "2026-05",
+      "2026-06",
+      "2026-11"
+    ],
+    "PAYTM": [
+      "2025-11",
+      "2025-12",
+      "2026-06"
+    ],
+    "NYKAA": [
+      "2025-11",
+      "2025-12",
+      "2026-03"
+    ],
+    "DMART": [
+      "2025-11",
+      "2025-12",
+      "2026-02"
+    ],
+    "ONGC": [
+      "2025-11"
+    ],
+    "POWERGRID": [],
+    "NTPC": [],
+    "COALINDIA": [
+      "2025-11"
+    ],
+    "BPCL": [],
+    "IOC": [],
+    "HCLTECH": [
+      "2025-11",
+      "2025-12",
+      "2026-05"
+    ],
+    "TECHM": [
+      "2025-11"
+    ],
+    "DRREDDY": [
+      "2025-11",
+      "2026-01",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-08"
+    ],
+    "CIPLA": [
+      "2025-11",
+      "2026-05"
+    ],
+    "DIVISLAB": [
+      "2025-11",
+      "2025-12",
+      "2026-01",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-08",
+      "2026-09",
+      "2026-10"
+    ],
+    "MARUTI": [
+      "2025-11"
+    ],
+    "M&M": [
+      "2025-11",
+      "2025-12",
+      "2026-01",
+      "2026-02",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-08",
+      "2026-10"
+    ],
+    "HEROMOTOCO": [
+      "2025-11",
+      "2026-01",
+      "2026-04"
+    ],
+    "BAJAJ-AUTO": [
+      "2025-11",
+      "2026-08"
+    ],
+    "ULTRACEMCO": [
+      "2025-11"
+    ],
+    "GRASIM": [
+      "2025-11"
+    ],
+    "VEDL": [],
+    "JSWSTEEL": [
+      "2025-11"
+    ],
+    "HINDALCO": [
+      "2025-11"
+    ],
+    "INDUSINDBK": [
+      "2025-11"
+    ],
+    "BANKBARODA": [
+      "2025-11"
+    ],
+    "PNB": [
+      "2025-11"
+    ],
+    "VARANIUM": [
+      "2025-11",
+      "2025-12",
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11"
+    ],
+    "IRCTC": [
+      "2025-11"
+    ],
+    "SUZLON": [
+      "2025-11"
+    ]
+  },
+  "coverage_note": "Google News RSS supports after:/before: operators and provided the best date range. Yahoo Finance RSS returns only recent items (~3 months) with no date filter. GDELT supports date ranges but enforces strict rate limits (1 req/5 s). Actual coverage depends on each company's news prominence."
+}
