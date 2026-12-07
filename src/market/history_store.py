@@ -115,7 +115,7 @@ def _nse_bhavcopy(path: Path) -> pd.DataFrame:
     ticker_col = _first_existing(df, ["TckrSymb", "Symbol"])
     series_col = _first_existing(df, ["SctySrs", "Series"])
     isin_col = _first_existing(df, ["ISIN"])
-    date = _date_from_columns(df, ["TradDt", "Date", "DATE1"])
+    date = _date_from_columns(df, ["TradDt", "Date", "DATE1", "TIMESTAMP"])
 
     if ticker_col is None:
         return pd.DataFrame(columns=CANONICAL_COLUMNS)
@@ -137,8 +137,8 @@ def _nse_bhavcopy(path: Path) -> pd.DataFrame:
         "high": ["HghPric", "HIGH_PRICE", "High"],
         "low": ["LwPric", "LOW_PRICE", "Low"],
         "close": ["ClsPric", "CLOSE_PRICE", "Close"],
-        "previous_close": ["PrvsClsgPric", "PREV_CLOSE", "Previous Close"],
-        "volume": ["TtlTradgVol", "TTL_TRD_QNTY", "Volume"],
+        "previous_close": ["PrvsClsgPric", "PREV_CLOSE", "Previous Close", "PREVCLOSE"],
+        "volume": ["TtlTradgVol", "TTL_TRD_QNTY", "Volume", "TOTTRDQTY"],
     }
 
     for target, names in mapping.items():
@@ -203,17 +203,21 @@ def _bse_bhavcopy(path: Path) -> pd.DataFrame:
     df = _read_csv(path)
 
     ticker_col = _first_existing(df, ["TckrSymb", "Ticker"])
-    code_col = _first_existing(df, ["FinInstrmId", "SCRIP CODE", "Security Code"])
-    series_col = _first_existing(df, ["SctySrs", "Series"])
+    code_col = _first_existing(df, ["FinInstrmId", "SCRIP CODE", "Security Code", "SC_CODE"])
+    series_col = _first_existing(df, ["SctySrs", "Series", "SC_GROUP"])
     isin_col = _first_existing(df, ["ISIN"])
 
     if ticker_col is None and code_col is None:
         return pd.DataFrame(columns=CANONICAL_COLUMNS)
 
     date = _date_from_columns(df, ["TradDt", "BizDt", "DATE"])
+    legacy_filename = re.fullmatch(r"EQ(\d{2})(\d{2})(\d{2})\.CSV", path.name, re.IGNORECASE)
+    if legacy_filename and _first_existing(df, ["TradDt", "BizDt", "DATE"]) is None:
+        day, month, year = map(int, legacy_filename.groups())
+        date = pd.Series(pd.Timestamp(2000 + year, month, day), index=df.index)
 
     if series_col is not None:
-        series_upper = df[series_col].astype(str).str.upper()
+        series_upper = df[series_col].astype(str).str.strip().str.upper()
         keep = series_upper.isin(["A", "B", "T", "X", "XT", "Z", "M", "F", "EQ", ""])
         df = df[keep].copy()
         date = date.loc[df.index]
@@ -228,6 +232,8 @@ def _bse_bhavcopy(path: Path) -> pd.DataFrame:
         df[code_col].astype(str).str.extract(r"(\d+)", expand=False)
         if code_col else pd.NA
     )
+    if legacy_filename and ticker_col is None:
+        out["ticker"] = out["bse_code"]
     out["isin"] = df[isin_col].astype(str).str.strip() if isin_col else pd.NA
     out["trade_date"] = date
     out["series"] = df[series_col].astype(str).str.strip() if series_col else pd.NA
@@ -237,8 +243,8 @@ def _bse_bhavcopy(path: Path) -> pd.DataFrame:
         "high": ["HghPric", "HIGH_PRICE", "High"],
         "low": ["LwPric", "LOW_PRICE", "Low"],
         "close": ["ClsPric", "CLOSE_PRICE", "Close"],
-        "previous_close": ["PrvsClsgPric", "PREV_CLOSE", "Previous Close"],
-        "volume": ["TtlTradgVol", "TTL_TRD_QNTY", "Volume"],
+        "previous_close": ["PrvsClsgPric", "PREV_CLOSE", "Previous Close", "PREVCLOSE"],
+        "volume": ["TtlTradgVol", "TTL_TRD_QNTY", "Volume", "NO_OF_SHRS"],
     }
 
     for target, names in mapping.items():
@@ -405,12 +411,17 @@ def build_market_history(
         for p in nse_bhav
         if "BhavCopy_NSE_CM" in p.name
         or "bhavcopy" in p.name.lower()
+        or re.fullmatch(r"cm\d{2}[A-Z]{3}\d{4}bhav\.csv", p.name, re.IGNORECASE)
     ]
     nse_delivery = sorted(nse_root.glob("sec_bhavdata_full_*.csv"))
     nse_priceband = sorted(nse_root.glob("sec_list_*.csv"))
 
     bse_bhav = (
-        sorted(bse_root.glob("BhavCopy_BSE_CM_*.CSV"))
+        sorted(
+            path for path in bse_root.glob("*.CSV")
+            if path.name.startswith("BhavCopy_BSE_CM_")
+            or re.fullmatch(r"EQ\d{6}\.CSV", path.name, re.IGNORECASE)
+        )
         if bse_root.exists()
         else []
     )

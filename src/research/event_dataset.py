@@ -150,8 +150,14 @@ def validate_event(event: Mapping[str, Any]) -> list[DatasetIssue]:
         issues.append(_issue(event, "event_window", "end_at cannot be earlier than start_at"))
 
     cutoff = _timestamp(event, event.get("prediction_cutoff_at"), "prediction_cutoff_at", issues)
-    if event_start and cutoff and cutoff < event_start:
-        issues.append(_issue(event, "prediction_cutoff_at", "cannot be before event_window.start_at"))
+    task = event.get("task", "event_detection")
+    if task not in ("event_detection", "onset_forecast"):
+        issues.append(_issue(event, "task", "must be event_detection or onset_forecast"))
+    if event_start and cutoff:
+        if task == "onset_forecast" and cutoff >= event_start:
+            issues.append(_issue(event, "prediction_cutoff_at", "onset forecast cutoff must precede event_window.start_at"))
+        if task == "event_detection" and cutoff < event_start:
+            issues.append(_issue(event, "prediction_cutoff_at", "cannot be before event_window.start_at"))
 
     feature_windows = _as_mapping(event.get("feature_windows"))
     if feature_windows is None:
