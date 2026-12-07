@@ -17,6 +17,7 @@ import {
   ChevronRight,
   MessageSquare,
   Bell,
+  FlaskConical,
 } from "lucide-react";
 import CommandPalette from "./CommandPalette";
 import { API } from "@/lib/api";
@@ -36,6 +37,7 @@ const NAV_LINKS = [
   { label: "Campaigns", href: "/campaigns", icon: Users },
   { label: "Surveillance", href: "/surveillance", icon: Activity },
   { label: "Alerts", href: "/watcher", icon: Eye },
+  { label: "Training", href: "/training", icon: FlaskConical },
 ];
 
 function NavbarInner() {
@@ -254,7 +256,7 @@ function NavbarInner() {
             </Link>
 
             {/* Desktop Navigation Links */}
-            <nav className="hidden md:flex items-center gap-0.5 pl-2">
+            <nav className="hidden xl:flex items-center gap-0.5 pl-2">
               {NAV_LINKS.map((item) => {
                 const Icon = item.icon;
                 const isActive = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
@@ -315,7 +317,7 @@ function NavbarInner() {
               type="button"
               aria-label="Toggle navigation menu"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="md:hidden flex h-8 w-8 items-center justify-center rounded-md border border-white/10 bg-[#0a0e17] text-slate-400 hover:text-white"
+              className="xl:hidden flex h-8 w-8 items-center justify-center rounded-md border border-white/10 bg-[#0a0e17] text-slate-400 hover:text-white"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -324,7 +326,7 @@ function NavbarInner() {
 
         {/* Mobile Dropdown Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="border-t border-white/10 bg-[#070b12] p-4 md:hidden animate-in slide-in-from-top-2">
+          <div className="border-t border-white/10 bg-[#070b12] p-4 xl:hidden animate-in slide-in-from-top-2">
             <div className="space-y-1">
               {NAV_LINKS.map((item) => {
                 const Icon = item.icon;
