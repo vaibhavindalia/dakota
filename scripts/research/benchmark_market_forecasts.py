@@ -61,6 +61,22 @@ def chronological_split(origins):
     return train, validation, test
 
 
+def calendar_split(origins, sessions, validation_start, test_start):
+    """Split at fixed calendar dates, purging training and validation targets that cross a boundary."""
+    first_validation, first_test = np.searchsorted(sessions, (validation_start, test_start))
+    train = origins + HORIZON < first_validation
+    validation = (origins >= first_validation) & (origins + HORIZON < first_test)
+    test = origins >= first_test
+    if not all(mask.any() for mask in (train, validation, test)):
+        raise ValueError("Each calendar split needs complete windows after purging")
+    return train, validation, test
+
+
+def combine_manifests(manifests):
+    sessions = [row for manifest in manifests for row in manifest["sessions"]]
+    return {"sessions": sessions}
+
+
 def load_panel(manifest, raw_dir):
     import pandas as pd
 
@@ -92,7 +108,7 @@ def fuse_ridge(model):
     return weights, offset
 
 
-def run(manifest, raw_dir, model_path):
+def run(manifest, raw_dir, model_path, validation_start=None, test_start=None, candidate_names=None):
     from joblib import dump
     import sklearn
     from sklearn.compose import TransformedTargetRegressor
@@ -107,7 +123,10 @@ def run(manifest, raw_dir, model_path):
     start = perf_counter()
     dates, close, volume = load_panel(manifest, raw_dir)
     x, y, origins = make_windows(close, volume)
-    train, validation, test = chronological_split(origins)
+    if validation_start is None:
+        train, validation, test = chronological_split(origins)
+    else:
+        train, validation, test = calendar_split(origins, dates, validation_start, test_start)
     preprocessing_seconds = perf_counter() - start
     candidates = {
         "ridge_1": Ridge(alpha=1),
@@ -117,6 +136,8 @@ def run(manifest, raw_dir, model_path):
         )),
         "mlp_32": MLPRegressor(hidden_layer_sizes=(32,), batch_size=512, max_iter=80, random_state=42),
     }
+    if candidate_names:
+        candidates = {name: candidates[name] for name in candidate_names}
 
     def measure_mae(actual, prediction):
         return np.abs(actual - prediction).mean(axis=0)
@@ -204,14 +225,28 @@ def run(manifest, raw_dir, model_path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--manifest", type=Path, nargs="+", required=True)
     parser.add_argument("--raw-dir", type=Path, default=Path("data/raw/bse"))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--model-out", type=Path, required=True)
+    parser.add_argument("--validation-start", help="First validation session (ISO date); default uses fractional split")
+    parser.add_argument("--test-start", help="First test session (ISO date); required with --validation-start")
+    parser.add_argument(
+        "--candidates", nargs="+", choices=("ridge_1", "ridge_100", "boosted_trees", "mlp_32"),
+        help="Models to fit; both ridges are required for the fused-ridge artifact",
+    )
     args = parser.parse_args()
-    manifest = args.manifest.read_bytes()
-    result = run(json.loads(manifest), args.raw_dir, args.model_out)
-    result["input_manifest_normalized_sha256"] = sha256(manifest.replace(b"\r\n", b"\n")).hexdigest()
+    if (args.validation_start is None) != (args.test_start is None):
+        parser.error("--validation-start and --test-start must be given together")
+    if args.candidates and not {"ridge_1", "ridge_100"}.issubset(args.candidates):
+        parser.error("--candidates must include ridge_1 and ridge_100")
+    manifests = [path.read_bytes() for path in args.manifest]
+    result = run(
+        combine_manifests(json.loads(payload) for payload in manifests), args.raw_dir, args.model_out,
+        args.validation_start, args.test_start, args.candidates,
+    )
+    hashes = [sha256(payload.replace(b"\r\n", b"\n")).hexdigest() for payload in manifests]
+    result["input_manifest_normalized_sha256"] = hashes[0] if len(hashes) == 1 else hashes
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))
 

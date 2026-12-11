@@ -1,0 +1,2990 @@
+{
+  "schema_version": "1.0",
+  "scope": "validation and sealed test block for the scaled Informer study",
+  "exchange": "BSE",
+  "sessions": [
+    {
+      "session": "2022-07-01",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ010722_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:02.343082+00:00",
+      "rows": 3661,
+      "archive_sha256": "5ae29f70595e0dd12b3dff4859dfd7983e8ac24c7fd97e5eba49d4ee06d4e117",
+      "csv_sha256": "59f27cc33fc1fc505dd5442885d4ed638a163f8e166afe0ac978db99dfbb443a"
+    },
+    {
+      "session": "2022-07-04",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ040722_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:02.974843+00:00",
+      "rows": 3823,
+      "archive_sha256": "1e9383ac5afba3e521771b131ddf6ba3b2cd8381d3f1cb413b4bd10edb255890",
+      "csv_sha256": "dbdb12f9fa5b8ba721bbf33b5eefd1de3e4b4bf82aa6b7625e2c9b97cdfedc91"
+    },
+    {
+      "session": "2022-07-05",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ050722_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:03.615194+00:00",
+      "rows": 3688,
+      "archive_sha256": "e086ff753327fe4b07125cc7637dc648029b98fec62e97333c0f7e061a6a24b9",
+      "csv_sha256": "997ddd81829ad79629cf2a442de6c07ad12d1cac8063a84c5b5eac57928f4133"
+    },
+    {
+      "session": "2022-07-06",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ060722_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:04.088405+00:00",
+      "rows": 3676,
+      "archive_sha256": "1ef4072ce466b65d8608c177a7f3aa7f3d6bb6c287ea86815323606ec18bc233",
+      "csv_sha256": "92ecd82e15d6d6f4a1223ecd18dbba518e66a2f42d7c921ef0105d66ff19ffb4"
+    },
+    {
+      "session": "2022-07-07",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ070722_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:04.591154+00:00",
+      "rows": 3722,
+      "archive_sha256": "8b9c3179ebea642975bfe4c72d67041057554af4e17c92b6dee4275cc23bbb85",
+      "csv_sha256": "15bf2f68806afdbd40ca3dcbbd63f2e4fc81037c078f05449335206962ab4277"
+    },
+    {
+      "session": "2022-07-08",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ080722_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:05.120026+00:00",
+      "rows": 3691,
+      "archive_sha256": "759afbe90f72edaf9926b9c28a342f456f3cc6026d43495dfbd2fd5a8eab6d71",
+      "csv_sha256": "e15ac45f5525fc9b4ce88fff6e06633729ef43dfc927fb36539cf6a8bf915b88"
+    },
+    {
+      "session": "2022-07-11",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ110722_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:05.565448+00:00",
+      "rows": 3799,
+      "archive_sha256": "b2f0613c0779d36f38d28b0a534c75cece99487d695475b1d5e60d6ad80cbb64",
+      "csv_sha256": "fe813a2a1bed45b12914f889d89f3c93a5af1eb731e16a64bc94976ec6f59592"
+    },
+    {
+      "session": "2022-07-12",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ120722_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:06.151980+00:00",
+      "rows": 3703,
+      "archive_sha256": "d2234f24eb443ce2ebafcac440d4f1bac9328adb0fdb621a8742c0e100249cba",
+      "csv_sha256": "494c621ca627c442c372d91fa1b6d8f81254399f285365c14153d83ad57d2c8d"
+    },
+    {
+      "session": "2022-07-13",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ130722_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:06.805984+00:00",
+      "rows": 3697,
+      "archive_sha256": "c82ff16f0481219902cfa87b6e56deb2c35a03f02133f183f8eeb8cd6e8abafd",
+      "csv_sha256": "7eb768780685fc3d2a7dcbe9f9435dc469ce2961d5badbb04254266cd2b14f89"
+    },
+    {
+      "session": "2022-07-14",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ140722_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:07.401756+00:00",
+      "rows": 3703,
+      "archive_sha256": "a9ef689548315354ced1ff31ddb352ddd24702a42ad429fba5ba859965641cd1",
+      "csv_sha256": "964c5949ab39d5d101477121ec431b3eef8812f2b768040b64de122377758feb"
+    },
+    {
+      "session": "2022-07-15",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ150722_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:07.857010+00:00",
+      "rows": 3670,
+      "archive_sha256": "a791830f6c6d45123b0edde38ba81059d39573e981660be90a3aae994291b3d9",
+      "csv_sha256": "dce6f929e7e2140d3e7f0c1681a8428ab2a2942fcc2b755ac714fff8f765bbe0"
+    },
+    {
+      "session": "2022-07-18",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ180722_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:08.516797+00:00",
+      "rows": 3859,
+      "archive_sha256": "f41e4cb18aa2a12606597f57b4e7eff1eba6e6e94dce80de3d08262b3c3303b8",
+      "csv_sha256": "07e1933cfc63d6646c608cf6043b2a7049606ddab1939d4b52e436a0cf645962"
+    },
+    {
+      "session": "2022-07-19",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ190722_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:09.043543+00:00",
+      "rows": 3697,
+      "archive_sha256": "c806745e710bab7c5063b50a5b0d34e33e303b3be141b892176ab178060f48e3",
+      "csv_sha256": "2f9cea7bf28c55caa213fd7a4f428db1c8d98553541ae129c4ae2f7c6f4f21af"
+    },
+    {
+      "session": "2022-07-20",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ200722_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:09.673744+00:00",
+      "rows": 3740,
+      "archive_sha256": "46d679e8f728a72c82bec281b661f89893f62f8b23e773214ffd09633b788149",
+      "csv_sha256": "4124b9e02785cd8f7b06727a82791fe807bafdbea36c05e414b003b5806502a1"
+    },
+    {
+      "session": "2022-07-21",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ210722_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:10.247338+00:00",
+      "rows": 3730,
+      "archive_sha256": "8044000eca9ae5ad04151e230646744ec3aee40e12c068bf9fcdfb714772a87c",
+      "csv_sha256": "a8baf9fc1c171f030b61467e389d3c006cb8ba4d434febff21cc581e446c4dfa"
+    },
+    {
+      "session": "2022-07-22",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ220722_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:10.660255+00:00",
+      "rows": 3713,
+      "archive_sha256": "cc1133127acf581237ffcca596ad07bf443678db90b39cb74cc25fd76f66c4d4",
+      "csv_sha256": "114073574c582776e4cafd8dc9ac8d51fde2e7828a39dfeb399fdb2ef7cb8915"
+    },
+    {
+      "session": "2022-07-25",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ250722_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:11.089493+00:00",
+      "rows": 3853,
+      "archive_sha256": "d2f2ad1142e9f047bb585ed498513bc88343cd74ff59cb6ace6acee74a23b6aa",
+      "csv_sha256": "cd5e50cf4bebe0a5684489b6293f35be624fab3eb2f5680b1ae73bc9b229ea29"
+    },
+    {
+      "session": "2022-07-26",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ260722_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:11.619965+00:00",
+      "rows": 3696,
+      "archive_sha256": "92af1a8f0e0aaa1af25671930782078a936cd8b8c1987b97b612e5209c34d8d6",
+      "csv_sha256": "f76c1fec5de559617cc51ec41c7c0d7a657cf3ddddd7087e559f8d9eaf88ecb9"
+    },
+    {
+      "session": "2022-07-27",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ270722_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:12.247501+00:00",
+      "rows": 3682,
+      "archive_sha256": "7777d9dde6a4d04a307c2e71244ae7ce11ff538331b698d1608e0c26ce0dfc59",
+      "csv_sha256": "7ff12c911750edb74a814a69732498778d01ca42020e4c0b3bf9bc75c668c1f3"
+    },
+    {
+      "session": "2022-07-28",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ280722_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:12.742734+00:00",
+      "rows": 3705,
+      "archive_sha256": "cf9b363ddb341d1a10496a86c13e9a1e1393779f2b751c3ba804239b764d8d72",
+      "csv_sha256": "9e707f72295e6c938deb2fc24746c57376022e7bc82568ff0e1c86de1145ccbb"
+    },
+    {
+      "session": "2022-07-29",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ290722_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:13.438352+00:00",
+      "rows": 3718,
+      "archive_sha256": "52c3043ad74045d8e1667f82731c769586efc961ba7cfe71e537ad1d08fb641a",
+      "csv_sha256": "420a18bc12fec3952523823e92f12044c1a00fdaba33de3f02eafa4008d4a9fc"
+    },
+    {
+      "session": "2022-08-01",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ010822_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:14.005968+00:00",
+      "rows": 3923,
+      "archive_sha256": "f36a230608761b9fb71ee6b32457f840a15aab427aaca28114af3af25abe6f69",
+      "csv_sha256": "793186515477a66cd54918ca666240e8d16bc845b2f580b7192941093b136858"
+    },
+    {
+      "session": "2022-08-02",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ020822_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:14.537491+00:00",
+      "rows": 3747,
+      "archive_sha256": "6d9baab46901eca9c26acc10811166199ddd6ebfc65c5422d6d79146db1db7a8",
+      "csv_sha256": "8ddd41563105409cdb7c193a7e35378c4d778d0a0c9a9f455361ed751415f096"
+    },
+    {
+      "session": "2022-08-03",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ030822_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:14.987959+00:00",
+      "rows": 3739,
+      "archive_sha256": "6046cf41e2a5cd4306b7d728c5fdf7c837bdafe0b03d179c60ec47b987b991b3",
+      "csv_sha256": "ac20da358efaae7b05b7d149a29941926c715b799f25224602cc8bfd8ebc6a55"
+    },
+    {
+      "session": "2022-08-04",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ040822_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:15.509479+00:00",
+      "rows": 3711,
+      "archive_sha256": "514e340fa9435586f7ffcf05bd5d33114d42ada79f585fe83bfdb841476f62d5",
+      "csv_sha256": "adf5afbd2c17831b33e98a529db6c956f921b3fea82f7ba484ba760703295685"
+    },
+    {
+      "session": "2022-08-05",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ050822_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:16.110287+00:00",
+      "rows": 3760,
+      "archive_sha256": "38d67c51299e5011bc98447cd64860b61cbd9ba306f2aec3809c6d763e94ee3c",
+      "csv_sha256": "166d87ac3654d6e04372e44eef8dc1c9157a209d19c5a5f06cbb424972dee6e8"
+    },
+    {
+      "session": "2022-08-08",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ080822_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:16.672157+00:00",
+      "rows": 3950,
+      "archive_sha256": "b50d0ecea75dc5ddc790279bc33b4a24cc0be121b7050a20486236a63b67002a",
+      "csv_sha256": "68d631763305bb9fe65f9004e9329531dbb82126ca33d18135ca944b56176425"
+    },
+    {
+      "session": "2022-08-10",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ100822_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:18.838651+00:00",
+      "rows": 3803,
+      "archive_sha256": "b7e2bfdee9fed9da8d7781d15e9fd999c8d9e041dfe3c20427744284e41f8997",
+      "csv_sha256": "7d3b71a0800b617e695136002553756fb734ebce646e1e9ae458d1b695cbb1da"
+    },
+    {
+      "session": "2022-08-11",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ110822_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:19.495350+00:00",
+      "rows": 3782,
+      "archive_sha256": "df629e7a4eaf8fb41a075d3e1125d1c39ea5de0f8d1ef5d398548dce998b35f0",
+      "csv_sha256": "178dd7cd55db9b2081c395e8ca5f84e30bc5f838e247a9ca17aa278cd9cc024d"
+    },
+    {
+      "session": "2022-08-12",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ120822_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:20.000519+00:00",
+      "rows": 3803,
+      "archive_sha256": "522faa851b49cf43b8ffc03c819610ccdb08489c3b2bfda82d2db5f95d16bc1c",
+      "csv_sha256": "0ec0013a86cdb1c37a535dcdf08e7fdc6baee7df37c0a036d2fe1fc0c19c7ab8"
+    },
+    {
+      "session": "2022-08-16",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ160822_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:22.127156+00:00",
+      "rows": 3975,
+      "archive_sha256": "7d560ee00d45c8b67d4a5db689bcc9bd88648985eaccf8ed6edfe8a4898eb22f",
+      "csv_sha256": "10207f7d1d08d7520d4032f6decce88971098f76b879acac5338e28f363fc1c4"
+    },
+    {
+      "session": "2022-08-17",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ170822_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:22.731708+00:00",
+      "rows": 3836,
+      "archive_sha256": "2f7b3b80fa5cf47e95de3af97d6fd0ad829ddf080c0f67f3a6059d8ab455c1a3",
+      "csv_sha256": "544d2523527c6811d0ed78807847ced2368ab77be9d83dc0eca3ae2f63a08741"
+    },
+    {
+      "session": "2022-08-18",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ180822_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:23.194684+00:00",
+      "rows": 3791,
+      "archive_sha256": "6d1c65c6d612a68dca24ce60e58b9f1d3a2ae2946605c25c9a6fc2583731219f",
+      "csv_sha256": "843f1b24981239d1909799fe5d768a8dc97c7c313f41a6af2af84a57a1bcc0bc"
+    },
+    {
+      "session": "2022-08-19",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ190822_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:23.853598+00:00",
+      "rows": 3772,
+      "archive_sha256": "639d78096166283aceb872b6d8dba7cb0df6b754788b5d2829800c07c2443d11",
+      "csv_sha256": "40e4a8a017c7a737d8333c2c3b21732f8cedb667853b1421cdd93c6437af466a"
+    },
+    {
+      "session": "2022-08-22",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ220822_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:24.486846+00:00",
+      "rows": 3985,
+      "archive_sha256": "db81011414a0df5b675aa8523371e543dc4542c75e155ee559903e0f73ce10aa",
+      "csv_sha256": "0c7f95a64b379ac97037e659544d13b29d07fef8e27efe67b3b397ba17ae153c"
+    },
+    {
+      "session": "2022-08-23",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ230822_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:24.994154+00:00",
+      "rows": 3803,
+      "archive_sha256": "251007e4e3b6962c98b28f71c324a9aa460244d9b73c8e607151eaf1d6b9a4de",
+      "csv_sha256": "9768deb0f166b5d418ba9eb19eb4de0971bfef5823432facbc5270ace07dc798"
+    },
+    {
+      "session": "2022-08-24",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ240822_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:25.438580+00:00",
+      "rows": 3848,
+      "archive_sha256": "f271f414ed223c6d82f93bdff82a456e6aa97e535e9a2424a45f47595cd95a29",
+      "csv_sha256": "601649b79164d4f3393a40c5ffa8839ff4f1481411aff2df5d0185a03c78f7e8"
+    },
+    {
+      "session": "2022-08-25",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ250822_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:26.189878+00:00",
+      "rows": 3803,
+      "archive_sha256": "f6a01bc338b94399fb332c8bfc01d25aa3cc7f6cb3945cbae1f790c248195121",
+      "csv_sha256": "105da407241a28a4af4d18d2eff218c8050087dfec5c2d4104b810fe31a888eb"
+    },
+    {
+      "session": "2022-08-26",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ260822_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:26.684559+00:00",
+      "rows": 3831,
+      "archive_sha256": "3c0a61e8398dbb9e311e12b8e04f57deacb699af2cf324b0251b629bcace4089",
+      "csv_sha256": "25402ceb6fbf7d17eacf2ce0937b9e712b350b4bd0e50d304b357e297c1d7c67"
+    },
+    {
+      "session": "2022-08-29",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ290822_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:27.275787+00:00",
+      "rows": 3976,
+      "archive_sha256": "fcfc84e0139ca5e1119c72ab965f609d6afa6c0274417ea092656f974974f943",
+      "csv_sha256": "0a15be172c6e0da8dd1eda74e25640b3d8c2601c1b0cd25e67b189b319c19f9b"
+    },
+    {
+      "session": "2022-08-30",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ300822_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:28.269114+00:00",
+      "rows": 3837,
+      "archive_sha256": "4fc87ad3a925b33483d86a7f1b49dbf3bd6bf98fa31585507cc236ebbcfff3e5",
+      "csv_sha256": "b763f92a76ab157aba21e41caab5d6df56db37066a1c583cdc51128403de4cf3"
+    },
+    {
+      "session": "2022-09-01",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ010922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:30.488989+00:00",
+      "rows": 3862,
+      "archive_sha256": "b0cc8444576add89025c1c9538f31499b39c32ff4315f3568f2ff04384239f2f",
+      "csv_sha256": "c529b1c089a19a90a031456ebf85ddab6a05b0132d0ad3f568ad793a18ebd737"
+    },
+    {
+      "session": "2022-09-02",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ020922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:32.080012+00:00",
+      "rows": 3837,
+      "archive_sha256": "7ea22ec94fdaa0553a0590dd9407e52c6546716438ecf428bcdb627091192a0e",
+      "csv_sha256": "9c413b79f6097b8c8a85b55bf0f07224a9f41dee54cc2bbc6f35c5caa8b04164"
+    },
+    {
+      "session": "2022-09-05",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ050922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:32.556339+00:00",
+      "rows": 3982,
+      "archive_sha256": "33330b2fb94c1b1c09d6b7f9432254e653a4f1cec86bd3714be4fe7f6671f4c0",
+      "csv_sha256": "6812480ae749d82672ef3076a42ff8b77acc7bb421d332576c6908bbffb11a6a"
+    },
+    {
+      "session": "2022-09-06",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ060922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:32.978347+00:00",
+      "rows": 3846,
+      "archive_sha256": "bb94e7d39aa20268f401e0a65360178b8e3da98559d1a1347c1f5afbf8615847",
+      "csv_sha256": "dfbea95759e11bfee1088a9a198b42798974317a26b5e0c2e102e910becac98b"
+    },
+    {
+      "session": "2022-09-07",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ070922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:33.860312+00:00",
+      "rows": 3816,
+      "archive_sha256": "52faabbe389fde094b842c552b35a1b5aa79d4b3eca11a18304796f1aaec4ea6",
+      "csv_sha256": "f84d7446ae4d6373bac58cd4ea4352ec2e93db3c57c87b6bc281cac12fae12fd"
+    },
+    {
+      "session": "2022-09-08",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ080922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:34.410700+00:00",
+      "rows": 3837,
+      "archive_sha256": "d2c7740429ab7b9dc76f23ac6e1ebdf39f90581c3eeff46328e7db490687ba3d",
+      "csv_sha256": "09fe5e8b6e17210c7c1ee91634909e553107f70df83dc51e484233febb292861"
+    },
+    {
+      "session": "2022-09-09",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ090922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:34.987215+00:00",
+      "rows": 3843,
+      "archive_sha256": "efeff77fe4fec13126e5b6fc1e8f66d01d36182e26d9fa3b3aa1ad7ab11869a0",
+      "csv_sha256": "b827c3812a4b544d7cdd717630b61d32b6bdc4a88c0f176624f7e2d1385f80b2"
+    },
+    {
+      "session": "2022-09-12",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ120922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:35.674434+00:00",
+      "rows": 4049,
+      "archive_sha256": "2e1ad43d65331a98cc9a51880c85ba5a9bbef547e3a87b89b062afddd20b9e1f",
+      "csv_sha256": "0c4492f96a5c717ea39a9620a0984b6f65f5dfd903cb310955e37b34c0786a1d"
+    },
+    {
+      "session": "2022-09-13",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ130922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:36.215358+00:00",
+      "rows": 3886,
+      "archive_sha256": "d13f16949f172b0249c9e399a5d190346e384859f14be654289374d2f2b845dd",
+      "csv_sha256": "9711b6bdebaaaebda7c0a409e7b3094a5536bc019579232d0d3f907f63c90628"
+    },
+    {
+      "session": "2022-09-14",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ140922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:36.881380+00:00",
+      "rows": 3866,
+      "archive_sha256": "538284a777189b27ae2bb2fc5a1eea14e6bcbc157e1205b0cc6ae7fb8b8b438a",
+      "csv_sha256": "a5a041c1f218b4bda8335f1fecfd7d72b70183317852a34efb86533c8a04b690"
+    },
+    {
+      "session": "2022-09-15",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ150922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:37.493235+00:00",
+      "rows": 3871,
+      "archive_sha256": "03872d7182299ae3ab7793045c49745d8c3ec6df5b2ed620c1e34be40c8a2dd0",
+      "csv_sha256": "7a852a2802ac9af33e73e60f3ae604425d86e57bdbae29b1126e563db4b42a06"
+    },
+    {
+      "session": "2022-09-16",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ160922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:37.980825+00:00",
+      "rows": 3854,
+      "archive_sha256": "119694f08dbefb5a2ebf12950078bd3398e4fb2e36dad6f8f9c22a0aa2573fcc",
+      "csv_sha256": "80c1576fdd12af542dc5f79f14f8cc63262a0022bf052468890fbd9d6b51781a"
+    },
+    {
+      "session": "2022-09-19",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ190922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:38.579688+00:00",
+      "rows": 4006,
+      "archive_sha256": "54dc8ab0a846a0cbbc7aa377dbce7e3c178fcc09ee02dc59c397a3a5059dd0f8",
+      "csv_sha256": "cafc75f3249e28546843d719eeb0ec32a9832b0b59748bb7e1d07000ac23342a"
+    },
+    {
+      "session": "2022-09-20",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ200922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:39.023545+00:00",
+      "rows": 3866,
+      "archive_sha256": "3ab837fe01bd1e8456a700e1228ca828fa5da31eabb681a6d1a9e270177e94ba",
+      "csv_sha256": "57904235dc9fddebc8041a13b7c91f748b3b0682370d5e97bd262d238a0395e7"
+    },
+    {
+      "session": "2022-09-21",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ210922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:39.766392+00:00",
+      "rows": 3837,
+      "archive_sha256": "2370e5c8e220f532e494597c4dd6449d768f288030ca38a80057f8f69b67cfe5",
+      "csv_sha256": "654622c6a59db31b33996bd44dca1dc748f4c4989335abbdccddb59396d5fe80"
+    },
+    {
+      "session": "2022-09-22",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ220922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:40.210314+00:00",
+      "rows": 3843,
+      "archive_sha256": "8e39a575d34c23306c91b11fac10c9d8ce1bdd6690a3186232ca2d3d7e56ef8f",
+      "csv_sha256": "7bbd19a40d70baae69092870f3250201b20a65802e319467805d722cd8e659e5"
+    },
+    {
+      "session": "2022-09-23",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ230922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:40.945832+00:00",
+      "rows": 3874,
+      "archive_sha256": "bf771fdce2b8160a381c57db1b5a8de756179e80d069b4a411777c270c67cb76",
+      "csv_sha256": "d9db09cae244bf79954cad09d15947ae2fad81fa9d9b8fe310f4f31e32d46558"
+    },
+    {
+      "session": "2022-09-26",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ260922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:41.716154+00:00",
+      "rows": 3996,
+      "archive_sha256": "14da096b8fad820f7583ba2f736ad61105678348024632cb84ee9b5f40eb4e5e",
+      "csv_sha256": "8e2ef657b1b8fb4a9c6819ef5cf9b871a72a57c2701be39e9472e0d233e80506"
+    },
+    {
+      "session": "2022-09-27",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ270922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:42.196251+00:00",
+      "rows": 3802,
+      "archive_sha256": "de1692e756c7547f755f01f323984005de359fbc36280aa7c2b98ac50c3d0ac5",
+      "csv_sha256": "8b8ed0849920cb53a644ecc7fcdad00654e62f204e92b69f1c375d965fdf1523"
+    },
+    {
+      "session": "2022-09-28",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ280922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:42.597155+00:00",
+      "rows": 3811,
+      "archive_sha256": "c33d6561ceb414d5bb2f1e525c049fba3b3b9aafdae677a730acfa4c051549f3",
+      "csv_sha256": "2dbddcc4ededa5516672f95fe2d52e9e87d934aa31a57b29ff6d42b1e9214b74"
+    },
+    {
+      "session": "2022-09-29",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ290922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:43.322633+00:00",
+      "rows": 3828,
+      "archive_sha256": "5e40204408a151b6d7909b79debf9896bc22599842785c577efb0c1ed858ab3e",
+      "csv_sha256": "9077d4e0abe90213a69e12f43822bbe0a2b34fd23685040b6dfaa1f218d190d7"
+    },
+    {
+      "session": "2022-09-30",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ300922_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:44.084594+00:00",
+      "rows": 3795,
+      "archive_sha256": "ca4a6f6016e9656165471ee8b91b161b3f0601ef704ce5b23c5ad05dfeb7d782",
+      "csv_sha256": "46f8bd876bc22b12b3a0bd69a452965b25dbf2a69faa8192463e4c1852201b91"
+    },
+    {
+      "session": "2022-10-03",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ031022_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:44.674858+00:00",
+      "rows": 3962,
+      "archive_sha256": "c033e0ad55b20dc31c9e5d839ffe7c1c4491c48dfb66a8dda0a13038fcaddf64",
+      "csv_sha256": "893ce0a6d9c8bcde78cb6d8109ddf929169cb322f32af22a5e8bd46260ae2282"
+    },
+    {
+      "session": "2022-10-04",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ041022_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:50.156262+00:00",
+      "rows": 3812,
+      "archive_sha256": "34770560c46a7628c306847cad171d8e055e80690abe4a22399458b9ee54c725",
+      "csv_sha256": "b3399bb8492942bcd34e74ea1cf9b94996c8c9da1ddfbae04d2825e14c7c7f47"
+    },
+    {
+      "session": "2022-10-06",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ061022_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:52.382451+00:00",
+      "rows": 3863,
+      "archive_sha256": "70b0d674d7db6718a715d2752f23900003faf86b1bfc22bc7bfb32d3cbe86494",
+      "csv_sha256": "9f851cb24e2f5c4b7236de39b15dbb0e39df664a12b29c24deceae469f08e304"
+    },
+    {
+      "session": "2022-10-07",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ071022_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:52.887677+00:00",
+      "rows": 3825,
+      "archive_sha256": "9a45a5ef6fc9e8e572fec974b647098ee8c6d9a5db8a60a216b01f195a6025d8",
+      "csv_sha256": "b529506a469fdcbc6c0bb4fe6be1d8f8a39925f66110c0c2a24468aec6e4ffec"
+    },
+    {
+      "session": "2022-10-10",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ101022_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:53.276467+00:00",
+      "rows": 3997,
+      "archive_sha256": "125d9f7fc77d72a88729ac6ee08d094dbe77ea8a6a90cf1342f2fb55c7013ad3",
+      "csv_sha256": "cb42a3a74c3c03663ccb972771a8ef3b00b340882fcece6141571969f1b1992d"
+    },
+    {
+      "session": "2022-10-11",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ111022_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:53.762648+00:00",
+      "rows": 3826,
+      "archive_sha256": "da911ff1007039ca53726b9b341dd2fcd7a44df07fddac06d00d9c61c8123505",
+      "csv_sha256": "e51540467e49a040c1cbe72b7cb4daccfe193236754aeaae3978f231794b1b4a"
+    },
+    {
+      "session": "2022-10-12",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ121022_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:54.225325+00:00",
+      "rows": 3857,
+      "archive_sha256": "31ce109169504931ae601fd3dd5b6bb6ae7ba224250be8320cd34ba2dec91766",
+      "csv_sha256": "e8d5f064b7d2b2b1d58aab2a491ac6dd5e8420c2e49138aed10b367fa8562e7d"
+    },
+    {
+      "session": "2022-10-13",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ131022_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:54.749033+00:00",
+      "rows": 3807,
+      "archive_sha256": "46fc2db21c88d513d4ec08658f56eaaf3422f541d54abf7bdeb61a98b3c3dd84",
+      "csv_sha256": "2e133256ec58ea57a2bd8e9c65803b491a2f0582787bd83a76d285f0d9b6dd29"
+    },
+    {
+      "session": "2022-10-14",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ141022_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:55.180881+00:00",
+      "rows": 3847,
+      "archive_sha256": "d632e89e910d6ef7bdf4437b7716913524489c4bf805f3399dc1fcf6fad41356",
+      "csv_sha256": "598de68bbe3fd043b8f15e251352d428c5fbf693960a2832127796d404de7093"
+    },
+    {
+      "session": "2022-10-17",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ171022_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:55.616193+00:00",
+      "rows": 3967,
+      "archive_sha256": "b4a42f48cde51cc12b7ff19b6558f4b08f39c4b4ea936c2785c36eed95a3fe65",
+      "csv_sha256": "1e9c54abb3c5683cf0559842f1287e4a1593d0dd8effe2c868cef66182694c95"
+    },
+    {
+      "session": "2022-10-18",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ181022_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:56.138167+00:00",
+      "rows": 3816,
+      "archive_sha256": "5289cff5fd214270c08bf9a1ab5fff1f4656e59aad15b82ba071537dc7bf32a6",
+      "csv_sha256": "ca84417f2700bf0a1bc3155cbf1f882aa99001d4a1eecb8ad2dfbee81652e86e"
+    },
+    {
+      "session": "2022-10-19",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ191022_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:56.847286+00:00",
+      "rows": 3816,
+      "archive_sha256": "6d25d6bdf8487ec68a2853366fe49afc7a336ea9409741dd6f2ada9f575f288f",
+      "csv_sha256": "333f3e6cdfcd49afca2c60ae71bef7b52411164b47d96ca1ba230d9a5734c1e5"
+    },
+    {
+      "session": "2022-10-20",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ201022_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:57.352754+00:00",
+      "rows": 3797,
+      "archive_sha256": "b4d05066368224d790287145cf36e7e12d2fba01b331271bc7a3b26b032a52e2",
+      "csv_sha256": "dedab8ee97635336316e96bd0303359a50a5d09291381ed22cbd7e33594181c0"
+    },
+    {
+      "session": "2022-10-21",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ211022_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:57.963707+00:00",
+      "rows": 3793,
+      "archive_sha256": "fd9ecada148f24e5996871ef74c596bf7d0e29127c3db13313561a57707906e0",
+      "csv_sha256": "43a9b872ae1e4a41c410baf057e07eedc380e0fc7b84427b5c411df08aaa1ad7"
+    },
+    {
+      "session": "2022-10-24",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ241022_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:58.443274+00:00",
+      "rows": 3721,
+      "archive_sha256": "f992e6395c1c897d6b9064bb236b8a1e4e36510cd372ce0ef424cec166f43799",
+      "csv_sha256": "ae3e5d97b56740e11001a7ff5226955fe1e32a3e90d2fb904c9929598c42f15f"
+    },
+    {
+      "session": "2022-10-25",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ251022_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:29:59.074973+00:00",
+      "rows": 3759,
+      "archive_sha256": "c38be783e7a1b44341bf2a2c07c45bb445bdea8a26b8af87394603c95abf739d",
+      "csv_sha256": "dc61f44aea25d514e6106a1091c9aec516009b653746b3fa335bc02ee7caf960"
+    },
+    {
+      "session": "2022-10-27",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ271022_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:01.498533+00:00",
+      "rows": 3828,
+      "archive_sha256": "04e89adf930119466d1cba9b34f45a8f128afe10e95c0eea066472e42b2a4c7a",
+      "csv_sha256": "ec06caa4ca27dca3f9b7b5930c654cf37ed5c3343e7356e90b4306c48c88a26e"
+    },
+    {
+      "session": "2022-10-28",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ281022_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:01.979527+00:00",
+      "rows": 3827,
+      "archive_sha256": "4c1174f6d5d1841b6a5bdea662293ffd08999d11dc5e3572e02e069879d1fcff",
+      "csv_sha256": "5398766d15523f393fb9f380427a17997e888daed908fc4520568cea2df331f0"
+    },
+    {
+      "session": "2022-10-31",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ311022_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:02.468949+00:00",
+      "rows": 3992,
+      "archive_sha256": "039f45eac67b8d133cba63dc021f88905bc73e1ae423693a51e1dee52c22aaa0",
+      "csv_sha256": "40a85bb577517c874d7534309c37c670825c19c09b99ed2f49281b3d59c3117f"
+    },
+    {
+      "session": "2022-11-01",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ011122_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:03.007465+00:00",
+      "rows": 3847,
+      "archive_sha256": "89b792ec3baa545876d54c7794c87be2cc1fd61738ccabfe8d5be2361c20841c",
+      "csv_sha256": "e5f33d3177159e1aade676cc162ac1f51c760a4776692b1b441f63b2176ebaf9"
+    },
+    {
+      "session": "2022-11-02",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ021122_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:03.433300+00:00",
+      "rows": 3855,
+      "archive_sha256": "987d2afd7a74af07517e83d0e62aa1e7d2ff0d97f7a11206ad9fa7b7d1e09eee",
+      "csv_sha256": "dca1679f5fd712a1d8af2161fa16c728261970ceaaef161368a370f9102fcc96"
+    },
+    {
+      "session": "2022-11-03",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ031122_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:03.912974+00:00",
+      "rows": 3835,
+      "archive_sha256": "7464438baeeb13aad83f08545f26592e5f41b3061ac2cd423d6fd4d2067074c5",
+      "csv_sha256": "4e9f918245775fa95fca9ae3bb37d0830cd0849b74b87abd721ab7c3a19da01e"
+    },
+    {
+      "session": "2022-11-04",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ041122_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:04.424448+00:00",
+      "rows": 3841,
+      "archive_sha256": "baca6aa65a1b53516531cd8d9f8b066d6f15217eb129889b24511a78fab2eaf9",
+      "csv_sha256": "25dd97395011f8c056f92aade8b83d552018d26b548515c3f03bd74e558b2d04"
+    },
+    {
+      "session": "2022-11-07",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ071122_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:04.976378+00:00",
+      "rows": 4012,
+      "archive_sha256": "c663536ad79efd39222c1145df7c93e24b9d318e81e434c754a8e4c18863f689",
+      "csv_sha256": "53575660b862815be049f5f1a0e91fe542827f1a3aa925173ab99ea7ed066679"
+    },
+    {
+      "session": "2022-11-09",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ091122_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:07.000566+00:00",
+      "rows": 3926,
+      "archive_sha256": "999aa3330189b2cc8f8c2a417e661ab800c6245d899cf7f84f810f3db9899377",
+      "csv_sha256": "4fcdfc398887e2cf28e1484a2c414e8c4736b487c634e9d40008ece040c8b796"
+    },
+    {
+      "session": "2022-11-10",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ101122_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:07.462179+00:00",
+      "rows": 3857,
+      "archive_sha256": "e97806902733df19b8f6950ce84165c2747cfe12e2e06a1601ef76cf116fce7f",
+      "csv_sha256": "ec3d8ecdfbfcab3fde37113c40dff4232450a128c15cd4c378ffcb3158841c6d"
+    },
+    {
+      "session": "2022-11-11",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ111122_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:07.900105+00:00",
+      "rows": 3879,
+      "archive_sha256": "e5cfc413ebacb40e1facced53ea0fedcb27cc6417e2c5db2fd0a502b13b395fa",
+      "csv_sha256": "b63923726ac50be3bc432f6764b473596024c78cdd6a8cdbc7d39fb3d2371ee2"
+    },
+    {
+      "session": "2022-11-14",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ141122_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:08.744968+00:00",
+      "rows": 4065,
+      "archive_sha256": "d4b94e686eb4a9aeb90c313b340af4807e6ebcee54b230dcd4f7a0c0925ee35d",
+      "csv_sha256": "d0f3403ea0ab78806e9a3914712e96e6630cdade95735e6481d1201c88619339"
+    },
+    {
+      "session": "2022-11-15",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ151122_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:09.325361+00:00",
+      "rows": 3904,
+      "archive_sha256": "5c9f59db345e64f9bed5339cc73dbf78502828473dda12e2d53600400502af5e",
+      "csv_sha256": "9396985e9e5ed719918d4582cd1e6cb7d01dc02d2447a28cbd1fed421b1e1cf9"
+    },
+    {
+      "session": "2022-11-16",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ161122_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:09.829383+00:00",
+      "rows": 3906,
+      "archive_sha256": "9cf9a7b33be1f27b5b95500534fd6f8a3c20b595331f96c4d59b1ca4eefd1f4b",
+      "csv_sha256": "232b87c4793a5b2223fad09b98bb41229ed201a766574aa75439f2de5cdab95a"
+    },
+    {
+      "session": "2022-11-17",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ171122_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:10.431954+00:00",
+      "rows": 3868,
+      "archive_sha256": "d00f8ec902e5f364efadb24da893c01f9dca15b335bfc93163cc7121d6c0fd84",
+      "csv_sha256": "af19c54eb34b1208310dc30d973090d6e6292a31fef2a72a22fa688f5d2e5a05"
+    },
+    {
+      "session": "2022-11-18",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ181122_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:10.964737+00:00",
+      "rows": 3885,
+      "archive_sha256": "342a55f91ed44344428733b8fd1b6f616c764fe198af56f9b9cb5b532a1f5764",
+      "csv_sha256": "bf5fa6ae30ccee9c881686ca8ecbb4d601330ea56c9c405693d4a5bd87a853e5"
+    },
+    {
+      "session": "2022-11-21",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ211122_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:11.472547+00:00",
+      "rows": 4065,
+      "archive_sha256": "8944cf1b296338ffb827371adef68e2775bca7e132cd5b0a0994af5263de06e4",
+      "csv_sha256": "381e9007e26802a6befd555fb7c61d03188029a03a07d9525409f7352dbacfa6"
+    },
+    {
+      "session": "2022-11-22",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ221122_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:11.945654+00:00",
+      "rows": 3879,
+      "archive_sha256": "807ee5bb53a12bab18a6e0e73b9d1e207ef9c5ce621726656ee9ec3a0def8af7",
+      "csv_sha256": "954765d1aa210387349ab517e85d792f5cec0c1caa44868ed1cf8f11b729a5a5"
+    },
+    {
+      "session": "2022-11-23",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ231122_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:12.664356+00:00",
+      "rows": 3887,
+      "archive_sha256": "7839fa7465faeff6ed8ec5d30239b4ff3d5dc6b9710563d2530701cf6a653422",
+      "csv_sha256": "0ad8d1923ad92ab6e8a72e76372e3087dfd210bbcc9982fb677169be8a94e4d8"
+    },
+    {
+      "session": "2022-11-24",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ241122_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:13.078911+00:00",
+      "rows": 3922,
+      "archive_sha256": "74085000fa630842c39aa5bb8ffd9fdf3aff2ea576bf5caf5c648b8d1762bb36",
+      "csv_sha256": "1b69a083cfe33044fa28773b80c53a6c7bccf4318c0cb2cd7d79c38ffe21d682"
+    },
+    {
+      "session": "2022-11-25",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ251122_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:13.633281+00:00",
+      "rows": 3903,
+      "archive_sha256": "e20a70026294bb28b217b8e4ea3cda411724991bbb3b507868d15bd7e7657660",
+      "csv_sha256": "5f95c0531667b1e0378cb672d64ea741c20de946899481b60febcda9b3750905"
+    },
+    {
+      "session": "2022-11-28",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ281122_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:14.216533+00:00",
+      "rows": 4110,
+      "archive_sha256": "b543bfa9b9a02760bbe9fcef08cf8de70b7545e669fd9192c96417917b31acc0",
+      "csv_sha256": "4a7e690645faee272aebcc92ec818f8c53b78fa00402bbf64b3af0aec63007e5"
+    },
+    {
+      "session": "2022-11-29",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ291122_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:14.688577+00:00",
+      "rows": 3911,
+      "archive_sha256": "8cdfef6b47c12aa522b9fd887687e23e63ce3c697b05a940562ad6a3b8c5afce",
+      "csv_sha256": "512cac121373080fab20f7cb8b9cdf2c9ae2f7138787b9770b7cdeda848cc026"
+    },
+    {
+      "session": "2022-11-30",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ301122_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:15.189884+00:00",
+      "rows": 3867,
+      "archive_sha256": "4db426c8d31a2e0167eed3040853d0848607881aaeb2c3bd2c63b184aa47391c",
+      "csv_sha256": "757edfb2ad4ef36fb8fd9e180cc327a9a57c4693a87256069a10d3c2f4f637b6"
+    },
+    {
+      "session": "2022-12-01",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ011222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:15.844161+00:00",
+      "rows": 3904,
+      "archive_sha256": "596d00de659d77778dcd0d5b7450b49e5044d3de13f179bb22e3f96c30ffa707",
+      "csv_sha256": "640b1c7aa9a72f300a971bbcc493d25358e0442291bde4c9b49226c889f58ad5"
+    },
+    {
+      "session": "2022-12-02",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ021222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:16.348879+00:00",
+      "rows": 3885,
+      "archive_sha256": "61d877621b5aec0085f0b157323c86976ed92edf5eb0f24c359c664c3eb2f496",
+      "csv_sha256": "a102774665ba1b46105f8be1808f9fe554541a19530dce13891055acb3dfa9f0"
+    },
+    {
+      "session": "2022-12-05",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ051222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:16.872848+00:00",
+      "rows": 4066,
+      "archive_sha256": "a71517aed5325505565a4efc13b265c5e61f82ec93fdb52536a54ecd386f7621",
+      "csv_sha256": "3ffe2dbac23c97cf8446037a555152846a29d376881dbdd873ed5e92a9afcff3"
+    },
+    {
+      "session": "2022-12-06",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ061222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:18.402745+00:00",
+      "rows": 3905,
+      "archive_sha256": "bfcfd7d942568d2b4420a84faa5403b126a9f227b30a545142ce004ded52d303",
+      "csv_sha256": "76eba2425150cc9ed54165a5a7c07d778ef54a3e9cdbabb47d8e553ee2b9e749"
+    },
+    {
+      "session": "2022-12-07",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ071222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:18.954819+00:00",
+      "rows": 3931,
+      "archive_sha256": "c238d45b986dac6aec06c97566ea934c83e758cb3b07ef72ea44289cc4aff8a9",
+      "csv_sha256": "e1ac9af5498bb68b4bef838ba60d7cf85a7bcd65b07426a8a236ac10f42343ed"
+    },
+    {
+      "session": "2022-12-08",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ081222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:19.486828+00:00",
+      "rows": 3882,
+      "archive_sha256": "34f175ce55ad397bf6d4a7ca29b09209f999ab2622ecc312d738478fe76cd57f",
+      "csv_sha256": "d3d0637eef2c906fa8fd0139dd7db6bbd31666a0feb252d21c299a2fbc980a5a"
+    },
+    {
+      "session": "2022-12-09",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ091222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:19.995168+00:00",
+      "rows": 3927,
+      "archive_sha256": "311161da62cb0863c603be0d194ab7d12e1caae0569d0858cd1d66714219bf21",
+      "csv_sha256": "0911cab973f02393dd2928d49cba1e66440f9f8bdf8066a19024bf3e901764d9"
+    },
+    {
+      "session": "2022-12-12",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ121222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:20.508644+00:00",
+      "rows": 4048,
+      "archive_sha256": "b40b32d4e2515adf1c5ca1b36acf83f9c4186627a16729c3cfe89efad022cd53",
+      "csv_sha256": "eeb73b0b844193193f2bc2685221e25a60f1afce5270a254d5d3460ab4732417"
+    },
+    {
+      "session": "2022-12-13",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ131222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:21.082217+00:00",
+      "rows": 3913,
+      "archive_sha256": "c602f781343fd6811a772942a7a2173c0c994b4d16bccd72cd05b1e522a516ac",
+      "csv_sha256": "663de5af6797db3bab3e1119ca468c55de9283ac5b987fc0d58b8d9c16e9b0f5"
+    },
+    {
+      "session": "2022-12-14",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ141222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:21.711872+00:00",
+      "rows": 3958,
+      "archive_sha256": "29aad23390263b0877018b9878d0286adc81fbf26619981795af8b5f1b0c66d7",
+      "csv_sha256": "117032ff90dc3bc1f17d0f1827983e61a36ae173a416274f40d6e3e30fb6e288"
+    },
+    {
+      "session": "2022-12-15",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ151222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:22.272818+00:00",
+      "rows": 3941,
+      "archive_sha256": "ee61eac83f7a515387b1dfb8264e2c3961edf4819252a7a74bd07282271d1484",
+      "csv_sha256": "3b3e97e3d7392d765f55e8c2b8a9d87cdb1b4e8ee737738a1af0f33aa9bc686b"
+    },
+    {
+      "session": "2022-12-16",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ161222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:22.856851+00:00",
+      "rows": 3915,
+      "archive_sha256": "2105c5af39cb3408ae435939aeb08b8ebed122b34e89f4d28840be7957cf2cbb",
+      "csv_sha256": "65770d3a422fb607af01185336ff801ce1851baf1820a1e1718f407c85d1900b"
+    },
+    {
+      "session": "2022-12-19",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ191222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:23.441454+00:00",
+      "rows": 4052,
+      "archive_sha256": "a8bd3662e2293adff5f11646aee1aa920f90dc9d2375836face7301fb3ca4d90",
+      "csv_sha256": "7f6e1f4232055098e6751f76de6f911bf030d4780ddb1a634837213ec9e4997d"
+    },
+    {
+      "session": "2022-12-20",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ201222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:23.987866+00:00",
+      "rows": 3909,
+      "archive_sha256": "8cfcb7e14f22c048059434bcaab8a9096d57e73a50961f69abb08d809fc81220",
+      "csv_sha256": "6ea13825d574eaebfc46c9d0bff1d6d6938be1d287e7611b1f31e4178481fc63"
+    },
+    {
+      "session": "2022-12-21",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ211222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:24.524530+00:00",
+      "rows": 3921,
+      "archive_sha256": "68ac477c602de99d4accbe2a159e6ebdb798eebf3e548950993e39a5d39d9040",
+      "csv_sha256": "533b3e6e63ca214ad001c55ece711d86f3bac3e1dd824a4bc9b66fdcac0761cb"
+    },
+    {
+      "session": "2022-12-22",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ221222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:25.254942+00:00",
+      "rows": 3918,
+      "archive_sha256": "d5707564257c0f9015154a3e76ce744fba7c2698c3d08aba70dbbb5a336e94d1",
+      "csv_sha256": "d6746c7aca02afd504b07d20d52070b32bf4efb25d389c87916493703fbbd462"
+    },
+    {
+      "session": "2022-12-23",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ231222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:25.828434+00:00",
+      "rows": 3992,
+      "archive_sha256": "6fd0e0abc2712c5ad8cfb4b78cfd2f5fe7e28ba9ce7930478e2638e303dc0646",
+      "csv_sha256": "49286431ee63c7402d711d07ad0d3bc72205858f367ef9c2c183f1a1a6cff34c"
+    },
+    {
+      "session": "2022-12-26",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ261222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:26.434731+00:00",
+      "rows": 4039,
+      "archive_sha256": "9e7b630325492e3ebc3a205fae043bc1beab6b1cfae8010cc1ad10ea45d737c0",
+      "csv_sha256": "09c74fced55088ac7ee3d9f77910ef64e6d3fdff1d0044bfa658c79d635287e1"
+    },
+    {
+      "session": "2022-12-27",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ271222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:27.036364+00:00",
+      "rows": 3890,
+      "archive_sha256": "09ace65d190ac6673af384123392ce0044af1a06b6ffd0c534bc19770e0f47af",
+      "csv_sha256": "d20e7f12621fd04c118a489e49bc43dfa599167882f8357112faa8682bb14b91"
+    },
+    {
+      "session": "2022-12-28",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ281222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:27.554802+00:00",
+      "rows": 3877,
+      "archive_sha256": "d1a40aeb78ac86a54ef284cc56f2fc12528bd0571cfac482d1621a66285034f2",
+      "csv_sha256": "5350a8ca7c6d336d34cd3c547fc7dc6add5e5d63bf440c1629f38c346369d849"
+    },
+    {
+      "session": "2022-12-29",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ291222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:28.121886+00:00",
+      "rows": 3907,
+      "archive_sha256": "4147537fb212d2019b6238ae41bc997fc04940f919c05f09159559fa6550a86f",
+      "csv_sha256": "6f47a1db42ed5c0edb8ee23409b0da863db6e7b3a40131c9e42faa37449bf234"
+    },
+    {
+      "session": "2022-12-30",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ301222_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:28.691213+00:00",
+      "rows": 3871,
+      "archive_sha256": "e3927ca1ea8d12f773530978ec995f73be5bf188ecb9acb879ff932631644b26",
+      "csv_sha256": "7e7e93a20d15f7a1de61ea556c1cf8d2de1ab90751b6872bcaf0573064198dba"
+    },
+    {
+      "session": "2023-01-02",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ020123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:29.209054+00:00",
+      "rows": 4068,
+      "archive_sha256": "7893e592b050de1a02e71ee3f7642e81440011493d41cb18db9bd93437aadfd0",
+      "csv_sha256": "c3ce39a7e6a57aa79bd89a60f64d47e18fa6a0f7482cbbfbbaa004635539a0e3"
+    },
+    {
+      "session": "2023-01-03",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ030123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:29.694877+00:00",
+      "rows": 3954,
+      "archive_sha256": "097e0dd52895dfc3b07bae0b241285617b21d320ce528173c95e40c262587522",
+      "csv_sha256": "430b0ee8e82a5ababd8eae556cf92bc2f90ad3fefbd3f9c9e45bb8d1017cddce"
+    },
+    {
+      "session": "2023-01-04",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ040123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:30.342727+00:00",
+      "rows": 3900,
+      "archive_sha256": "349b92e27ae67b77064ee2f299208c6dd64f0272402108b0f71d35629da674cc",
+      "csv_sha256": "04ca6fd219033deee58b2b135dd0c40d2528a266997e5022f6b9917c1a45b727"
+    },
+    {
+      "session": "2023-01-05",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ050123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:30.996651+00:00",
+      "rows": 3916,
+      "archive_sha256": "e649884e1e7b43f7416f94c0fe9ebd7cac2fd551c98d66d308885cb4d49bd17b",
+      "csv_sha256": "7a77b01360858a3892f0465585d8e3cc836a2af17421d81a2292927012def4b4"
+    },
+    {
+      "session": "2023-01-06",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ060123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:31.699770+00:00",
+      "rows": 3931,
+      "archive_sha256": "f9ddd8e31349038da3cd5a2a647e18cdda72e69c978a38b790d38fce28f11ea8",
+      "csv_sha256": "19dd19dff673716b87f6c19f413b90b118212ef0d71cbdb459d7c09d06aeaba8"
+    },
+    {
+      "session": "2023-01-09",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ090123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:32.337567+00:00",
+      "rows": 4072,
+      "archive_sha256": "699d92f0fef206cda7070b0371571b5fa190b3edc831af181f34bae3e4f4c53e",
+      "csv_sha256": "b781ffcdfbdee079d7339dc15866ae2340d9c0bcaddb3c9e6f19b7003a2f198c"
+    },
+    {
+      "session": "2023-01-10",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ100123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:32.992654+00:00",
+      "rows": 3930,
+      "archive_sha256": "ecbac5e8383ef0d6f2b5d541e2921be3c4302c2c19bb9856ba326cde19d18cd8",
+      "csv_sha256": "5ca2b5e8d0623b7ab8379c307771fd4b8e8482f3d470a41ce4e4e78b35dabec9"
+    },
+    {
+      "session": "2023-01-11",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ110123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:33.653360+00:00",
+      "rows": 3894,
+      "archive_sha256": "e81910c45ac7e35ac4eb42ee6e88951924eb161c9ba3c1b8af48086ef771e2f1",
+      "csv_sha256": "9b08a0b7c7a4604111179477c2b7f2405855731eb93fe381e9c3d47a37f9202e"
+    },
+    {
+      "session": "2023-01-12",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ120123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:34.222787+00:00",
+      "rows": 3913,
+      "archive_sha256": "c50fcc24493143ddd7260b500631cd21b24b42b279cced11afe10ae79d0c8701",
+      "csv_sha256": "c53651fcb8844620cf5b632e34dcef47643ed48d9f22971f2e58146623ee05b5"
+    },
+    {
+      "session": "2023-01-13",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ130123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:34.937337+00:00",
+      "rows": 3901,
+      "archive_sha256": "40b49fb76849d4e981ba5485ff10d82c315fe60a8be447096be34f7d853cf2e5",
+      "csv_sha256": "4d717571d014fc5aabeb805a3627ad0e828a7f54e55ab3632507fb165517739f"
+    },
+    {
+      "session": "2023-01-16",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ160123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:35.653299+00:00",
+      "rows": 4037,
+      "archive_sha256": "ee5acbf1fad6c261d5664ed656ce7324703e8bf292f7cad3b002bc28799a676e",
+      "csv_sha256": "105d7ae8963c9126b5bef423662a9a7dbfc1a0eb7720665ba2003c34c1552263"
+    },
+    {
+      "session": "2023-01-17",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ170123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:36.238186+00:00",
+      "rows": 3907,
+      "archive_sha256": "c49b693ad04fd586ead55b3beea65aeeddcff68e12649ed700c6d47c492aae75",
+      "csv_sha256": "6a40eaf885f574d3b3501654ebe5b97b8c8479dddb2386f344cf38de30048afc"
+    },
+    {
+      "session": "2023-01-18",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ180123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:36.790029+00:00",
+      "rows": 3901,
+      "archive_sha256": "5383cb4cdde9f9842137a58c672566cd336b332cd64734543566f2f477700ee2",
+      "csv_sha256": "8c07b7eb6ef817e86f8c78457dedb0e344d31621182294793988c573a1f85e56"
+    },
+    {
+      "session": "2023-01-19",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ190123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:37.339995+00:00",
+      "rows": 3881,
+      "archive_sha256": "33ce983b5cef3de0a254b56ec03e0e2381e5d5ee9511ca865a9350754346abbf",
+      "csv_sha256": "90a99d1e3ae144131ac240eca0e39953f35d8fca43253be85ea1857426b51a2b"
+    },
+    {
+      "session": "2023-01-20",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ200123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:37.841510+00:00",
+      "rows": 3904,
+      "archive_sha256": "59c08e2e133038994b7380ca9c2b719227b2a06ec9459211b28b2d7dc92862f7",
+      "csv_sha256": "cb790b7ab0225ea2c2be5649a053d425c455ba2e9e19d7260938c79e1faf11a5"
+    },
+    {
+      "session": "2023-01-23",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ230123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:38.444980+00:00",
+      "rows": 4092,
+      "archive_sha256": "bddfaa8ef504b1f4bc26840150f5b2e2947834cad05152b368cdee625078acaa",
+      "csv_sha256": "63dee8778c922c172a20fbfd189fda67a36afccdde3afeb6c13c014424b07280"
+    },
+    {
+      "session": "2023-01-24",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ240123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:38.981777+00:00",
+      "rows": 3920,
+      "archive_sha256": "16535365788c0c2d31724b3e47abdb3a80a62a8888cb96d682dd59efbf8013b5",
+      "csv_sha256": "de9adc20449da58d03b4e88f11b4459135473b88f577e7a4b778aa4bff52d71b"
+    },
+    {
+      "session": "2023-01-25",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ250123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:40.645881+00:00",
+      "rows": 3890,
+      "archive_sha256": "d52a23c04157d75f9b6eafa4e082caff6b3f6d5d0e3a8d1ee1f0cd9972b97567",
+      "csv_sha256": "2d900987899072c9d273604e70ae7a761fc029459f263cc08d05ee5e83e554c7"
+    },
+    {
+      "session": "2023-01-27",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ270123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:42.830937+00:00",
+      "rows": 3909,
+      "archive_sha256": "094c0b0f2b2cd4a528cc7be49d4489aa4d727f812f22bedd9dffc06078478380",
+      "csv_sha256": "93271109f5b22ba577b73a80b6d522f2f794250c62b899c10c636ab8993a746c"
+    },
+    {
+      "session": "2023-01-30",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ300123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:43.423703+00:00",
+      "rows": 4051,
+      "archive_sha256": "8262b3a534d19f6c8476c27012bb2c426d21c7125ddd20af8e510c9e1315a83f",
+      "csv_sha256": "cda315ec571537a9c6224f49d7120a00f0cd86859cd46f2afc6b2dc115113303"
+    },
+    {
+      "session": "2023-01-31",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ310123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:43.950469+00:00",
+      "rows": 3897,
+      "archive_sha256": "ce2e12d6f536b0c08a88420056405248b347a467aeda0e015e8bf16f33ccbb91",
+      "csv_sha256": "51135d20ac9d8a050321471e93a2154c434da6a40f7930a2f352ebe02400a314"
+    },
+    {
+      "session": "2023-02-01",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ010223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:44.460008+00:00",
+      "rows": 3891,
+      "archive_sha256": "dace13fcc36ecb70681fb43d850639ad948ba7e35689cc48e5997d19257900b8",
+      "csv_sha256": "b2cf3553a6a875e7239fcc4e652fcaa61ba7d1d02e54123a97571d1b59e90b30"
+    },
+    {
+      "session": "2023-02-02",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ020223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:45.102619+00:00",
+      "rows": 3878,
+      "archive_sha256": "91b1c913047e492541a10eab6080b207a5a83ae4cdffad7d2c358099a89bdf01",
+      "csv_sha256": "4d8152f8d430218b56e009d5e08e91b88f0f55ec7b0b78a55c3ed6288f746aa2"
+    },
+    {
+      "session": "2023-02-03",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ030223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:45.685093+00:00",
+      "rows": 3944,
+      "archive_sha256": "e28d433e3eca4e5ddb433669599d96c139f4006e516655d02e8fb119057881c9",
+      "csv_sha256": "b50999e809d9b111e7e5bde809316a48e6e57bcb0b39b7d877679752fcf14ce8"
+    },
+    {
+      "session": "2023-02-06",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ060223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:46.260577+00:00",
+      "rows": 4036,
+      "archive_sha256": "65af505cdfdebc560576d50a98f80ebd1373651d60e41d0e2f7032724f610456",
+      "csv_sha256": "1b52be9847b3c0ae865f4f1879b7d1f8393baca6aa92d57e3eb1a6fb6c4be30e"
+    },
+    {
+      "session": "2023-02-07",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ070223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:47.091235+00:00",
+      "rows": 3924,
+      "archive_sha256": "e745d5186a76c947e576d09be79123ca19ecb8d115f86afe8cec2ce619aaef32",
+      "csv_sha256": "901bf1572a6161dd2773852860491d3c90417788a9e57ea8ffe2160c9b11b01d"
+    },
+    {
+      "session": "2023-02-08",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ080223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:48.259004+00:00",
+      "rows": 3926,
+      "archive_sha256": "ebd387f012a2b31c1cce038ccae6dc7882700f1c7b38d30b306c9126406bea8b",
+      "csv_sha256": "249d805b52043f45d7f2911a636e5de24f803ab549a394f4962beb48a1c7d562"
+    },
+    {
+      "session": "2023-02-09",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ090223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:48.772153+00:00",
+      "rows": 3889,
+      "archive_sha256": "424a036dff91a5592a61f64262329d254810f1a080b9586ed8e9ceea4c254673",
+      "csv_sha256": "df88435764b525c21218a8cee1a406ca920ee5440a0764fa74d9296cc9628174"
+    },
+    {
+      "session": "2023-02-10",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ100223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:49.391122+00:00",
+      "rows": 3844,
+      "archive_sha256": "83332f121eaa603f2817ca165a16058dd95fa95f2268b2a63771cf3d3743947d",
+      "csv_sha256": "6a78ed82d72258ceffb84bf9bffaded06f981c19240f63fb9be6e74860d1e24a"
+    },
+    {
+      "session": "2023-02-13",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ130223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:49.889978+00:00",
+      "rows": 4034,
+      "archive_sha256": "328d9457e89207f4dee11dfcc187cef93c631335d05a5b152662665209fc8902",
+      "csv_sha256": "23c238df46fd31e8218c14e2de24ac59dea631670fa00cb3b1ef29c4a05331ea"
+    },
+    {
+      "session": "2023-02-14",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ140223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:50.472722+00:00",
+      "rows": 3873,
+      "archive_sha256": "bafdad47ab634024fb1b77e530d9ce01d4bda30b9d5deaccf432331f3e03ab9d",
+      "csv_sha256": "43d83b6d8116df2827b7c7e07e578d05dc1c0012b1f16ce1d129e78faeaa83e8"
+    },
+    {
+      "session": "2023-02-15",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ150223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:50.987190+00:00",
+      "rows": 3842,
+      "archive_sha256": "3aa27bc7ae90daec05b5d9e4122d3f856000a05a222ca364a235af54afa024ff",
+      "csv_sha256": "c46b4db5ab16181627d3ba98f7825e7482ce2b7f6968ae4922936ceaf573e33c"
+    },
+    {
+      "session": "2023-02-16",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ160223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:51.503824+00:00",
+      "rows": 3864,
+      "archive_sha256": "6d96d8563a1d6f62534e046617f08869786dd6f2c9b8569ff690f0108e6a2833",
+      "csv_sha256": "e5080a04b48e98bd537bd920cf581ceab166e41c4b0e7463fb8d3d2b6313a842"
+    },
+    {
+      "session": "2023-02-17",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ170223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:52.040980+00:00",
+      "rows": 3829,
+      "archive_sha256": "594d0b9474334f5a1da306ad386fbf4b587dd9cb8600f6da53f1e746f85e830a",
+      "csv_sha256": "133092f74ab79f39e4f2b07a847bae9b7a08b7f5555302c1680505a35b97761e"
+    },
+    {
+      "session": "2023-02-20",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ200223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:52.668524+00:00",
+      "rows": 4026,
+      "archive_sha256": "621b86781f3a3f309b235994ab0c2f40e24b6a97c9b5211877dee8cbfc6e34a1",
+      "csv_sha256": "35b0d92e0ac3bd048619e0bee901e73a029a63242f223ebc26404520bbb132aa"
+    },
+    {
+      "session": "2023-02-21",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ210223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:53.244891+00:00",
+      "rows": 3870,
+      "archive_sha256": "7977ef39bbaaafbfdf74670604f5bb2e9fcbcf96a0f9a580c0901dd044a2acfc",
+      "csv_sha256": "8e5f4b5e75079f275585597889d636fbaa408eb8ab5d44069b20ead118a92acd"
+    },
+    {
+      "session": "2023-02-22",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ220223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:53.964944+00:00",
+      "rows": 3868,
+      "archive_sha256": "ba9ab33706fda5b0e06e1dad82815baf8da354e49e3eecd39657dfefed31cc04",
+      "csv_sha256": "525adbbf997539fa627d1f4e401904e0ef9b536598cb7fd670be1683a56195a5"
+    },
+    {
+      "session": "2023-02-23",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ230223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:54.579494+00:00",
+      "rows": 3832,
+      "archive_sha256": "8b93e8f16d9365192ecac385c4337ca1ff2b8539626b67d45fe1a4fb8488bffb",
+      "csv_sha256": "84e4d62523988d7ffd0f6a1473ec8314c282a5f30ecfca487da355b0b601d663"
+    },
+    {
+      "session": "2023-02-24",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ240223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:55.232440+00:00",
+      "rows": 3844,
+      "archive_sha256": "cb253ba05f807722574b5c107e0d9e4042da4b9d624955df9259b0661367934b",
+      "csv_sha256": "97498154073c3dbabe57fcdf7c6820e4f8b943ab5b3aa736dc72e3ad2536115a"
+    },
+    {
+      "session": "2023-02-27",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ270223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:55.837726+00:00",
+      "rows": 3991,
+      "archive_sha256": "233713b0e0e94b9e28d1ec7fd96c0ecad31ded07d0a954ec6318b904906fc911",
+      "csv_sha256": "dd3cccb55ab02167c4a8b42846a84a4acce7d7ecc08aed36e566c591b753a0ef"
+    },
+    {
+      "session": "2023-02-28",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ280223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:56.525895+00:00",
+      "rows": 3861,
+      "archive_sha256": "e5ef052909ab58c6ed33a40a8767ff37105046c3c446dc5d97286d7c4c78d618",
+      "csv_sha256": "d336cde36eb18ff8f62816bdeae6481a323b0e78f633e0e445c8196c9abde966"
+    },
+    {
+      "session": "2023-03-01",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ010323_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:57.681228+00:00",
+      "rows": 3886,
+      "archive_sha256": "fac4b823ec6fb0444ab20c1122fc440d4b798739454f0471c7768b270e4195ab",
+      "csv_sha256": "e861842807c7eb7b8a072f7b4e84da21cf2f84a2446b06df9b08212606ec3e38"
+    },
+    {
+      "session": "2023-03-02",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ020323_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:58.238998+00:00",
+      "rows": 3860,
+      "archive_sha256": "41e4894bb6f064be3e0f5e6d1c74222af4695230e867f03db022a57026bd8547",
+      "csv_sha256": "a084d46c06517c3f07f70b9bc052bf1f3a442b69027da5a957e3e305d1943870"
+    },
+    {
+      "session": "2023-03-03",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ030323_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:58.831367+00:00",
+      "rows": 3886,
+      "archive_sha256": "169afc1de7bf3456fa993e0f9ed2d9ab6ae12dcaf6a2ae5cfebe634f56a11819",
+      "csv_sha256": "4335829dd3cda97929dcd660c8f4059c368b72bd9eb1854c2fafdc4973a9fade"
+    },
+    {
+      "session": "2023-03-06",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ060323_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:30:59.387217+00:00",
+      "rows": 4049,
+      "archive_sha256": "91951df57daede34abb3dcd2812115eb140cf24de95b69321897e0157806a8f7",
+      "csv_sha256": "a39a33d34a12b4cc8c079c7ec2f224e08c616156d01fd7c31776fde815a1feba"
+    },
+    {
+      "session": "2023-03-08",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ080323_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:01.571719+00:00",
+      "rows": 3897,
+      "archive_sha256": "2d632efd183e06cb537ef9fe72e9259f6f480a344585748cc29dc56f67a6fcfd",
+      "csv_sha256": "e7dae58cbcc318f3298a1668b67a2be8b20cd91d2507be9fed5fce24542001f7"
+    },
+    {
+      "session": "2023-03-09",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ090323_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:02.086657+00:00",
+      "rows": 3917,
+      "archive_sha256": "def87ee163ac7763101236ef42eca2a137debcaf5196270461d21dad7a13c69b",
+      "csv_sha256": "dbb662bcde0417fb92841ed0cccaed0b808033fb4e590bbefbedc514c9e6331e"
+    },
+    {
+      "session": "2023-03-10",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ100323_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:02.636361+00:00",
+      "rows": 3884,
+      "archive_sha256": "eeffc075b9f6d72e8cbeae59a0198c50e9dc68d285dabd6767e4b401d57b436b",
+      "csv_sha256": "858c46b57d359532fc87fa35ec5b81e56a1e7dfa63a5c16710380825703c1fe3"
+    },
+    {
+      "session": "2023-03-13",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ130323_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:04.617753+00:00",
+      "rows": 4028,
+      "archive_sha256": "b9dd634e32118a8a7faa7355190d325b76c701fcb627f0653d0812d76ef10bf8",
+      "csv_sha256": "7f4a07a224e29fa8d9056dd56a36b32201516a736045508272a3431b9c8efc19"
+    },
+    {
+      "session": "2023-03-14",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ140323_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:05.209906+00:00",
+      "rows": 3914,
+      "archive_sha256": "ad62d9c2f017555c990767a82ffabaf9e496e3b41ddedfd74fb9472316b7aa20",
+      "csv_sha256": "6c44ee190805aee3f229a18a3646fa94ee47c3ee7618b9b32474648f7bb54a10"
+    },
+    {
+      "session": "2023-03-15",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ150323_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:05.718886+00:00",
+      "rows": 3928,
+      "archive_sha256": "0af8177c9a7278943e815395c65050d4f641182d5415a512bd738c4a30583ef6",
+      "csv_sha256": "163b36dc151cc4fd9cf51163bb3636e2df29d1131e9e18f701c35eb9ef557f34"
+    },
+    {
+      "session": "2023-03-16",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ160323_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:06.457244+00:00",
+      "rows": 3926,
+      "archive_sha256": "b44c1e7bd22793da19539d9b416b192af39be8785adcfba3931bd874e826b830",
+      "csv_sha256": "b2f28ab9a523e66d48cc1a6dce4a88178f95a74018d8d0379d066d194bcc7369"
+    },
+    {
+      "session": "2023-03-17",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ170323_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:07.016120+00:00",
+      "rows": 3892,
+      "archive_sha256": "5e163e1ad306e776a4648b9da993d4505e3fba0026927d9180c4490077de16eb",
+      "csv_sha256": "8896eaad8f3b28b366e51cc84280ce46ca237034d7ea7110b52897037cc117a4"
+    },
+    {
+      "session": "2023-03-20",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ200323_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:07.587659+00:00",
+      "rows": 4067,
+      "archive_sha256": "ed5550b6d6055413dbfa1f49961d929ed25ba086f91b13dca68b19c974d36369",
+      "csv_sha256": "a8d5dedd3592fb3df12d0b7a96fd9ec1a6c31cb6e505567ae19269a27ff5f0b3"
+    },
+    {
+      "session": "2023-03-21",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ210323_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:08.091723+00:00",
+      "rows": 3921,
+      "archive_sha256": "fb235f8a546d4c795b60458745678c8969ad17016ae8f43deb5048005f215643",
+      "csv_sha256": "554c6b1a2f3fc69cf5c770a1e264de9c1cce2bf5e490f02a695a4386a899ef96"
+    },
+    {
+      "session": "2023-03-22",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ220323_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:08.595923+00:00",
+      "rows": 3917,
+      "archive_sha256": "58020f60f35309999a06f34edd647a563ade6d8701aefaf4d1a7ff321f3e2605",
+      "csv_sha256": "ae5f83ba43f15b500eb46f022f3ec24b3561d85d3d8df536356db61555bd9a66"
+    },
+    {
+      "session": "2023-03-23",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ230323_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:09.115406+00:00",
+      "rows": 3932,
+      "archive_sha256": "08364aebe9b47dc00a3453196cd8c8d42a5de22c90e5776f020b087be10081c1",
+      "csv_sha256": "359b74b56347c1190742354a035bc2f3f5737c6124ed8c9702418c4ee9cac9c2"
+    },
+    {
+      "session": "2023-03-24",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ240323_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:09.573632+00:00",
+      "rows": 3934,
+      "archive_sha256": "4af5813691eb0c28703ad9f7af5c145351f7f0b1050379a0ffcdcaef2164dc5d",
+      "csv_sha256": "07cd5ac2868ed33f44264073c13ad1b8fe759cd146d0f756ae72bd28e90e6bf7"
+    },
+    {
+      "session": "2023-03-27",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ270323_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:10.004778+00:00",
+      "rows": 4105,
+      "archive_sha256": "34568fa89f3791d45b20ef3b6dab8b331b74252bdf23d3fa01fb5972ca6b96ef",
+      "csv_sha256": "07101553267848e6951b5dfeca9899cd1a0ec0f325580bc9f940b21243c72c56"
+    },
+    {
+      "session": "2023-03-28",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ280323_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:10.602597+00:00",
+      "rows": 3976,
+      "archive_sha256": "aff0346fa1d2ea8ffc408afef2f7e26d7b59f7bf016f4f43ef15ff03d9c3bc5b",
+      "csv_sha256": "a211f3db6ff01ed183158300f4ee8db8cd8ef49c0abcc6883130ef8958a5ec32"
+    },
+    {
+      "session": "2023-03-29",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ290323_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:12.255516+00:00",
+      "rows": 3940,
+      "archive_sha256": "649cbea374a0e4a839a5070abf4d809fbbf1acbeb97df04880091f3e582cc3ec",
+      "csv_sha256": "682fbe498c0f67c3dcad54b02cb420e667addcef12fe050a6f204bbb31503347"
+    },
+    {
+      "session": "2023-03-31",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ310323_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:14.395379+00:00",
+      "rows": 4016,
+      "archive_sha256": "8b2028f1c2e214118904ab26592a964540b96adb8e8e3f692b4b610c01959ff2",
+      "csv_sha256": "7872a38a8418b33381001e2ab34d594d14000c5e8933ee312152846c28f365b7"
+    },
+    {
+      "session": "2023-04-03",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ030423_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:14.989102+00:00",
+      "rows": 4036,
+      "archive_sha256": "e39cdfe47d5d8dffb931facc59ef415cd409b621b30245e4e7110237e8a075ef",
+      "csv_sha256": "3c08767636e6cded6cc35b895f844c03ef93d158e0238839d5c2f893b84e6214"
+    },
+    {
+      "session": "2023-04-05",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ050423_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:17.024268+00:00",
+      "rows": 3970,
+      "archive_sha256": "41a372e10269d72a78fab97d0298353065779d6f104295c0a918e37b02855893",
+      "csv_sha256": "6a74571d40e3d20a0992a5a8c19e951dbabe12a40ef44b33385ee5a5e9499abd"
+    },
+    {
+      "session": "2023-04-06",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ060423_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:17.633918+00:00",
+      "rows": 3926,
+      "archive_sha256": "6e8fff18efa03b0c5014c1a1662c83de5c8cba1c8ca17eba0cad9329cab8cafd",
+      "csv_sha256": "08631dd1c71033f05ecca551412b2ccf4d39177cc1b939596e3d90abd3acce7e"
+    },
+    {
+      "session": "2023-04-10",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ100423_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:20.698425+00:00",
+      "rows": 4066,
+      "archive_sha256": "9400e805d735e06ccc123aeeae11280ae7612009c85e2a88de9902861e889c71",
+      "csv_sha256": "fd2f24af90fc3a87f7e94efd2f5d5c6795bf827bbd2d3d67629719b33ca52f3d"
+    },
+    {
+      "session": "2023-04-11",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ110423_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:21.302088+00:00",
+      "rows": 3931,
+      "archive_sha256": "5547ef24cd6867efccfe288847c8b56fec87b68df4a764f88dcf18300430312b",
+      "csv_sha256": "fade186a142623621e2c0460829d2103bf3003d6a499980799ca2a422158c8f5"
+    },
+    {
+      "session": "2023-04-12",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ120423_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:21.891841+00:00",
+      "rows": 3878,
+      "archive_sha256": "48623a397bde5ed9ce645b1d7d116271e032781c2afeba12e587a8fbbb2d5d60",
+      "csv_sha256": "dcdca91798f405a751753844af9d36beb1ca7f7f188ed1a3f886df7098e633c8"
+    },
+    {
+      "session": "2023-04-13",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ130423_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:22.422423+00:00",
+      "rows": 3900,
+      "archive_sha256": "2d74a3766586ae6fc3e2ce6424fea0f11272aad463b65459690b37a0e2c5157a",
+      "csv_sha256": "172ac157697284fb4637b23048ed6d6b4ae1e3c9bcbf12bab64f43e209241159"
+    },
+    {
+      "session": "2023-04-17",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ170423_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:24.494645+00:00",
+      "rows": 4057,
+      "archive_sha256": "3bc4b0c8bdc0791c1d3d906f5d52c259d989f7e14bd23d9b8c3418f98aa22980",
+      "csv_sha256": "857a74dfced20a2b96f595cb50b1f0a6b4a5e90700aeb5c922287ae1a2192347"
+    },
+    {
+      "session": "2023-04-18",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ180423_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:25.043315+00:00",
+      "rows": 3922,
+      "archive_sha256": "5f8aff3084627d086cdf3884ef538b1825e85421550a4ceb55687a20b033ffaa",
+      "csv_sha256": "632e937258fb419433491d4f26c8c8ec8429f537ad107fd38e118fe957ca602b"
+    },
+    {
+      "session": "2023-04-19",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ190423_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:25.594935+00:00",
+      "rows": 3905,
+      "archive_sha256": "891527258500a2f64a1eec3c036a1bd0a1fd676b7bb941ec83f271e51ac45410",
+      "csv_sha256": "cdc1844ea852fb2ae7d0c8611c98bfd84b0d4fd6562ffd30b87bbd724910314c"
+    },
+    {
+      "session": "2023-04-20",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ200423_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:26.118357+00:00",
+      "rows": 3907,
+      "archive_sha256": "4f7ee0ff83c979a90479c065a0c7a7f63bf1bbac0a147f69130d49f804ffa443",
+      "csv_sha256": "8c82baaf0eae83ec255cf9f92e74a011bf76c6d9cc3cd46e07085b5f0920d3df"
+    },
+    {
+      "session": "2023-04-21",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ210423_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:26.704169+00:00",
+      "rows": 3864,
+      "archive_sha256": "c5463d5372ed754078bb38fd93c2eaeba2823256c76d0423094b1896d2d1e845",
+      "csv_sha256": "9aaee36257aacfb46b809d98963c95d131990f26ff841f359759e6b694dcf479"
+    },
+    {
+      "session": "2023-04-24",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ240423_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:27.474618+00:00",
+      "rows": 4022,
+      "archive_sha256": "c49399999bfa989739b4f7d0ad0b6efb1f4d6e8733f0e0101bafad9d29eb69fb",
+      "csv_sha256": "f34a6ac65d2108942734b829f0391b170d91ee82106c4399765a5bd70a0eb604"
+    },
+    {
+      "session": "2023-04-25",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ250423_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:27.964258+00:00",
+      "rows": 3919,
+      "archive_sha256": "43d754444e528ea8f70f9b91f218b76c46e35655e6c1b0cc301bb65486d4a017",
+      "csv_sha256": "ad95bbee4e2abcd3613a6dfbdb7280f43ad8140937cb2951285c0de5c196db5c"
+    },
+    {
+      "session": "2023-04-26",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ260423_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:28.462150+00:00",
+      "rows": 3861,
+      "archive_sha256": "0b8a3f794a4bd55ced0e9eac14e3dd6e797d70b3da176291c62ca01b6c2b88ed",
+      "csv_sha256": "2043acd87578d84235b85f5d895a093f72932d8dfb26a1dfcb9dfb44429e07db"
+    },
+    {
+      "session": "2023-04-27",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ270423_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:29.070752+00:00",
+      "rows": 3896,
+      "archive_sha256": "0e10caee6e1bc25bebe86db14ea9e665f46d9709d124781647c55bdb4304f568",
+      "csv_sha256": "e4a608fc3ae0ee5767f4836947f620d83921a2d1d5fee31a1f207c12503ff8a2"
+    },
+    {
+      "session": "2023-04-28",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ280423_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:29.702226+00:00",
+      "rows": 3904,
+      "archive_sha256": "6651dd201354570a98cfe5df9b4de35e00418a24210f49f71066ea57b5e10fe2",
+      "csv_sha256": "84813da76ccb0568fdfcaf2abdda5e7f8357a3a43d3bf53cd1bbf81fedeec923"
+    },
+    {
+      "session": "2023-05-02",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ020523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:31.708119+00:00",
+      "rows": 4105,
+      "archive_sha256": "d48d8b8fa65c778b4384e53b99f940ae5d538b778f306ad60479cc38acc89199",
+      "csv_sha256": "0913fdb9a70296a5473384786064686f59c6a06bf495668446a9ccbee190cfe3"
+    },
+    {
+      "session": "2023-05-03",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ030523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:32.186330+00:00",
+      "rows": 3921,
+      "archive_sha256": "045e3b47d87a82c4028403161844f808576d9ad20e0898fa0fe833b1ab25ae2b",
+      "csv_sha256": "0288e1b0a12de4ec8ef43bf5eceffbab7c631cc36bf2a1b89f9c574e6a9590f9"
+    },
+    {
+      "session": "2023-05-04",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ040523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:32.713412+00:00",
+      "rows": 3934,
+      "archive_sha256": "b9d4cfbc5a39aea8a0fbecc514e6a9dc229a60cf3b94fee8402babfd065119a4",
+      "csv_sha256": "97d6cababc0803ad70e9cca4c08ea426088425e6f6831da5e1838ab5aa935be6"
+    },
+    {
+      "session": "2023-05-05",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ050523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:33.237208+00:00",
+      "rows": 3918,
+      "archive_sha256": "628b4b88d4c6058d3abc113462b480ea3ba1dbc80ef7f7631c589faf4f195560",
+      "csv_sha256": "a480bde3af4dd7dad659c9bc4e00df0139ee4fb0801269ac7b300f546ec332ca"
+    },
+    {
+      "session": "2023-05-08",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ080523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:33.738466+00:00",
+      "rows": 4082,
+      "archive_sha256": "3c5ad499d600086f33632600706906d906bd35fbf459fb870b4ec8ec7441d2a4",
+      "csv_sha256": "e8c658649f35982ef03a63641f8175bead47608cdc808db75c899681580a0dcb"
+    },
+    {
+      "session": "2023-05-09",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ090523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:34.225980+00:00",
+      "rows": 3935,
+      "archive_sha256": "750cf41eaedd3e455f953a5140c4e49df033dbf4b65e15f71c153bd5188c5ef4",
+      "csv_sha256": "793564aae4c55eb678c983065011c02878e0c28bb2d74cafb7f572eb5dac73a9"
+    },
+    {
+      "session": "2023-05-10",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ100523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:34.736739+00:00",
+      "rows": 3904,
+      "archive_sha256": "286297447293a64a78a5dc990b660b4b4073121f8ea08f6e5a6f36e2e518cbe3",
+      "csv_sha256": "dd3694e718f56651a895db53285b0f4d051aa7eacf35166efac1369416c7eeb8"
+    },
+    {
+      "session": "2023-05-11",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ110523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:35.287474+00:00",
+      "rows": 3891,
+      "archive_sha256": "adc91ad2d1dfa018c63a1db7767a265ab1c08a3ee5077e9d0c1258ed818c940b",
+      "csv_sha256": "b13d03e42eea1724e352d7778d85ee062284c9ad3efec81b9511913664a1d3a6"
+    },
+    {
+      "session": "2023-05-12",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ120523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:35.845509+00:00",
+      "rows": 3886,
+      "archive_sha256": "b6d08c9ae74e936c0ba47131c017d0b2cd9a05b4259fcd8f4e8fbb9a3a5ac9ed",
+      "csv_sha256": "196f84e07ce2c65a2b46cb50f64ddad46dbd2ffe5b79024dd1ffba616b4ada96"
+    },
+    {
+      "session": "2023-05-15",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ150523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:36.357825+00:00",
+      "rows": 4096,
+      "archive_sha256": "931abda038f761dc5a523e5c1ca10f3c545d2ba838ccea12ab7c7abd76d9a428",
+      "csv_sha256": "ef4eaa6c30d615ab3950d97d9e7cb742ebacc6e2a79ad2a52a3ea122788e525e"
+    },
+    {
+      "session": "2023-05-16",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ160523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:36.971687+00:00",
+      "rows": 3927,
+      "archive_sha256": "03b181c1fbc92e7baf42514f85f58f783ea7758fce6aebfff737208c74f5252b",
+      "csv_sha256": "2b354805c585d73932f5417b666257b0a819fb3f5d19fa73e947ea8bd61c93c1"
+    },
+    {
+      "session": "2023-05-17",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ170523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:37.478510+00:00",
+      "rows": 3877,
+      "archive_sha256": "eafdf8bbed9a405ed1843defc9b98db79ff4563dd9c29a651767a6e4ebdce478",
+      "csv_sha256": "7864b1cd8257498b83918913b0034e4cbb044b5ecb9e6fa066409f0d21160466"
+    },
+    {
+      "session": "2023-05-18",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ180523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:38.003543+00:00",
+      "rows": 3834,
+      "archive_sha256": "77463cc1ce148c5fc1ed7cec07071bb6532ac7c9cdf4e9322f656fe3b5788202",
+      "csv_sha256": "f06f2ebc59c4a19a977f76940fa98dc0a36078b40c9a0dd5fa643c12d2f23106"
+    },
+    {
+      "session": "2023-05-19",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ190523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:38.501543+00:00",
+      "rows": 3835,
+      "archive_sha256": "4aa5b9704c1f42a3df9227a26c8052443c17dac50fb97acd5046f8120966f5d7",
+      "csv_sha256": "aa11019e1a84844b30d16c3d04cae6ff6b0c3b49eb4a5111e5634182669212c9"
+    },
+    {
+      "session": "2023-05-22",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ220523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:39.052815+00:00",
+      "rows": 4054,
+      "archive_sha256": "842e4a1e89e6b7adf456aa3ae12f5ade6df76132e37f12662764d393c45ee4ad",
+      "csv_sha256": "d99a139da78595ba4e3402f5609e70d40df398ea6cffa45da5f61a700609ac76"
+    },
+    {
+      "session": "2023-05-23",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ230523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:39.674215+00:00",
+      "rows": 3897,
+      "archive_sha256": "a0bb6f2931e6eaeeeb5f0fda28bee38e47bf10d10de36396e899808f92565d52",
+      "csv_sha256": "2f898743d7126bfe5286b188f91c5765fbf049676a4d45bfae2a8878ff5708ff"
+    },
+    {
+      "session": "2023-05-24",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ240523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:40.228798+00:00",
+      "rows": 3864,
+      "archive_sha256": "90ce28c1887e72d76b3145eacb43fdeaa7259e904be5e4734668ca274f452ef2",
+      "csv_sha256": "5e8bbdbe0366b44fa95b75ce8308d5bbcad498621d7650f2eaa727b9213dbc12"
+    },
+    {
+      "session": "2023-05-25",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ250523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:40.659358+00:00",
+      "rows": 3860,
+      "archive_sha256": "30e2a07e4d4cde1d6651e4f8894f88976a48b553ef7baf2ad220b2077448aa62",
+      "csv_sha256": "0eefdea7581a01ea3fafc480f6b948bb93af6e8d9118d9641795a802e93b4488"
+    },
+    {
+      "session": "2023-05-26",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ260523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:41.220291+00:00",
+      "rows": 3893,
+      "archive_sha256": "81c0dc172578043de4270cf1223f934fb2f57ceaeac117ecfcc4742019535989",
+      "csv_sha256": "42df86223bd5a85af128495f26f9b10185a22d368ba29921fd1bb491dabefad1"
+    },
+    {
+      "session": "2023-05-29",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ290523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:41.832394+00:00",
+      "rows": 4076,
+      "archive_sha256": "209063a36a4135cd0db7324fb8161b8ce28ee8cc53ab8297aa8aa9c2d179ba60",
+      "csv_sha256": "20068c972f790356d19fdc1027e1cebc3307d47ed93ca305f20b8ae695253cf5"
+    },
+    {
+      "session": "2023-05-30",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ300523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:42.632225+00:00",
+      "rows": 3877,
+      "archive_sha256": "7fef31a6bfa4992e9b8c8796563647ae24116cd9a2085cc7c20c50d7a3f8b247",
+      "csv_sha256": "a6bf90fbe950be4b7755ebd455a691539d8e1f1f0acbd0da2de1b762ab65683c"
+    },
+    {
+      "session": "2023-05-31",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ310523_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:43.086212+00:00",
+      "rows": 3892,
+      "archive_sha256": "f3ee613d55185bdb9289d70bc5a2f998af28459d43d0d9758f224abd089668cb",
+      "csv_sha256": "6bbc3f8e3cd8093fc67f551a5039ecc12fec4035d5be2e7a0953553f9f8ee324"
+    },
+    {
+      "session": "2023-06-01",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ010623_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:43.646113+00:00",
+      "rows": 3940,
+      "archive_sha256": "d295b14949789f457f9eda0c0ed3613a00bffc3e86eafbdb67c92166788e6fc9",
+      "csv_sha256": "dd5c627550029977c66263799f590417606167786ad30037b2cec92074b7ae21"
+    },
+    {
+      "session": "2023-06-02",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ020623_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:44.155792+00:00",
+      "rows": 3973,
+      "archive_sha256": "663ebdc66011d258684cfd2a54be6a71782a7211e3691f073cce1f9101c8350c",
+      "csv_sha256": "95796bf7ff4bd1ce1c1e2f7f173a2cc061284accdef6121770a2594570839874"
+    },
+    {
+      "session": "2023-06-05",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ050623_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:44.686697+00:00",
+      "rows": 4128,
+      "archive_sha256": "a52098cd28fee224d75d29c911c6f3adce53248492ae05159b45561a1b1db130",
+      "csv_sha256": "a5e9cae2b94bc50a34a85a9bc9dc6eaa679eef3f5d00c10e134f82f247cd4559"
+    },
+    {
+      "session": "2023-06-06",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ060623_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:45.220096+00:00",
+      "rows": 3939,
+      "archive_sha256": "7b9c091a20638013bd145945b87247be9d159af8d45b1288ba1e10de99f5a81e",
+      "csv_sha256": "93e647bd7de6da5cd2cfdddbb90985d7094bcfe559dfdcc593af0d378eb13518"
+    },
+    {
+      "session": "2023-06-07",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ070623_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:45.785448+00:00",
+      "rows": 4006,
+      "archive_sha256": "97e92f534f3c7e1c7f2b5f6b2cbb692cd440e43e96399c660cef435aa69bd00e",
+      "csv_sha256": "db2562d284d4c90fc2247bb1abe391aef90b6bf6a296ff166d45f233c4ee67cc"
+    },
+    {
+      "session": "2023-06-08",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ080623_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:46.377162+00:00",
+      "rows": 3963,
+      "archive_sha256": "420c52201699bb409be0e4eb849f1467cd7eb3612efa47504895c5c4f4128630",
+      "csv_sha256": "7ce496a99da56e482a5321153395560837fc3e5bb041494830999adfd75beaed"
+    },
+    {
+      "session": "2023-06-09",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ090623_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:46.929253+00:00",
+      "rows": 3942,
+      "archive_sha256": "a94bc110081c487220cbf13e733fbaae5114655ad1578b34cf2968cf617948f7",
+      "csv_sha256": "0b29c997f7d07e1b5c8347baa6b293df5e4023d3cdc94710585e33532ad57aaf"
+    },
+    {
+      "session": "2023-06-12",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ120623_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:47.554962+00:00",
+      "rows": 4160,
+      "archive_sha256": "108219746bb6e8d6bdda438f8db0586d584e0d9626deb923378f6e184864c197",
+      "csv_sha256": "230635bf12b1988d2795d293446f2fd61d33cf48fccd698340efac09ac8afaef"
+    },
+    {
+      "session": "2023-06-13",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ130623_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:48.167758+00:00",
+      "rows": 3994,
+      "archive_sha256": "6326e28f4bac27d9be3729c24d1e31cfaac8a4c9188306d3e5ec7c70b632978f",
+      "csv_sha256": "61d897047eb71969619f101fd5f016cdc6361859c8a3ba8f06665c082a531083"
+    },
+    {
+      "session": "2023-06-14",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ140623_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:48.833022+00:00",
+      "rows": 3979,
+      "archive_sha256": "ef76cc9f77064e6ad7b26497e2284e5a04ca9c1d0798cdff28badb23011cf19d",
+      "csv_sha256": "b5392105dee28d7f4330acc67fd9f324aa4eb8831bcaf5851f46f9d535f3a192"
+    },
+    {
+      "session": "2023-06-15",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ150623_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:49.563728+00:00",
+      "rows": 3952,
+      "archive_sha256": "19d125730ed0c4d53b5a5d3c91cff3e333e578b5c49be0fefe43404f28ee7d8d",
+      "csv_sha256": "f3bb193cecb1513cbca25bd0ffc0ef78df9f69b98a33e2fb37514916a04fde05"
+    },
+    {
+      "session": "2023-06-16",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ160623_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:50.101666+00:00",
+      "rows": 3948,
+      "archive_sha256": "cea99842e0764bbfc91f59caf3b36020acf301fbfcbea4cd7dddf6d421abdd6a",
+      "csv_sha256": "614ca38f39c99ea743369c1a3821e8841c9c112cd1e5901ca082b29d90fbb70b"
+    },
+    {
+      "session": "2023-06-19",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ190623_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:50.593896+00:00",
+      "rows": 4120,
+      "archive_sha256": "dbf86378980dbb92a907711460ee77bcc2345a73694aa714e976b93bc5efd9d6",
+      "csv_sha256": "539bd61af5bc31d3998fc1a4c5f8cca8267420d5aac4f62db97bb0addbd5879f"
+    },
+    {
+      "session": "2023-06-20",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ200623_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:51.244052+00:00",
+      "rows": 3890,
+      "archive_sha256": "9ccd71ab9131962efd0bca8b2065e639b203bfceeaa10a197292993ef9af4609",
+      "csv_sha256": "a6b46f1400a443cb6194bd5c7f715722491564721d5fab4d9cc0e6542b518eae"
+    },
+    {
+      "session": "2023-06-21",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ210623_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:51.939110+00:00",
+      "rows": 3926,
+      "archive_sha256": "36bf0a060626bc7d7e99cda2e9f565575b377df90cf6a8dcfbed37135025cc97",
+      "csv_sha256": "b04c45215dd3c96c0f7a696078872828bae1ea1e4005a68a029ff114accc153d"
+    },
+    {
+      "session": "2023-06-22",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ220623_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:52.382055+00:00",
+      "rows": 3938,
+      "archive_sha256": "8d47e5943395af710adc3ce158c6b2547d12063f48e4adcb1b865180d66c31e8",
+      "csv_sha256": "5a7bfb3d1ecc6816131749f19a82137f7f1e52a5de6a4399e76fbb6848f9298c"
+    },
+    {
+      "session": "2023-06-23",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ230623_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:52.850998+00:00",
+      "rows": 3877,
+      "archive_sha256": "04e079a7a080155e19b7f93d87fe78508468dc3bbfdae3cb16d26ef8c17627c1",
+      "csv_sha256": "49c7958a71ac9e665e1631c0b778fa1aa57766247f5841b93bb0257b886c29ef"
+    },
+    {
+      "session": "2023-06-26",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ260623_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:53.455576+00:00",
+      "rows": 4091,
+      "archive_sha256": "dbddce4c8689b49d9eed9fefd51740042c8bb6785fb88d142de2b11a2c96d289",
+      "csv_sha256": "fadb6d67da46f3d969ff1ac51a016afd2340c2971a0662e692f3674c53602fd4"
+    },
+    {
+      "session": "2023-06-27",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ270623_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:54.005366+00:00",
+      "rows": 3930,
+      "archive_sha256": "2aa89b4ecf64c5548ac56f2557443f74504d91ae449588f7ff8bf35446adf1e9",
+      "csv_sha256": "1fb79462ac9311ae6d50da6ab7683169db6ac1e5c32554d6dfe4508bb5b796d5"
+    },
+    {
+      "session": "2023-06-28",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ280623_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:54.556264+00:00",
+      "rows": 3914,
+      "archive_sha256": "4ca5370402a31b73889585ba7db1510ca702ee242caaba8d6ff067f92ec69202",
+      "csv_sha256": "a733f7783cab038a16654fbbbb6b3f0733a134ce5626d20e71e476a4c3d77e2b"
+    },
+    {
+      "session": "2023-06-30",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ300623_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:56.873607+00:00",
+      "rows": 3939,
+      "archive_sha256": "581e1f103952947c6bfd020f33edc58310b61f1af8a4539ccf3e688bf02dceb8",
+      "csv_sha256": "f7b70f7cd6b3a53d9743bfc192aa068f983f668923883ac6af4216a3b3a498e1"
+    },
+    {
+      "session": "2023-07-03",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ030723_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:57.518872+00:00",
+      "rows": 4164,
+      "archive_sha256": "b45a5f357b819335b8d384fe889e9db8843aa99d79969dc8141852ed1917a416",
+      "csv_sha256": "1bfac538bbb90d29ed631594173b15795e86aa5b2fd3a7adafedda213f660bbb"
+    },
+    {
+      "session": "2023-07-04",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ040723_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:58.025844+00:00",
+      "rows": 3923,
+      "archive_sha256": "893ddd606dad249cfd0cf6be5a2eb224a024d028782627b81568ea0c635a940a",
+      "csv_sha256": "1c5d48666e2aab6146e4f355dfc8fd2a52308c485ee0ef879d6b0241757fe427"
+    },
+    {
+      "session": "2023-07-05",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ050723_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:31:58.590533+00:00",
+      "rows": 3902,
+      "archive_sha256": "09a67927be67de285dfbf87006f30597a65562b335dbc550c261214ee233c665",
+      "csv_sha256": "4082035a8f2080a2604572921051cb499e668703ba1f8686cc76cdd217684f00"
+    },
+    {
+      "session": "2023-07-06",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ060723_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:00.404335+00:00",
+      "rows": 3887,
+      "archive_sha256": "e99294e2bf60387410422552f8c73bd560b62d71c290ef814c086a10d7bd5f50",
+      "csv_sha256": "bfe0dd452b944d2cebbf25f29e58078ea769e6be2cbe7881c6d81e815227eff1"
+    },
+    {
+      "session": "2023-07-07",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ070723_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:00.994824+00:00",
+      "rows": 3866,
+      "archive_sha256": "87a7f4e33d07bf2986a30b7f32a60192da370aca3d611c678ec21810ffd74eee",
+      "csv_sha256": "b5954451e57b4fc3cd5309e8c414042547f9d6705af63068a1708a06e781215d"
+    },
+    {
+      "session": "2023-07-10",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ100723_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:01.802726+00:00",
+      "rows": 4118,
+      "archive_sha256": "397ec8a58aade15693f16c31faa5366dc7fafe86e5d56036675eb237ee5113ed",
+      "csv_sha256": "2e12351d7e5e8b01d9416069d251a63ae7f4d13c564ed41b64eade9c860c4ae8"
+    },
+    {
+      "session": "2023-07-11",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ110723_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:02.297909+00:00",
+      "rows": 3903,
+      "archive_sha256": "91b33736c0bec68c1fc78dafcc0707ae9e41607e22cccedbdf5fad06270a86d3",
+      "csv_sha256": "8cb9418215f449a1de1452ab914307041e2194080b09e376bf76c4ca529d8b19"
+    },
+    {
+      "session": "2023-07-12",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ120723_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:02.905676+00:00",
+      "rows": 3868,
+      "archive_sha256": "a1a14a4d13329b5350c15e7d6e3eb98c48a3c024df7f9283bf6783d2745e0ed8",
+      "csv_sha256": "c2df6b37368e266703b1141e9a61fb328cede99e85de9d018151cdcf9c0e0ca5"
+    },
+    {
+      "session": "2023-07-13",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ130723_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:03.440791+00:00",
+      "rows": 3860,
+      "archive_sha256": "8950610b32021f1207e648704a44c4cb7563d91a2a0496ac23861723ed868577",
+      "csv_sha256": "10303411697fcc2b57555a2e9748d964caa0c2342f4f860fb8193c0db7c18c9e"
+    },
+    {
+      "session": "2023-07-14",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ140723_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:04.007614+00:00",
+      "rows": 3838,
+      "archive_sha256": "02275d08e6494c2a09caeca507728b8708a0e47d37bee75332c1f8b87c704851",
+      "csv_sha256": "bc418550c31f0fb24afacbe3bbfde69d88de03e9a6828ac7b7a75ad41cbcb57d"
+    },
+    {
+      "session": "2023-07-17",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ170723_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:04.612720+00:00",
+      "rows": 4148,
+      "archive_sha256": "bef8fd74fd0516e0c85b2a74554009281b745aa4fa7f87a37b28e5a1947d55c9",
+      "csv_sha256": "28c8c3913a818f24582602abecf2233caf90707378ab1cd1d1852a46e2965e78"
+    },
+    {
+      "session": "2023-07-18",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ180723_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:05.014216+00:00",
+      "rows": 3857,
+      "archive_sha256": "511b23c1befebe0dcace65a9518b2bc1e34b098735403980ebc337ae1094e251",
+      "csv_sha256": "18e0e5189c03297262548f73483448bccb7d6d27906428a95dd79066fc4016e9"
+    },
+    {
+      "session": "2023-07-19",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ190723_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:05.557772+00:00",
+      "rows": 3826,
+      "archive_sha256": "08e7c6ae2fb7fd8f740497f729eb7772a790efcdc0f0129b0b496305f33a771d",
+      "csv_sha256": "753cb37e42cf151b7a7f1a66575fd6f4f9e382953cdef8da560d3d2156361def"
+    },
+    {
+      "session": "2023-07-20",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ200723_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:06.354560+00:00",
+      "rows": 3775,
+      "archive_sha256": "54faf3e4733db3f6022cd9d120f30d3360828166792e636af682aee116783017",
+      "csv_sha256": "b6d4d8536e6cc19ee3c7a7153664e90e12a08e7daa58648a4116ad6982f4d54c"
+    },
+    {
+      "session": "2023-07-21",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ210723_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:07.030724+00:00",
+      "rows": 3799,
+      "archive_sha256": "922d860caee5f2771cdcaf84498c3885b6eb3b2ede740a76ae0fedece68ed074",
+      "csv_sha256": "5444a3affa271394e7307e28d05936018ad91049ca925beebc0b25387e0c3eaf"
+    },
+    {
+      "session": "2023-07-24",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ240723_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:07.765282+00:00",
+      "rows": 4141,
+      "archive_sha256": "0dc3f71c8bf3017057cf713d6235a0eeab2c367d8292673e7470ba11709c6d21",
+      "csv_sha256": "ba975ead030fe39d370c44eed6fb5118d7380944094821614a09df624e74b168"
+    },
+    {
+      "session": "2023-07-25",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ250723_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:08.357771+00:00",
+      "rows": 3978,
+      "archive_sha256": "093a616e3cd31a670ce0c9e8b512c2593e397ede5380e7ae026e2f6db79cde70",
+      "csv_sha256": "04d0e828933d8c89764c3bf98535d2e95d0c9cf07f8b3ed9b0ba069acb1dd21a"
+    },
+    {
+      "session": "2023-07-26",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ260723_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:08.834422+00:00",
+      "rows": 4025,
+      "archive_sha256": "da72b39e1d1cba76a000848fcd5c802a71b231535877634a0e49e3104dbe3b3a",
+      "csv_sha256": "21cb5df49f13e9e965a69bd3ff3a5db0b8319d4f1ad88d864c4b8f2a83b2eab0"
+    },
+    {
+      "session": "2023-07-27",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ270723_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:09.349650+00:00",
+      "rows": 3969,
+      "archive_sha256": "6d4bc1749984b8b59200d01540fbefdb768ebaab7c360c9b282116531ea68de4",
+      "csv_sha256": "0239cbbcb03d3f60d08d4f23b72ac58b603f3d889ead9f61df07e6b3783cbb0e"
+    },
+    {
+      "session": "2023-07-28",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ280723_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:09.864544+00:00",
+      "rows": 3969,
+      "archive_sha256": "5b3977aa950ca0140ae870825efc3477aa44da78e7141b1e8ec0e821856d31f5",
+      "csv_sha256": "44952c2278a9b7a14192e3c3b111df17c556ad6f70daee639a1369fb0a9f67c2"
+    },
+    {
+      "session": "2023-07-31",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ310723_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:10.390045+00:00",
+      "rows": 4207,
+      "archive_sha256": "77c41ed27577ca0d204ed94a9ce4ac08fd5806af2f3b21a2a8b5740e1a092fca",
+      "csv_sha256": "97b2e2639ab197ee510c14e6929519b69fed9f8a859fc83ea4ec5d3c35d443e1"
+    },
+    {
+      "session": "2023-08-01",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ010823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:10.969607+00:00",
+      "rows": 4044,
+      "archive_sha256": "7901f61ee05f0bf04129819eac54b8494d220931a63e73009532554247c260ad",
+      "csv_sha256": "03b34db046c97cea2721470613bf6ce020a8f81a8d40db6746e6b718ef48d8ba"
+    },
+    {
+      "session": "2023-08-02",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ020823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:11.553086+00:00",
+      "rows": 4042,
+      "archive_sha256": "e9445ac874c47dd294404f01298da40b13d696cbc6cad7b0f09fcb1ca9427efa",
+      "csv_sha256": "94512f01c9d42470af952a49dfc82c7c351ffc48cdecd56c6b2cf2e9d6bf401f"
+    },
+    {
+      "session": "2023-08-03",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ030823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:14.071046+00:00",
+      "rows": 4031,
+      "archive_sha256": "c856fd5e046b53f6b4e57cd8a1d25bd625d55953d67098c25608ed0e4bbd5532",
+      "csv_sha256": "843811f2da62f293573cd8ea389814b77dca36e0fbbaa3489541f04a89ff81a0"
+    },
+    {
+      "session": "2023-08-04",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ040823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:14.662376+00:00",
+      "rows": 4007,
+      "archive_sha256": "1aa5f9edbeb67ac0e48233af13fde2a2d8e3952c25e4d1e0f8eaa934a4864108",
+      "csv_sha256": "27cf60f9eed8de81f510b5378fe61a241d252ebb8356a1a78105d9ea82ecfa30"
+    },
+    {
+      "session": "2023-08-07",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ070823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:15.218438+00:00",
+      "rows": 4239,
+      "archive_sha256": "18efcba14239a553cfeca0ff3cb4bcacb7330df00611763c0b92f774a60f23c3",
+      "csv_sha256": "93464a1d1071572738a585d68de38824e090a387382e79df6cfc671d513a9545"
+    },
+    {
+      "session": "2023-08-08",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ080823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:16.001401+00:00",
+      "rows": 4083,
+      "archive_sha256": "add12f0c8499531f924d653b85f5fd1ef143ae2205d423de97bf168b5f70ea6c",
+      "csv_sha256": "79263ea658092c7dc82113a206d63c19ee171ff4b60caaa4c1ed3c5bc23955a9"
+    },
+    {
+      "session": "2023-08-09",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ090823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:16.551851+00:00",
+      "rows": 4026,
+      "archive_sha256": "1bd68d6d787bd7d87ce63562628bfbeae411fb3d48239da6bc494eb3b3f59d96",
+      "csv_sha256": "6d75b22d8c02f98b2200a51f3a3530bf0080b155a0125e795bc2ead847d58af3"
+    },
+    {
+      "session": "2023-08-10",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ100823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:17.170443+00:00",
+      "rows": 4055,
+      "archive_sha256": "3856f0c06a895871c825ed840ae97803c6e3b3d66b49aeb67de1e9747ea06d99",
+      "csv_sha256": "ccd5f13fa4fee5d92bd163584494fa3859d41277824329f7331e55d3f04e90ee"
+    },
+    {
+      "session": "2023-08-11",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ110823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:17.726505+00:00",
+      "rows": 4038,
+      "archive_sha256": "2d59ae5a9ff0c9f32f6393b88a8acdf0c13c0edb2f3a4c4319425ba47b1a8940",
+      "csv_sha256": "c2980f152f157ed770196f728b6b08d82d19e5f443ac87a305b941d32913b319"
+    },
+    {
+      "session": "2023-08-14",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ140823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:18.271118+00:00",
+      "rows": 4208,
+      "archive_sha256": "e582cf2e2fd8b17d193b61699b8d3936b11e5ac83266dbd35870bdfa6a415fed",
+      "csv_sha256": "5f19d026382b6ebc8f96b3c598befabe0cf909c3b54ce91f6e06aba9d515c436"
+    },
+    {
+      "session": "2023-08-16",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ160823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:20.707067+00:00",
+      "rows": 4053,
+      "archive_sha256": "5be54a3dd6c73a6e711822b00732da2cf11b940405800faa31ca272b893a5e8d",
+      "csv_sha256": "c0648a14a317b1b5767afa1e2d2607d3c852937bed2038bbd5dd7850e9685141"
+    },
+    {
+      "session": "2023-08-17",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ170823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:21.312194+00:00",
+      "rows": 4026,
+      "archive_sha256": "7c58b1926159bb6fa52db3781d6595f4a11f5706bae9fe7527b3cc67c0108fc1",
+      "csv_sha256": "bf2ef502614ac50ecd739a90b0620283502595a470d186c8aaf031a7f08fe3cb"
+    },
+    {
+      "session": "2023-08-18",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ180823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:21.824176+00:00",
+      "rows": 4019,
+      "archive_sha256": "4142a4fbfe04e74c3c37d2817e0961568f2909578603f8c065550e46bcf2ab6d",
+      "csv_sha256": "f459838304be9835f143ffc08352956a929bf39216760e7201b21b1a7b7f8eaa"
+    },
+    {
+      "session": "2023-08-21",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ210823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:22.367145+00:00",
+      "rows": 4223,
+      "archive_sha256": "08287494b0a734d5d1d354b0c6023a5c24575bcfd846a57e92a5b5bd65dee719",
+      "csv_sha256": "a35be99aa09477a033398a5dff9c782cb1aff1d7a82735b87dee6a8d3dc043c1"
+    },
+    {
+      "session": "2023-08-22",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ220823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:22.868899+00:00",
+      "rows": 4103,
+      "archive_sha256": "ef2f4086e2ad3564874578161bd6b1ee0694f4649704badcb3d5495334719138",
+      "csv_sha256": "7deb6d6916f8dc08fe62c2339fc0eb850c17772c7894e36c531e29557e18a460"
+    },
+    {
+      "session": "2023-08-23",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ230823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:23.524536+00:00",
+      "rows": 4060,
+      "archive_sha256": "6af9a7721706700ac38f6cec95431343d4d393e459439f2d4cdf72eb15777b0f",
+      "csv_sha256": "008f3ab33c080e986ec4fac9a4de12b86e5c24f2605d0f8a038bebd1842728cc"
+    },
+    {
+      "session": "2023-08-24",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ240823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:24.052233+00:00",
+      "rows": 4083,
+      "archive_sha256": "81f5d820f699c8a0f888d91f5e2e8e812bc470c4709bb51f9668e528be4fa03a",
+      "csv_sha256": "01e008788f88e0aafb85342fb20bd78a7484840bcf73d9c9466c78d19f48b8b7"
+    },
+    {
+      "session": "2023-08-25",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ250823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:24.689168+00:00",
+      "rows": 4054,
+      "archive_sha256": "ac0651fb91c5faffca4fe1302095af7ab0e7b02aa719435ff2aa22e00c1c0b07",
+      "csv_sha256": "07f6276082e77e61f77368589aec073325c0e4a8be253e8813f167b5548a143d"
+    },
+    {
+      "session": "2023-08-28",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ280823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:25.205411+00:00",
+      "rows": 4204,
+      "archive_sha256": "46e13ab9c6aea43450d860cd7c0da9f1e7056a03d6d9eeaf023afad66f0a0774",
+      "csv_sha256": "9de6738bbe30f13bc9dc8947b764361b902932a99430fb606b80a4e06bdbaf84"
+    },
+    {
+      "session": "2023-08-29",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ290823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:30.816570+00:00",
+      "rows": 4045,
+      "archive_sha256": "e1d3dda617996bd6a142ee65ae68d45332cc0b828587f86b0b1d40a5d551e4ff",
+      "csv_sha256": "242cf36eb8e8cc095097a28cd5765ca8bc40bf0610c288e6c09206703f18fa0d"
+    },
+    {
+      "session": "2023-08-30",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ300823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:31.277801+00:00",
+      "rows": 4073,
+      "archive_sha256": "a117439cb4158158b8ebd0e1d853aa8c2d7592359db7e7e1d8eba7470633e2bf",
+      "csv_sha256": "7a3f0e6cc207fb9b9a615e2ca0892d80904df361bcf3573d4ec19c805ee6f456"
+    },
+    {
+      "session": "2023-08-31",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ310823_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:31.829909+00:00",
+      "rows": 4039,
+      "archive_sha256": "702b4675d9caeb4084e2fba977ca91996563073095e242849c087d9aef6e3ade",
+      "csv_sha256": "325bed8b240d869055cd32c836551d15cb4b296760ae4a5b40d3beb3dd5b1813"
+    },
+    {
+      "session": "2023-09-01",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ010923_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:32.436269+00:00",
+      "rows": 4075,
+      "archive_sha256": "5fdb8ceb10276ec3a1affeb4ea40cd63acd4923942689087d43f29e20f6b11cd",
+      "csv_sha256": "68a2be065c53995c0fbf9252f2041727ced2b044ea95983b509832359071767d"
+    },
+    {
+      "session": "2023-09-04",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ040923_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:32.933213+00:00",
+      "rows": 4290,
+      "archive_sha256": "4c4211354c3ce1be2998523ae73ccf130b115b0ca682bbd1c387855699770628",
+      "csv_sha256": "10ff61d1d2b6ecacbe5e99e4b1d14fc84f0e3b57efdb047661ec56cb183f5ae1"
+    },
+    {
+      "session": "2023-09-05",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ050923_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:33.344148+00:00",
+      "rows": 4125,
+      "archive_sha256": "df16d5445b85662f500e0c9f03dbb7c4c7b7b88f33c5e4cbeabe38d1892bde49",
+      "csv_sha256": "255c0d99bb4747138f65ce5adbdf8a615f44ad48329c264adeed75fc27b9dc87"
+    },
+    {
+      "session": "2023-09-06",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ060923_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:33.942855+00:00",
+      "rows": 4084,
+      "archive_sha256": "f42af0d91389e76ff5ec9d45347441373469cbe312973d7cfb864bff817952c4",
+      "csv_sha256": "5570537e7c16f5c482ee23783ebb93eab5895ea1a2cb1acf89014ab15ce87e64"
+    },
+    {
+      "session": "2023-09-07",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ070923_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:34.447706+00:00",
+      "rows": 4113,
+      "archive_sha256": "63c0ba349603849e93f98070f827fb7e5241b519e9d4657c787c188b5ec5c025",
+      "csv_sha256": "abab4a9d233914974bb603d291ab133d97b1d7672d43e948dcb7885186a9140a"
+    },
+    {
+      "session": "2023-09-08",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ080923_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:34.859484+00:00",
+      "rows": 4165,
+      "archive_sha256": "807fd0d32f134710c7ddc6fc929e160cd8cfa4fb67683ad4f3856a7a7f9c254e",
+      "csv_sha256": "f6cd17bae33aaaa9bf5a551eef1786d9f757ccbe46502ae599a05af275f68548"
+    },
+    {
+      "session": "2023-09-11",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ110923_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:35.320709+00:00",
+      "rows": 4269,
+      "archive_sha256": "98b9574b9c75e033e6e78d9bb747a5a8a1bf252153b96c55e4afca3cc5b9db9f",
+      "csv_sha256": "126479cb989f7d11a6569f1779f8bb80ad96799c9253401a8fb12c3859157f86"
+    },
+    {
+      "session": "2023-09-12",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ120923_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:35.929802+00:00",
+      "rows": 4089,
+      "archive_sha256": "cf0c8706f1c758d52b118655c2e6d2c4659f59174ca9cb13d96c05abd8d27cbe",
+      "csv_sha256": "b3e6fa0e50447ec2ac4835e255de5c5e9655ba6aad13b81fa85f5d7bcf144361"
+    },
+    {
+      "session": "2023-09-13",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ130923_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:36.550095+00:00",
+      "rows": 4097,
+      "archive_sha256": "359beba5c1be954c27e7eca0922e08ced5c932a6bc7f35d5ef173be5b6730ca5",
+      "csv_sha256": "945b45962df437b497e403abc4f54673c38d999d5be3e446a7b8834dccf5194b"
+    },
+    {
+      "session": "2023-09-14",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ140923_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:37.075260+00:00",
+      "rows": 4125,
+      "archive_sha256": "20f40af433050ed76159ae2b9cf1912802cf94335e2b465b291d1871850efedd",
+      "csv_sha256": "1a9cc1acfa7131b929982bbc89d368518b3d4140f67926cd551a3707fb787428"
+    },
+    {
+      "session": "2023-09-15",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ150923_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:37.637452+00:00",
+      "rows": 4095,
+      "archive_sha256": "395c13ae567f25ee7ec6f2f4698f55b364de63a9cb1aa33dd2ed9a1070de1c80",
+      "csv_sha256": "3ea8f257dbc6aa6e65167cb738942adb963b1d64eeb8a183acab8b9d7a927493"
+    },
+    {
+      "session": "2023-09-18",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ180923_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:38.101361+00:00",
+      "rows": 4272,
+      "archive_sha256": "9fa52a1e4bbc364e48be63d18d51f5639fc0bbf363515727944b3353163a0608",
+      "csv_sha256": "4f8e127652bcd2fb565f10eff890d8c89b1ca6a7d82d912cde8504473fb90c31"
+    },
+    {
+      "session": "2023-09-20",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ200923_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:40.187109+00:00",
+      "rows": 4105,
+      "archive_sha256": "acfb6af5b634e401e3d457842f69518fab99d03bb350114207617fddb97a8899",
+      "csv_sha256": "0ad5ba2e42f1c5e5f68a477c3e836b4f2bd722c188dd148ae1d614a56b95b38e"
+    },
+    {
+      "session": "2023-09-21",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ210923_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:40.779207+00:00",
+      "rows": 4075,
+      "archive_sha256": "ba1021c14401dda1c750f3ac50c7f8cbb3dbb67ad12e7df1abdaeb4fb3ba8986",
+      "csv_sha256": "58ab91607bd7079975bf4bfd2d1a81c670fd7ffd32fa7025a197812f44a5c67e"
+    },
+    {
+      "session": "2023-09-22",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ220923_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:41.298543+00:00",
+      "rows": 4086,
+      "archive_sha256": "e6ed8da4c560a24005f329f59241ea2f949513c35de79e269b13e0d6dfe8d336",
+      "csv_sha256": "b7ff90496ad0231225b9faf1b094885a6396be8d414f8ed3f0b9140a21fd9615"
+    },
+    {
+      "session": "2023-09-25",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ250923_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:41.776020+00:00",
+      "rows": 4258,
+      "archive_sha256": "25f4619ce6b63dec882133446cc5b12ec6ac42658441888cb04bb76283eb2959",
+      "csv_sha256": "98bb0e2fd2a6669e71ef3bf26fa623b8ebdc7ff57109a06503620db0c1ecc313"
+    },
+    {
+      "session": "2023-09-26",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ260923_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:42.324052+00:00",
+      "rows": 4091,
+      "archive_sha256": "e927dd23b6b754989af9c57921e92d76152a14efb0ddaa1ad06dfec1989b6050",
+      "csv_sha256": "71b36679808cab02144d1a809023f16da160d129e9c5f8d0ae450ca3cafb697a"
+    },
+    {
+      "session": "2023-09-27",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ270923_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:43.043842+00:00",
+      "rows": 4090,
+      "archive_sha256": "131d06f17afeb9e906cf77ddd43dc63375b57798642cd7b1925793327098e595",
+      "csv_sha256": "be77d6ca2d655ac56cb3aa2f44f78197a163f05ce2538ce1fb805f593a644f8a"
+    },
+    {
+      "session": "2023-09-28",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ280923_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:43.552400+00:00",
+      "rows": 4102,
+      "archive_sha256": "8957ccdf087b9df4f02aa2abb00b65dba4592c31bf976389a23618954f5231c4",
+      "csv_sha256": "b0f06e4f1b906127b17f6c1fc25c258b6eada0a925a3d418efc2a6e1fe8915b6"
+    },
+    {
+      "session": "2023-09-29",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ290923_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:43.975922+00:00",
+      "rows": 4077,
+      "archive_sha256": "6c9550824bafb8b7f013a5ceed7161d1eebd47d69c3475a1d07385fcd8b3c7f5",
+      "csv_sha256": "2f783cddb40d4c32746d02b5f7721ec358d49f1592ca2a21b39f6d5c96ab9d90"
+    },
+    {
+      "session": "2023-10-03",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ031023_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:45.991575+00:00",
+      "rows": 4312,
+      "archive_sha256": "09cef248c724770a4dfccf3aba73f824a24a3029109ce584202059712d030126",
+      "csv_sha256": "bba095d342fc48ba891499bc76280a25e97b87ca7fbcb0f444131ac1dd21f539"
+    },
+    {
+      "session": "2023-10-04",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ041023_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:46.415994+00:00",
+      "rows": 4124,
+      "archive_sha256": "cbf6e4feae4001bd11959acbaaafb8ae87c7ef032cbced685155e2970a59f2f1",
+      "csv_sha256": "adc92f76c39ffcf6d4af250c862857d9ab2e9d071d85322328d0a10b5606babd"
+    },
+    {
+      "session": "2023-10-05",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ051023_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:46.878620+00:00",
+      "rows": 4080,
+      "archive_sha256": "44eef74114b69305eac9116c7517aa9539f40ca92b1f65d6af263d9dcb636272",
+      "csv_sha256": "481c41d2d48b9c7bae1571991a11065b6e4d9d10e4633f22688acb2e7b55b109"
+    },
+    {
+      "session": "2023-10-06",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ061023_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:47.382531+00:00",
+      "rows": 4108,
+      "archive_sha256": "dffaae258d4f9ef93871853a83a4fb432a68b4ca49bfa87536cead92f122542f",
+      "csv_sha256": "293a0664b02c7568b50a181388ad7d454facd4265a13ebc321936d76836e5a3c"
+    },
+    {
+      "session": "2023-10-09",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ091023_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:48.011050+00:00",
+      "rows": 4266,
+      "archive_sha256": "9081c50bd313842a27bda10fb4bc40129c1e0f1d7b07345b75d28e9fd990c2d8",
+      "csv_sha256": "e4daf438c969d3a92db6502d119080a9d33829ac2143f372ad91daff4aa4e4ca"
+    },
+    {
+      "session": "2023-10-10",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ101023_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:48.573721+00:00",
+      "rows": 4113,
+      "archive_sha256": "f5fe3b5cf2358e09c4ae9e7d48f33920d4dd1632da19fcbfe380cd24d9b37852",
+      "csv_sha256": "a56b2adbf4c22213edcc749551565cb444462e023a291f5d18e2dd8e5493d606"
+    },
+    {
+      "session": "2023-10-11",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ111023_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:49.035300+00:00",
+      "rows": 4148,
+      "archive_sha256": "8e55f696fdc0f8ebbe0cd4a862f156033ac2f08fd38c209df533d481c4c47ca4",
+      "csv_sha256": "82f5391945152098be6cfdc0f14699c242fbd595282275d153534af88dafe43f"
+    },
+    {
+      "session": "2023-10-12",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ121023_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:50.611837+00:00",
+      "rows": 4106,
+      "archive_sha256": "850d0e959f5e3fc49b835abf2f2b225d3e841d01a3fcf9c245a44bfc86ddbba1",
+      "csv_sha256": "5f4dcba32f7d99834d9446367559d603889ddb2d961b0021d0b388a6e145c2c6"
+    },
+    {
+      "session": "2023-10-13",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ131023_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:50.995282+00:00",
+      "rows": 4127,
+      "archive_sha256": "2c89144edc0fe22b6fea0dc6c1d0bf1cd6475a743b1c9ca5df688990d2949f30",
+      "csv_sha256": "342cf86fd0f1499accd94554324becc7262cf04a55bfd6307867a4c1f210c3f5"
+    },
+    {
+      "session": "2023-10-16",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ161023_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:51.612184+00:00",
+      "rows": 4297,
+      "archive_sha256": "312df7c94e712c10675ddfee31b8afe57878be39bb7f52f1c467da15dec4f0d3",
+      "csv_sha256": "e9e03b2e9334b5845b4fc2b83301de4a2e9187e6fea6601b1dfa0b98e437bf14"
+    },
+    {
+      "session": "2023-10-17",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ171023_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:52.182814+00:00",
+      "rows": 4123,
+      "archive_sha256": "60d0843ed86f0a59164db44e85cba904b241b4590be2d5af168602b88a3ed263",
+      "csv_sha256": "61c60130d4ef3414b487cd86294cbf842654426e7a213db3c5973883d7101639"
+    },
+    {
+      "session": "2023-10-18",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ181023_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:52.677884+00:00",
+      "rows": 4153,
+      "archive_sha256": "d0618c1eb0f8e6171ea817a8f9c316a26b75773b3960ba6bfa3036d37de92d3e",
+      "csv_sha256": "3167347826cd0f049a09b8ace18d5cd89a563be640b3977bf79cf828371e4f4a"
+    },
+    {
+      "session": "2023-10-19",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ191023_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:53.168225+00:00",
+      "rows": 4135,
+      "archive_sha256": "7feda654c1880af033d2eac9db52e534ff4a9591249833f8d42d89ca0ee41093",
+      "csv_sha256": "0b1db994407d98b3cf8bc90855247124cc9d95108f9544043b5aefd1c1f71c59"
+    },
+    {
+      "session": "2023-10-20",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ201023_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:53.612771+00:00",
+      "rows": 4123,
+      "archive_sha256": "de206ebe906a2af36a9b26409d34ce1f738f1d9a0141be0e47e816f1474d7e0c",
+      "csv_sha256": "a4f4669d5dec3ad3a8dcec40f4e4009c2264f411361668efac9963408aa6b3d5"
+    },
+    {
+      "session": "2023-10-23",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ231023_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:54.274875+00:00",
+      "rows": 4290,
+      "archive_sha256": "12ff4190cd7b1fa88e5ab9c283151b4fedd3b1a343565339737703c666ececba",
+      "csv_sha256": "6d7c15b7a3e886624c92b1c109c786a41a434528dfc8558eda8e8f63bbd277ab"
+    },
+    {
+      "session": "2023-10-25",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ251023_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:56.316394+00:00",
+      "rows": 4090,
+      "archive_sha256": "376e2fb0b18fd83fce43de67f1bd7d3e88620fcf998028cdc3ab4bd615a7d9a1",
+      "csv_sha256": "8b56892f245030e50a0a761aba5d63359795473a50d11af04c41c9d9c68fecf8"
+    },
+    {
+      "session": "2023-10-26",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ261023_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:58.086854+00:00",
+      "rows": 4110,
+      "archive_sha256": "ce30e22be3db4fea883efc61e6bd308b6ceddefa352ec5bfbbc4555e675d4609",
+      "csv_sha256": "fe1b6685e1e109b11dafcd5523c1b5c674ff40c40e4fb6a27e0bcbf7e6d209d5"
+    },
+    {
+      "session": "2023-10-27",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ271023_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:58.718006+00:00",
+      "rows": 4106,
+      "archive_sha256": "ee9f92826b20af32aa57f2649727d761232df643e74a2715e53055dec03c5668",
+      "csv_sha256": "0cdbe5fade5c4867f8d58fc7f52bdb33d55358d8240900ce801b9a1c0c4a24b1"
+    },
+    {
+      "session": "2023-10-30",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ301023_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:32:59.396316+00:00",
+      "rows": 4231,
+      "archive_sha256": "b0bf04ed3f5668385c29050398f0230ba0023978dfcfe6d23708dda2ec957346",
+      "csv_sha256": "73bb302cb982a4d9601ba996544f3c5789a9ab894b221275aa97d60ddb7632f6"
+    },
+    {
+      "session": "2023-10-31",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ311023_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:00.215179+00:00",
+      "rows": 4030,
+      "archive_sha256": "98c5995c457202a67fa34e1b452202eda8f466ecdf63100c83500f410cace177",
+      "csv_sha256": "9051e7257ceaddb9348275f03aa50013edb7abc4f48e3dc55463010a511e1a4e"
+    },
+    {
+      "session": "2023-11-01",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ011123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:00.951649+00:00",
+      "rows": 4097,
+      "archive_sha256": "c47bfa00a6688eafcf520b2da34e2c41cf80260e69382c2803682f34a1db5e8d",
+      "csv_sha256": "f721433369fbb32ed3721921e53dd23b57d6a1ca7c2ea728939e19019549f700"
+    },
+    {
+      "session": "2023-11-02",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ021123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:01.458102+00:00",
+      "rows": 4090,
+      "archive_sha256": "13462e3c061c634ddf55f0af8dede570f9655815caf277f74da717a6fa468825",
+      "csv_sha256": "fcbca6d21787b59b6d05bdd5e57521bd65b390c06ff53ec0797a1dd9f17326dc"
+    },
+    {
+      "session": "2023-11-03",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ031123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:02.166579+00:00",
+      "rows": 4161,
+      "archive_sha256": "8d2122ce9dda2a1dae4c5d52e00e8a9fe83bffceb008acc5692d1b43212a45ff",
+      "csv_sha256": "75c66f000967e25aa71633258875afeae3d875c501eae88c9fbb98c23de972c7"
+    },
+    {
+      "session": "2023-11-06",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ061123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:02.738984+00:00",
+      "rows": 4304,
+      "archive_sha256": "af809e9dc083aea676a6ad8cba2624b9fad0daaf83634ded8f52dfb197776f49",
+      "csv_sha256": "febeffaa45508fff347cdc24b23f636db256532bd103c6360e51059ce165a991"
+    },
+    {
+      "session": "2023-11-07",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ071123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:03.509881+00:00",
+      "rows": 4120,
+      "archive_sha256": "e734951a25e7b92c29ba3bc5d990676eb3a1e1d00dc595e844aac7fdeac8df15",
+      "csv_sha256": "1170faef359f2f484c75b6247eefb1f394271be1226ea2381ec82f1c9bf7216a"
+    },
+    {
+      "session": "2023-11-08",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ081123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:03.976861+00:00",
+      "rows": 4132,
+      "archive_sha256": "27af1539afcc055bbd8703e72f0bdcea9a0b01d4e5f736efc070e52713862a42",
+      "csv_sha256": "f0848489977a346ef2f9831594aa73836341806590c976c3c3fcc2c78ae31b31"
+    },
+    {
+      "session": "2023-11-09",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ091123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:04.602399+00:00",
+      "rows": 4113,
+      "archive_sha256": "8c23f89a55c15d5e5a96aec5c917ab79a1a1a25f70b25a45a344884515b63fbe",
+      "csv_sha256": "6d01e6447f731b183e0f35bf8450dd7f5c42b84f2e4a05096b8557dcb6b08af1"
+    },
+    {
+      "session": "2023-11-10",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ101123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:05.134604+00:00",
+      "rows": 4124,
+      "archive_sha256": "999cd21076029bf66d8807f0462f6c6a8283cddfa4c29f8e14512332352af76b",
+      "csv_sha256": "f8a91a73f9a197dec04e2760e647667c8e618f15bbb5db4e5744498eaab5f0ef"
+    },
+    {
+      "session": "2023-11-13",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ131123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:05.566689+00:00",
+      "rows": 4281,
+      "archive_sha256": "168a18f0118f5dc904391bf639480bd79d1199eca733767ad47158bcf660c88d",
+      "csv_sha256": "a6be5f074d875e78dd58bcca407930864f67aab943c8aa66c4fe14de4babf6d0"
+    },
+    {
+      "session": "2023-11-15",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ151123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:07.670579+00:00",
+      "rows": 4206,
+      "archive_sha256": "e7265ba3a43d37fbde63d2e568acfe87aaba4b239e1e266c873806849242b7fa",
+      "csv_sha256": "3b2a1cf4883d46edb25e9ddb59d8be9b8ac327fe5565e2f724b7fb96e2134c63"
+    },
+    {
+      "session": "2023-11-16",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ161123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:09.459018+00:00",
+      "rows": 4198,
+      "archive_sha256": "0c4b416dca12e81e45a2d94194e3e0b613996afc87d08152b6eb1d6f5595e0a2",
+      "csv_sha256": "a7cdc5bb87dadec28ad6133b03e19a56c6b685cb59abdac5512da74493c95abb"
+    },
+    {
+      "session": "2023-11-17",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ171123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:10.153750+00:00",
+      "rows": 4178,
+      "archive_sha256": "a28d13478d61b827317a4d042cf812266d700b899fd88e5941ffa65bd82b7b63",
+      "csv_sha256": "60de6bb6fe66a807d11a65df9f491fa1e26a68a18d575a9aa8bc0169948b5cc3"
+    },
+    {
+      "session": "2023-11-20",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ201123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:10.747229+00:00",
+      "rows": 4301,
+      "archive_sha256": "f3bb427a99129dec0c0321d9e1681f349cf99c4ea503a725b490bdb77a3ee1c7",
+      "csv_sha256": "01ef8b572f4b44d3ae9169c9e1ca2147a39ffcb965d3400d4c79c17e42b5c7d3"
+    },
+    {
+      "session": "2023-11-21",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ211123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:11.347139+00:00",
+      "rows": 4180,
+      "archive_sha256": "4a08f58b6c0d5628b136e4fe537b1f2e89f96e0ebdd3c7f8ba8322bb94327dc8",
+      "csv_sha256": "0585192ba7551aa06391bdde92408dd23943e71d49db6267dcb0036f6b5a32d2"
+    },
+    {
+      "session": "2023-11-22",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ221123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:12.219957+00:00",
+      "rows": 4164,
+      "archive_sha256": "95c5e86aa911529ab5f021fb357c079c5d7bd2bf6bea59956edcfe6d247dbf17",
+      "csv_sha256": "97fb8734f4b004e89e8df22f31795c8422ba867281263a0cd6226e367c6c56cc"
+    },
+    {
+      "session": "2023-11-23",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ231123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:12.850586+00:00",
+      "rows": 4097,
+      "archive_sha256": "2012dbbf0479f19ada2b1b56215afbe59ebd1ecaeaf66222287ce29993c07587",
+      "csv_sha256": "7996b01f8ca542b9434877efee0714c4222c42400f2df661f73998ce8a12c5d9"
+    },
+    {
+      "session": "2023-11-24",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ241123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:13.433275+00:00",
+      "rows": 4091,
+      "archive_sha256": "05bab97f761e3a5738bc2bfffe62c7ffbdf9e79f30311d14fe9f7ee5aac4c8f5",
+      "csv_sha256": "d3e419f6fa5da3af9139e456e135fed7a01f2034abb0bdad411ace554651e9f2"
+    },
+    {
+      "session": "2023-11-28",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ281123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:15.327309+00:00",
+      "rows": 4293,
+      "archive_sha256": "2667bd2c1810b27f6cd6f81becf33776250cb39cec75774a0fc1b9f9c72d5f7b",
+      "csv_sha256": "13b29ee3557886f3c25d22c9cad095bf15e8c1b68979faff3d22460d837884ff"
+    },
+    {
+      "session": "2023-11-29",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ291123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:15.736590+00:00",
+      "rows": 4168,
+      "archive_sha256": "1820403d00adcc18a362ba2a5a5c64d9146845e8f4b103d6fd8dd88af20f0b5c",
+      "csv_sha256": "7f9272810150a2a85a0c2ae10b126b13952d3c4681352e80ed3e587d976f81cc"
+    },
+    {
+      "session": "2023-11-30",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ301123_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:16.336994+00:00",
+      "rows": 4204,
+      "archive_sha256": "ff2924fff4c3bd1017bc97e7b70acca72994f4d14391a9c3cce356060c39c6b6",
+      "csv_sha256": "5fd32f261bf28573b0a1765e0a69f6c5a408d525704a4f7f55899cf207ecc069"
+    },
+    {
+      "session": "2023-12-01",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ011223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:16.787033+00:00",
+      "rows": 4209,
+      "archive_sha256": "72160345efd9215402b96fe58bdccb09d493f1585a2c151e25cf8b9b8868ee62",
+      "csv_sha256": "89e3c886eedbf10d56823540deeefe70db3d699bcc83e237c399b61b8ffe391e"
+    },
+    {
+      "session": "2023-12-04",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ041223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:17.182835+00:00",
+      "rows": 4373,
+      "archive_sha256": "e5ddcce6109186a0ac9ee25d040c5f554310403cf0a514492ecb7e10a26774b3",
+      "csv_sha256": "421bbadeedeb83af0866c093e443f57368dfa209900b336b5027045c50c90160"
+    },
+    {
+      "session": "2023-12-05",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ051223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:17.738253+00:00",
+      "rows": 4192,
+      "archive_sha256": "f5096e3f32b6f1fffad9ef340d72e0b0df7e087a4026bd869141ebf7469e1b73",
+      "csv_sha256": "8b88301f45cc0c672f5b6b82036c8dddc2b9de1feba23c0ac093383625744c9a"
+    },
+    {
+      "session": "2023-12-06",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ061223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:18.144000+00:00",
+      "rows": 4245,
+      "archive_sha256": "42a8bad9b3c43c37ac1641467be148567169f93c0546fe0607c56537edb695ec",
+      "csv_sha256": "b0559113c2232062f8003bce7226db1bc25a35161bab0b207a694f8cb45720ee"
+    },
+    {
+      "session": "2023-12-07",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ071223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:18.606802+00:00",
+      "rows": 4201,
+      "archive_sha256": "1c83ec56e0d7d156d937151b154bd2d2f81adf4337278ab60fc57aae95743476",
+      "csv_sha256": "d9f86fef900e43d82c1f6475bc6c40befd0cec4ce3c3edeaaa6d185cd5bd36df"
+    },
+    {
+      "session": "2023-12-08",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ081223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:19.234242+00:00",
+      "rows": 4199,
+      "archive_sha256": "f68351be33c62a34316ce3fbf385b2ca68895af028b693a9c32ced6a38a8f5ae",
+      "csv_sha256": "715042db8a8bd592474513f1ece2852cf29dc4eb6214c5bfe4efebd28c87f795"
+    },
+    {
+      "session": "2023-12-11",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ111223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:19.900702+00:00",
+      "rows": 4400,
+      "archive_sha256": "2a7b38be07000e18aa8006b6b0a7d760468ed31825f51c59e75eed967e8034fd",
+      "csv_sha256": "aef16f7503c19b7e7318993750b8b2eb190ae66c78089e128a95e4e508e53ee3"
+    },
+    {
+      "session": "2023-12-12",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ121223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:20.427585+00:00",
+      "rows": 4228,
+      "archive_sha256": "4744153854e863a2a6799f3854b39afbc0a3ad37a5ac24e24eef4a085e87e946",
+      "csv_sha256": "ca56ca5ba7cd1dbd5ad2856b3966f60c8e4a8467dfe20a3471c7cef52a615a7d"
+    },
+    {
+      "session": "2023-12-13",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ131223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:21.013637+00:00",
+      "rows": 4176,
+      "archive_sha256": "e5d680013e3ef4ba93b6ba96df5ebe4b9c57a77a25a8f3fe76f1fc9c9efc0373",
+      "csv_sha256": "af2424cde06210b341752e13334a2da8e83c6c2b60ae94d3f1d8488010f8f4bb"
+    },
+    {
+      "session": "2023-12-14",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ141223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:21.570564+00:00",
+      "rows": 4227,
+      "archive_sha256": "ccf5877accdaaf21c78e302a70c14e9b5599729b7e176ffd7a34085542161cc6",
+      "csv_sha256": "d8e0f4d983f92dbdbd856b60a936419a6475eb00b06c50e4f8f748968e76ae14"
+    },
+    {
+      "session": "2023-12-15",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ151223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:22.180750+00:00",
+      "rows": 4231,
+      "archive_sha256": "7ab059d1a4cc83fe9be35db46a30e03e004f287cd54a92c1e704453110b24950",
+      "csv_sha256": "702b2b30d7e7de6495d4dc60e2da1bdff42af216f28ad48c1e57a61da28bc594"
+    },
+    {
+      "session": "2023-12-18",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ181223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:22.805148+00:00",
+      "rows": 4392,
+      "archive_sha256": "5406b8e82c5548a6025101cae8b2bc93cfcaa8340fdfcfc1687d84e2cae71605",
+      "csv_sha256": "cdafb0e43ed11117566e82181ba6b48a69cfa538bb3a332ea3b766363a9fcffe"
+    },
+    {
+      "session": "2023-12-19",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ191223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:23.364579+00:00",
+      "rows": 4227,
+      "archive_sha256": "ce4cb058999f322a597dc291db15d26a83809e4adadfa9e96cfcfdf7dd18ad21",
+      "csv_sha256": "f4e7df265e751fccd1424e684c0dbe68fd24d8c387f8515d9c14604fb7ec1480"
+    },
+    {
+      "session": "2023-12-20",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ201223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:23.910720+00:00",
+      "rows": 4250,
+      "archive_sha256": "9dc37af4a0885e0a44e27fe39abc233cd5666fd7e4cc83db2eee8a4685976f50",
+      "csv_sha256": "7fdae57b76088b9bf5e72efb4662f4c068a1d33f4c6a43aaf57568daa3598ac4"
+    },
+    {
+      "session": "2023-12-21",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ211223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:24.540410+00:00",
+      "rows": 4199,
+      "archive_sha256": "3a0a63830fbfb9d891d8cced78341deae7675ad27ea79c6fa4336cefa9965119",
+      "csv_sha256": "50bef1de807de92a3d687dc3004193700b8b74c4f549b1e81c5efbb17b34a908"
+    },
+    {
+      "session": "2023-12-22",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ221223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:25.160938+00:00",
+      "rows": 4197,
+      "archive_sha256": "51cd95fc8bd4cfd038723ae2be3af31846ba1521efe72003edbab3806bc611e3",
+      "csv_sha256": "9457fc513e726a4f1daf3545c13da69e6e397ce92fde314c2f149563e7e14513"
+    },
+    {
+      "session": "2023-12-26",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ261223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:27.428580+00:00",
+      "rows": 4389,
+      "archive_sha256": "2de3746df58782d73ae8f1de9481290dd8f4530c264ef1d29ccf0a2173ea6360",
+      "csv_sha256": "b96ed7eb0984a0c8092b97d29b18fa1531cc0f6e41e3e578394364de9f49b698"
+    },
+    {
+      "session": "2023-12-27",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ271223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:27.811551+00:00",
+      "rows": 4275,
+      "archive_sha256": "fbf82a68f175547571627ba7395cdda8fbeb860a40f77dd6c6a518cc1eb800b4",
+      "csv_sha256": "9ce245415c1b902bc5889bf6b81a38fcb181f16e024670863b6d6554b69d766d"
+    },
+    {
+      "session": "2023-12-28",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ281223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:28.293048+00:00",
+      "rows": 4264,
+      "archive_sha256": "9578e5ac966c9930232822a51198dce20f2c99654e74940377e009da137437be",
+      "csv_sha256": "543a486c46936cd38ed849af37a2896d7b40664e3cc396b0619468450be24843"
+    },
+    {
+      "session": "2023-12-29",
+      "source": "https://www.bseindia.com/download/BhavCopy/Equity/EQ291223_CSV.ZIP",
+      "retrieved_at": "2026-12-11T05:33:28.925454+00:00",
+      "rows": 4253,
+      "archive_sha256": "2a7809ca54ce280fbc1d1ac75ba5f7e214d6b75d836720789fc1fe3b1b49a9ca",
+      "csv_sha256": "eb58b9489d12d056cfd6363bc51fb769af0d93468f0d8077a53dcba70ba1f22c"
+    }
+  ],
+  "weekdays_without_archive": [
+    "2022-08-09",
+    "2022-08-15",
+    "2022-08-31",
+    "2022-10-05",
+    "2022-10-26",
+    "2022-11-08",
+    "2023-01-26",
+    "2023-03-07",
+    "2023-03-30",
+    "2023-04-04",
+    "2023-04-07",
+    "2023-04-14",
+    "2023-05-01",
+    "2023-06-29",
+    "2023-08-15",
+    "2023-09-19",
+    "2023-10-02",
+    "2023-10-24",
+    "2023-11-14",
+    "2023-11-27",
+    "2023-12-25"
+  ]
+}
